@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import statistics
 from collections import OrderedDict, defaultdict
 
 from reports import build_reports_page
@@ -1107,6 +1108,90 @@ def blazes_to_meters(ints, trails):
         f["properties"]["blazes"] = out
 
 
+BRIDGES_JSON = os.path.join(PROJ, "bridges.json")
+BRIDGE_SNAP_M = 20    # a report's ends must both be this close to the trail it's put on
+                      # (Miller Hill's M13-J238 bridge is 16 m off our line)
+BRIDGE_SAME_M = 3     # reports are one bridge where one's middle is on the other (this slack)
+BRIDGE_POINT_M = 20   # a report with no length, this close to a measured one, is that one
+
+
+def project_on(coords, lon, lat):
+    """Where (lon, lat) is nearest trail line coords: (meters off, meters along), measured
+    as the app does (dist_m)"""
+    best, along = (float("inf"), 0.0), 0.0
+    for (x0, y0), (x1, y1) in zip(coords, coords[1:]):
+        dx, dy = (x1 - x0) * 82000, (y1 - y0) * 111000
+        seg = math.hypot(dx, dy)
+        t = 0.0 if seg == 0 else max(0.0, min(1.0, ((lon - x0) * 82000 * dx + (lat - y0) * 111000 * dy) / seg**2))
+        off = math.hypot((lon - x0) * 82000 - t * dx, (lat - y0) * 111000 - t * dy)
+        if off < best[0]:
+            best = (off, along + t * seg)
+        along += seg
+    return best
+
+
+def bridges_on_trails(trails):
+    """Each trail's bridges from every report in bridges.json (all kept raw: each walk
+    reports every bridge again). A report goes on the trail both its ends are nearest;
+    reports on a trail that overlap are one bridge, its ends the median of theirs along
+    the trail (so one bad reading doesn't move it). A report with no length (both ends
+    taken at one spot: no_length) counts only where no measured one is near. Sets each
+    trail's `bridges` to [[from m, to m, feet or None, reports, last date, kind?], ...]
+    (kind "stones" for stepping stones, from a report's kind; none for a bridge); feet is
+    the median of the reports' lengths (end to end, as walked), or of the lengths by eye
+    (eye_ft) where the GPS can't measure one that short, and the stretch is at least that
+    long, about its middle."""
+    with open(BRIDGES_JSON, encoding="utf-8") as fh:
+        reports = json.load(fh)["reports"]
+    lines = [[c for part in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiLineString"
+                             else [f["geometry"]["coordinates"]]) for c in part] for f in trails["features"]]
+    placed = {}
+    for r in reports:
+        (la, lo), (lb, lob) = r["a"], r["b"]
+        best = None
+        for ti, coords in enumerate(lines):
+            if trails["features"][ti]["properties"].get("road") or len(coords) < 2:
+                continue
+            (da, sa), (db, sb) = project_on(coords, lo, la), project_on(coords, lob, lb)
+            if max(da, db) <= BRIDGE_SNAP_M and (best is None or max(da, db) < best[0]):
+                best = (max(da, db), ti, min(sa, sb), max(sa, sb))
+        if best is None:
+            print("  WARNING: the bridge reported %s (%s) isn't on a trail; left off" % (r["where"], r["date"]))
+            continue
+        placed.setdefault(best[1], []).append({"s0": best[2], "s1": best[3], "point": bool(r.get("no_length")),
+                                               "m": dist_m(lo, la, lob, lb), "r": r})
+    n = 0
+    for ti, rs in placed.items():
+        groups = []
+        for x in sorted((x for x in rs if not x["point"]), key=lambda x: x["s0"]):
+            mid = (x["s0"] + x["s1"]) / 2
+            g = next((g for g in groups if any(y["s0"] - BRIDGE_SAME_M <= mid <= y["s1"] + BRIDGE_SAME_M or
+                                               x["s0"] - BRIDGE_SAME_M <= (y["s0"] + y["s1"]) / 2 <= x["s1"] + BRIDGE_SAME_M
+                                               for y in g)), None)
+            if g is None:
+                groups.append([x])
+            else:
+                g.append(x)
+        for x in (x for x in rs if x["point"]):
+            if not any(y["s0"] - BRIDGE_POINT_M <= x["s0"] <= y["s1"] + BRIDGE_POINT_M for g in groups for y in g):
+                groups.append([x])
+        out = []
+        for g in groups:
+            s0, s1 = statistics.median(y["s0"] for y in g), statistics.median(y["s1"] for y in g)
+            eye = [y["r"]["eye_ft"] for y in g if y["r"].get("eye_ft")]
+            walked = [y["m"] * 3.28084 for y in g if not y["point"]]
+            feet = statistics.median(eye) if eye else statistics.median(walked) if walked else None
+            if feet and s1 - s0 < feet / 3.28084:
+                mid, half = (s0 + s1) / 2, feet / 3.28084 / 2
+                s0, s1 = max(0.0, mid - half), mid + half
+            kind = next((y["r"]["kind"] for y in g if y["r"].get("kind")), None)
+            out.append([round(s0, 1), round(s1, 1), round(feet) if feet else None, len(g), max(y["r"]["date"] for y in g)] +
+                       ([kind] if kind else []))
+        trails["features"][ti]["properties"]["bridges"] = sorted(out)
+        n += len(out)
+    print("Bridges: %d, from %d reports" % (n, len(reports)))
+
+
 SHARED_JSON = os.path.join(PROJ, "upper_charles.json")
 
 
@@ -1174,6 +1259,7 @@ def main():
     # curves through those points, not zigzags (before anything measures along them)
     print("Trails drawn as curves (lines move at most %.1f m)" % curve_trails(trails))
     blazes_to_meters(ints, trails)
+    bridges_on_trails(trails)
     build_map_page(ints, trails, region(), PROJ)
     build_zones_page(rows)
     build_owners_page(rows)

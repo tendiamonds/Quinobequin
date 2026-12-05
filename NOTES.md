@@ -27,15 +27,22 @@ date as things change; dates are when something was learned or decided.
    a direction-up map (Leaflet can't rotate: a plugin like leaflet-rotate, or rotating
    the container, which turns labels sideways).
 7. Expect the conservation commission to ask to rename **Giggity**.
-8. **Bridges on the map** (the point of the bridge reports). Each bridge report has both
-   ends; snapped to its trail, that's a stretch of it, which can be stored on the trail
-   the way blazes are and drawn with a bridge symbol (a short pair of lines with flared
-   ends). `read_reports.py` could print them ready to add. Blue Hills and the Fells may
-   have them already: DCR's points layer has bridges and boardwalks, and OSM marks
-   bridge ways. Every bridge gets reported again on every walk (2026-11-17), so the reports
-   pile up on purpose: when this is built, keep them all raw (a file, with dates), group
-   them by trail and overlapping stretch, average the ends along the trail, drop outliers,
-   and let newer ones show a bridge that changed. **`bridges_todo.md`**: the ones still
+8. **Bridges on the map** (the point of the bridge reports; on the map since 2026-12-05).
+   Every bridge gets reported again on every walk (2026-11-17), so the reports pile up on
+   purpose: **`bridges.json`** keeps them all raw, with dates (a new report goes there:
+   both ends, and `eye_ft` for one too short for the GPS, `no_length` if both ends were
+   taken at one spot). The build (`bridges_on_trails`) puts each on the trail both its
+   ends are nearest (within 20 m), takes reports on a trail that overlap as one bridge,
+   its ends the median of theirs along the trail, and draws it under the trail line like a
+   railroad track (Jason): brown planks across, the posts' brown, and a dark brown rail
+   each side, from DETAIL_ZOOM; trail details list them with their lengths. A report with
+   `kind` "stones" is stepping stones: grey stones in a line under the trail, wider than it
+   (Jason, 2026-12-05; Toejam's, F7–F2). 31 reports make 25. Still
+   open: `read_reports.py` could print new ones ready for bridges.json; a newer report
+   showing a bridge that changed (all count alike now); the Tow Road B2–B1 bridge has no
+   length yet (drawn short); the Miller Hill one is 16 m from our line for its trail (the
+   line may be off there); Blue Hills and the Fells (DCR's points layer has bridges and
+   boardwalks, OSM marks bridge ways). **`bridges_todo.md`**: the ones still
    to find (OSM's bridges, boardwalks and fords on our trails, not yet reported), by zone;
    check one off there (`[x]`) once reported or found to have none. **`bridges_todo.html`**
    is its field page (linked from nowhere, noindex): its unchecked items, nearest first,
@@ -60,8 +67,8 @@ date as things change; dates are when something was learned or decided.
    short the GPS, good to about 3 m, can't measure the length: trust the eye); it has a
    broken slat (a Maintenance report); Fairbanks Trail F7–F9 again, 102 ft
    (42.168332,-71.491742 to 42.168607,-71.491786); Toejam F7–F2, 3 ft (42.168973,-71.491265
-   to 42.168977,-71.491250), a stone crossing, "more like a bridge than a ford": decide how
-   to draw it when bridges go on the map; The Main Trail F2–F1 a third time, 269 ft
+   to 42.168977,-71.491250), a stone crossing, "more like a bridge than a ford" (drawn as
+   stepping stones); The Main Trail F2–F1 a third time, 269 ft
    (42.171087,-71.489159 to 42.171069,-71.488167). 2026-11-22: Knee Jerk F12–F14, 13 ft
    (42.168281,-71.493129 to 42.168295,-71.493175); Knee Jerk F15–F12, two where OSM has two
    fords, 10 ft (42.168461,-71.494084 to 42.168459,-71.494125) and 75 ft (42.168471,-71.494200
@@ -76,7 +83,10 @@ date as things change; dates are when something was learned or decided.
    (42.182805,-71.497097 to 42.182812,-71.497098) and 13 ft (42.182982,-71.497769 to
    42.182981,-71.497816). 2026-11-26 (zone M): on the yellow-striped trail M13-J238, one bridge
    walked both ways: 20 ft (42.196816,-71.450525 to 42.196864,-71.450564); the walk back
-   took both ends at one spot (42.196974,-71.450663, 13 m on), so no length from it.
+   took both ends at one spot (42.196974,-71.450663, 13 m on), so no length from it. 2026-12-05
+   (zone C): The Intro C7–C9, 3 ft (42.188635,-71.501679 to 42.188630,-71.501675), OSM's
+   short boardwalk at C7 (8 m from its point); College Rock Run C3–C6 again, 36 ft
+   (42.189322,-71.496283 to 42.189402,-71.496356; 43 ft on 11/15).
 9. **Blue in zone F** (2026-11-17; a route since 2026-11-21): Tonto F3–A16, The Main Trail
    F3–F2 (with the red), Toejam F2–F7, and the Fairbanks Trail F7–F10. Seen on Toejam, and
    just past F7 heading west (twice); nothing seen for the rest of the way, marked anyway as
@@ -326,9 +336,13 @@ date as things change; dates are when something was learned or decided.
     trail, not worth intersections, but may as well connect": junctions, no signs). And
     Condo Rock in R, from Middle Sister to the top (72 m, a dead end: OSM 130212058's
     east end and 1380319243, the top by the lidar at 114 m; Jason: "a trail, at least to
-    the top"; the way around the back, down to Middle Sister again, left off). Its
-    prominence by the lidar is 39 ft, more than College Rock's 33 (Rocky Woods Range 165,
-    the two unnamed hills by the Tow Road and Adams Street 65 and 54). The hill just west
+    the top"; the way around the back, down to Middle Sister again, left off). And from
+    a walk (2026-12-05), two OSM paths from The Intro across to the Cliffwalk north of C7
+    (1380865701, 1380913339; Jason: "the osm lines to the cliff walk are real trails"):
+    four junctions, no labels moved; OSM's 18 m stub west off The Intro at C7
+    (1088174244) left off. Condo Rock's prominence by the lidar is 39 ft, more than
+    College Rock's 33 (Rocky Woods Range 165, the two unnamed hills by the Tow Road and
+    Adams Street 65 and 54). The hill just west
     of it, on the Charles River Loop by R16 (385 ft, prominence 28 ft, no name found in
     OSM, Trailforks or the 2012 map), is on the map as an unnamed hilltop; Condo Rock is
     labeled too (372 ft). The rail trail's Cross Street lot (Jason: on the north side, just east of the rail

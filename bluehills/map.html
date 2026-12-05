@@ -2983,6 +2983,17 @@ function showTrailInfo(feature, layer, ll, k) {
         (b.one_way ? ', one way' : '') + '</div></div></div>';
     }).join('') + '</td></tr>';
   }
+  var crossings = bridgesOn(slices, !ends);
+  var bridges = crossings.filter(function(b) { return b[5] !== "stones"; });
+  var stones = crossings.filter(function(b) { return b[5] === "stones"; });
+  if (bridges.length) {
+    html += '<tr><td>' + (bridges.length > 1 ? 'Bridges' : 'Bridge') + '</td><td><div class="blaze-row">' + BRIDGE_SVG + '<div>' +
+      bridges.map(function(b) { return b[2] ? b[2] + ' ft' : 'length not measured yet'; }).join(', ') + '</div></div></td></tr>';
+  }
+  if (stones.length) {
+    html += '<tr><td>Crossing</td><td><div class="blaze-row">' + STONES_SVG + '<div>Stepping stones' +
+      (stones.length > 1 ? ' (' + stones.length + ')' : '') + '</div></div></td></tr>';
+  }
 
   // A few meters of another terrain where a stretch begins or ends isn't worth saying
   var mix = terrainMix(slices), worth = mix.filter(function(m) { return m[1] >= TERRAIN_MIN_M; });
@@ -4021,6 +4032,112 @@ if (blazeKeys.length) {
     legendPanel.insertAdjacentHTML("beforeend", '<div class="legend-row">' + blazeMarkSvg(k) + '&nbsp; ' + esc(b.name) +
       (b.one_way ? ' (one way)' : '') + '</div>');
   });
+}
+
+// --- Bridges: a trail's bridges are [from m, to m, feet or null, reports, last date,
+// kind?] stretches (build_map.py's bridges_on_trails), drawn under the trail line like a
+// railroad track: brown planks across it (the posts' brown) and a dark brown rail each
+// side. Stepping stones (kind "stones") are a row of grey stones under it, wider than the
+// line so they show both sides. That's in pixels, so they're drawn again as the zoom
+// changes; one too short to see is drawn BRIDGE_MIN_PX long (stones STONE_MIN_PX). Only up
+// close (DETAIL_ZOOM), like the blazes.
+var BRIDGE_TIE_PX = 8, BRIDGE_TIE_STEP_PX = 5, BRIDGE_RAIL_PX = 5.5, BRIDGE_MIN_PX = 14;
+var BRIDGE_WOOD = "#9c7a4f", BRIDGE_RAIL = "#5d4425";
+var STONE_STEP_PX = 11, STONE_R_PX = 5, STONE_MIN_PX = 30;
+var BRIDGE_SVG = '<svg width="20" height="14" viewBox="0 0 20 14" style="vertical-align:middle;flex:none">' +
+  '<path d="M2.5 1V13M6 1V13M9.5 1V13M13 1V13M16.5 1V13" stroke="' + BRIDGE_WOOD + '" stroke-width="2"/>' +
+  '<path d="M0 3.5H19M0 10.5H19" stroke="' + BRIDGE_RAIL + '" stroke-width="1.3"/>' +
+  '<path d="M0 7 H19" stroke="#2c3e50" stroke-opacity="0.6" stroke-width="3"/></svg>';
+var STONES_SVG = '<svg width="20" height="14" viewBox="0 0 20 14" style="vertical-align:middle;flex:none"><g fill="#9e9e9e" stroke="#616161" stroke-width="0.8">' +
+  '<circle cx="3.8" cy="7" r="3.3"/><circle cx="10" cy="7" r="3.3"/><circle cx="16.2" cy="7" r="3.3"/></g>' +
+  '<path d="M0 7 H20" stroke="#2c3e50" stroke-opacity="0.6" stroke-width="3"/></svg>';
+Array.prototype.forEach.call(document.querySelectorAll(".legend-bridge"), function(el) { el.innerHTML = BRIDGE_SVG; });
+Array.prototype.forEach.call(document.querySelectorAll(".legend-stones"), function(el) { el.innerHTML = STONES_SVG; });
+var bridgeLayer = L.layerGroup().addTo(map);
+map.createPane("crossingPane").style.zIndex = 390;   // under the trails (the overlay pane, 400)
+
+// n places evenly along a stretch (layer points), from end to end: each its point and the
+// way the stretch runs there (a unit vector)
+function evenlyAlong(pts, n) {
+  var cum = [0], out = [];
+  for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  var total = cum[cum.length - 1];
+  for (var k = 0, j = 0; k < n; k++) {
+    var s = n > 1 ? total * k / (n - 1) : total / 2;
+    while (j < pts.length - 2 && cum[j + 1] < s) j++;
+    var a = pts[j], b = pts[j + 1], seg = cum[j + 1] - cum[j] || 1, t = (s - cum[j]) / seg;
+    out.push({p: L.point(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)), u: L.point((b.x - a.x) / seg, (b.y - a.y) / seg)});
+  }
+  return out;
+}
+
+function pxLength(pts) {
+  var d = 0;
+  for (var i = 1; i < pts.length; i++) d += pts[i].distanceTo(pts[i - 1]);
+  return d;
+}
+
+function drawStones(pts) {
+  evenlyAlong(pts, Math.max(3, Math.round(pxLength(pts) / STONE_STEP_PX) + 1)).forEach(function(q) {
+    bridgeLayer.addLayer(L.circleMarker(map.layerPointToLatLng(q.p), {pane: "crossingPane", radius: STONE_R_PX,
+      color: "#616161", weight: 0.8, fillColor: "#9e9e9e", fillOpacity: 1, interactive: false}));
+  });
+}
+
+// The stretch's points (layer points) moved px to one side
+function besideLine(pts, px) {
+  return pts.map(function(p, i) {
+    var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+    return map.layerPointToLatLng(L.point(p.x - dy / len * px, p.y + dx / len * px));
+  });
+}
+
+function drawBridge(pts) {
+  var ties = evenlyAlong(pts, Math.max(3, Math.round(pxLength(pts) / BRIDGE_TIE_STEP_PX) + 1)).map(function(q) {
+    var nx = -q.u.y * BRIDGE_TIE_PX, ny = q.u.x * BRIDGE_TIE_PX;
+    return [map.layerPointToLatLng(L.point(q.p.x - nx, q.p.y - ny)), map.layerPointToLatLng(L.point(q.p.x + nx, q.p.y + ny))];
+  });
+  var line = {pane: "crossingPane", interactive: false, opacity: 1, lineCap: "butt"};
+  bridgeLayer.addLayer(L.polyline(ties, L.extend({}, line, {color: BRIDGE_WOOD, weight: 3})));
+  bridgeLayer.addLayer(L.polyline([besideLine(pts, BRIDGE_RAIL_PX), besideLine(pts, -BRIDGE_RAIL_PX)],
+                                  L.extend({}, line, {color: BRIDGE_RAIL, weight: 1.5, lineJoin: "round"})));
+}
+
+function drawBridges() {
+  bridgeLayer.clearLayers();
+  if (map.getZoom() < DETAIL_ZOOM) return;
+  var mPerPx = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8);
+  trailData.features.forEach(function(f, ti) {
+    (f.properties.bridges || []).forEach(function(b) {
+      var a = b[0], z = b[1], minM = (b[5] === "stones" ? STONE_MIN_PX : BRIDGE_MIN_PX) * mPerPx;
+      if (z - a < minM) {
+        var mid = (a + z) / 2, len = trailCum[ti][trailCum[ti].length - 1];
+        a = Math.max(0, mid - minM / 2); z = Math.min(len, mid + minM / 2);
+      }
+      var pts = sliceTrail(ti, a, z).map(function(ll) { return map.latLngToLayerPoint(ll); });
+      if (pts.length < 2) return;
+      if (b[5] === "stones") drawStones(pts);
+      else drawBridge(pts);
+    });
+  });
+}
+map.on("zoomend", drawBridges);
+drawBridges();
+
+// The bridges on the stretches shown (by where their middles are), or on the whole trail,
+// in walking order: for trail details
+function bridgesOn(slices, whole) {
+  var out = [];
+  slices.forEach(function(sl) {
+    var lo = Math.min(sl.a, sl.b), hi = Math.max(sl.a, sl.b);
+    var here = (trailData.features[sl.ti].properties.bridges || []).filter(function(b) {
+      var mid = (b[0] + b[1]) / 2;
+      return whole || (mid >= lo && mid <= hi);
+    });
+    out = out.concat(sl.a <= sl.b ? here : here.slice().reverse());
+  });
+  return out;
 }
 
 // The legend shows with the home panel (the welcome, or where you are) and steps aside for

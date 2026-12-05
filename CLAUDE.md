@@ -91,6 +91,8 @@ there's no test suite yet (NOTES.md).
   `renumber()`. Once signs are up, set RENUMBER off.
 - **`POSTED_SIGNS`** (build_map.py): zone A's temporary signs, already on the ground with an
   earlier numbering, by data number. The map tags them; About explains them.
+- **`bridges.json`**: every bridge report, raw (each walk reports every bridge again); the
+  build groups them into each trail's `bridges` (`bridges_on_trails`) for the map.
 - **`sign_logos.csv`**: which logos each sign carries (CR land), keyed by label;
   `crs.py` has the CRs.
 - `uc_data/`: `osm_paths.json` (OSM download), `towns.json` (town lines, `uc_towns.py`),

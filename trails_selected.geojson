@@ -33990,6 +33990,66 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_1380865701",
+        "name": "",
+        "source": "osm path, added 2026-12-05 (zone C, The Intro to the Cliffwalk north of C7: Jason's walk report, \"the osm lines to the cliff walk are real trails\")",
+        "osm_ways": [
+          1380865701
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -71.5018685,
+            42.1890031
+          ],
+          [
+            -71.5017819,
+            42.1890977
+          ],
+          [
+            -71.5017032,
+            42.1891387
+          ],
+          [
+            -71.5016267,
+            42.1891493
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_1380913339",
+        "name": "",
+        "source": "osm path, added 2026-12-05 (zone C, The Intro to the Cliffwalk north of C7: Jason's walk report, \"the osm lines to the cliff walk are real trails\")",
+        "osm_ways": [
+          1380913339
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -71.5017395,
+            42.1894665
+          ],
+          [
+            -71.5015859,
+            42.1894789
+          ],
+          [
+            -71.5014667,
+            42.1894554
+          ]
+        ]
+      }
     }
   ]
 }

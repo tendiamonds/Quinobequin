@@ -36,7 +36,7 @@ the quarry, and on Rib Breaker south of N13).
 
 ## Zone C
 
-- [ ] Boardwalk, short: The Intro, at C7, 42.188688,-71.501617
+- [x] Boardwalk, short: The Intro, at C7, 42.188688,-71.501617: a 3 ft bridge (12/5)
 
 ## Done (reported)
 
@@ -51,3 +51,4 @@ the quarry, and on Rib Breaker south of N13).
 - Charles River Tow Road Lower B2–B1 (no length yet); at B2, 3 ft; Jungle Escape Route
   B2–B3, 7 ft; Holliston Highway B6–A20, 52 ft; Krusher B14–B13, 3 ft and 13 ft (11/25)
 - Miller Hill, M13–J238: 20 ft, walked both ways (11/26)
+- The Intro C7–C9, 3 ft; again: College Rock Run C3–C6, 36 ft (12/5)
