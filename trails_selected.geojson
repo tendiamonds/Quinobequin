@@ -29128,12 +29128,18 @@
       "type": "Feature",
       "properties": {
         "id": "osm_129813588",
-        "name": "Yellow",
+        "name": "Outer Loop",
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           129813588
         ],
-        "pdf_name": "Yellow"
+        "blazes": [
+          [
+            "red",
+            565,
+            557
+          ]
+        ]
       },
       "geometry": {
         "type": "LineString",
@@ -29280,9 +29286,9 @@
     {
       "type": "Feature",
       "properties": {
-        "id": "osm_130097724",
+        "id": "osm_130097724_1",
         "name": "",
-        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods)",
+        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods); split at #571 for the Land Trust's trail names (2026-12-07)",
         "osm_ways": [
           130097724
         ]
@@ -29326,6 +29332,33 @@
             -71.4411793,
             42.1775886
           ],
+          [
+            -71.44111,
+            42.1775854
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_130097724_2",
+        "name": "Outer Loop",
+        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods); split at #571 for the Land Trust's trail names (2026-12-07)",
+        "osm_ways": [
+          130097724
+        ],
+        "blazes": [
+          [
+            "red",
+            571,
+            559
+          ]
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
           [
             -71.44111,
             42.1775854
@@ -29420,9 +29453,9 @@
     {
       "type": "Feature",
       "properties": {
-        "id": "osm_130099333",
+        "id": "osm_130099333_1",
         "name": "",
-        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
+        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods); split at #586 for the Land Trust's trail names (2026-12-07)",
         "osm_ways": [
           130099333
         ]
@@ -29454,6 +29487,33 @@
             -71.442136,
             42.1796079
           ],
+          [
+            -71.4419843,
+            42.179579
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_130099333_2",
+        "name": "Upper Connector",
+        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods); split at #586 for the Land Trust's trail names (2026-12-07)",
+        "osm_ways": [
+          130099333
+        ],
+        "blazes": [
+          [
+            "orange",
+            586,
+            561
+          ]
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
           [
             -71.4419843,
             42.179579
@@ -29505,26 +29565,57 @@
       "type": "Feature",
       "properties": {
         "id": "osm_146138776",
-        "name": "",
-        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
+        "name": "Outer Loop",
+        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods); from W3 to its fourth point as walked (2026-12-06, the breadcrumbs in a screenshot), not OSM's jog west by the old J280",
         "osm_ways": [
           146138776
+        ],
+        "blazes": [
+          [
+            "red",
+            586,
+            562
+          ]
         ]
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
           [
-            -71.4422969,
-            42.1797152
+            -71.4419843,
+            42.179579
           ],
           [
-            -71.4421027,
-            42.1798384
+            -71.441902,
+            42.1796098
           ],
           [
-            -71.441907,
-            42.179928
+            -71.4418822,
+            42.1796625
+          ],
+          [
+            -71.4418416,
+            42.1797104
+          ],
+          [
+            -71.4418394,
+            42.1797655
+          ],
+          [
+            -71.4418383,
+            42.1798206
+          ],
+          [
+            -71.4418361,
+            42.1798749
+          ],
+          [
+            -71.4418131,
+            42.1799276
+          ],
+          [
+            -71.4417966,
+            42.179982
           ],
           [
             -71.441796,
@@ -29601,10 +29692,17 @@
       "type": "Feature",
       "properties": {
         "id": "osm_146138791",
-        "name": "",
+        "name": "Lower Connector",
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           146138791
+        ],
+        "blazes": [
+          [
+            "yellow",
+            563,
+            564
+          ]
         ]
       },
       "geometry": {
@@ -29657,10 +29755,17 @@
       "type": "Feature",
       "properties": {
         "id": "osm_163712121",
-        "name": "",
+        "name": "Outer Loop",
         "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           163712121
+        ],
+        "blazes": [
+          [
+            "red",
+            565,
+            566
+          ]
         ]
       },
       "geometry": {
@@ -29820,11 +29925,18 @@
     {
       "type": "Feature",
       "properties": {
-        "id": "osm_163712122",
-        "name": "",
-        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods)",
+        "id": "osm_163712122_1",
+        "name": "Middle Connector",
+        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods); split at #566 for the Land Trust's trail names (2026-12-07)",
         "osm_ways": [
           163712122
+        ],
+        "blazes": [
+          [
+            "blue",
+            559,
+            566
+          ]
         ]
       },
       "geometry": {
@@ -29874,6 +29986,33 @@
             -71.4397466,
             42.1798762
           ],
+          [
+            -71.43989,
+            42.180041
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_163712122_2",
+        "name": "Outer Loop",
+        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods); split at #566 and #562 for the Land Trust's trail names (2026-12-07)",
+        "osm_ways": [
+          163712122
+        ],
+        "blazes": [
+          [
+            "red",
+            566,
+            562
+          ]
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
           [
             -71.43989,
             42.180041
@@ -29977,6 +30116,26 @@
           [
             -71.4419164,
             42.1823515
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_163712122_3",
+        "name": "",
+        "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods); split at #566 and #562 for the Land Trust's trail names (2026-12-07)",
+        "osm_ways": [
+          163712122
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -71.4419164,
+            42.1823515
           ],
           [
             -71.44194,
@@ -30017,10 +30176,17 @@
       "type": "Feature",
       "properties": {
         "id": "osm_163712123",
-        "name": "",
+        "name": "Outer Loop",
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           163712123
+        ],
+        "blazes": [
+          [
+            "red",
+            557,
+            567
+          ]
         ]
       },
       "geometry": {
@@ -30133,10 +30299,17 @@
       "type": "Feature",
       "properties": {
         "id": "osm_163712124",
-        "name": "",
+        "name": "Outer Loop",
         "source": "osm track, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           163712124
+        ],
+        "blazes": [
+          [
+            "red",
+            567,
+            559
+          ]
         ]
       },
       "geometry": {
@@ -30273,10 +30446,17 @@
       "type": "Feature",
       "properties": {
         "id": "osm_276489777",
-        "name": "",
-        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
+        "name": "Outer Loop",
+        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods); ends at W3 (2026-12-06 walk)",
         "osm_ways": [
           276489777
+        ],
+        "blazes": [
+          [
+            "red",
+            568,
+            586
+          ]
         ]
       },
       "geometry": {
@@ -30345,26 +30525,6 @@
           [
             -71.4419843,
             42.179579
-          ],
-          [
-            -71.442048,
-            42.1796704
-          ],
-          [
-            -71.4420963,
-            42.1796982
-          ],
-          [
-            -71.4421124,
-            42.1797419
-          ],
-          [
-            -71.4421124,
-            42.1798015
-          ],
-          [
-            -71.4421027,
-            42.1798384
           ]
         ]
       }
@@ -30373,47 +30533,22 @@
       "type": "Feature",
       "properties": {
         "id": "osm_276489778",
-        "name": "",
-        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
+        "name": "Outer Loop",
+        "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods); the east half of its loop taken out (2026-12-06 walk: not real)",
         "osm_ways": [
           276489778
+        ],
+        "blazes": [
+          [
+            "red",
+            568,
+            571
+          ]
         ]
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4409572,
-            42.1775784
-          ],
-          [
-            -71.4408813,
-            42.177633
-          ],
-          [
-            -71.4407504,
-            42.1776969
-          ],
-          [
-            -71.4406613,
-            42.1777781
-          ],
-          [
-            -71.4406667,
-            42.1778577
-          ],
-          [
-            -71.4407182,
-            42.1779255
-          ],
-          [
-            -71.4408142,
-            42.177961
-          ],
-          [
-            -71.4409242,
-            42.177957
-          ],
           [
             -71.4410181,
             42.1779093
@@ -32073,62 +32208,135 @@
       "properties": {
         "id": "trace_w6_east",
         "name": "",
-        "source": "traced from the Strava heatmap, added 2026-11-25 (zone W, Wenakeening Woods); not in OSM, replace with a GPS track"
+        "source": "from Jason's GPS track of 2026-12-06 (Strava), J347 to W7 (it was traced from the Strava heatmap 2026-11-25, then retraced on the heat's ridge 2026-12-07); not in OSM"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
           [
-            -71.4383311,
-            42.1818252
+            -71.4381143,
+            42.1817254
           ],
           [
-            -71.4383269,
-            42.181745
+            -71.438528,
+            42.181417
           ],
           [
-            -71.4384179,
-            42.1814558
+            -71.438679,
+            42.181209
           ],
           [
-            -71.438548,
-            42.181263
+            -71.438696,
+            42.181098
           ],
           [
-            -71.4386131,
-            42.1810701
+            -71.438747,
+            42.180999
           ],
           [
-            -71.4385806,
-            42.1808773
+            -71.438691,
+            42.180938
           ],
           [
-            -71.4384179,
-            42.1806845
+            -71.438717,
+            42.18086
           ],
           [
-            -71.4381577,
-            42.1806122
+            -71.438616,
+            42.180662
           ],
           [
-            -71.4379626,
-            42.1804917
+            -71.438479,
+            42.180577
           ],
           [
-            -71.437865,
-            42.1802989
+            -71.438245,
+            42.180591
           ],
           [
-            -71.437865,
-            42.1801061
+            -71.438149,
+            42.180534
           ],
           [
-            -71.4379301,
-            42.1799133
+            -71.43809,
+            42.180403
+          ],
+          [
+            -71.43811,
+            42.180372
+          ],
+          [
+            -71.438031,
+            42.180256
+          ],
+          [
+            -71.43815,
+            42.180078
+          ],
+          [
+            -71.438111,
+            42.18
+          ],
+          [
+            -71.438161,
+            42.17986
           ],
           [
             -71.438066,
             42.179751
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "trace_cross_st_cut",
+        "name": "",
+        "source": "traced from the Strava heatmap 2026-12-07 (zone W, Wenakeening Woods): across the bend by the Cross Street track's bridge, between Jason's notes 1 (\"Maybe a trail here?\") and 4; not in OSM, replace with a GPS track"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -71.4379819,
+            42.1822361
+          ],
+          [
+            -71.4379324,
+            42.1821821
+          ],
+          [
+            -71.4379228,
+            42.1821301
+          ],
+          [
+            -71.4379625,
+            42.1820813
+          ],
+          [
+            -71.4379834,
+            42.1820275
+          ],
+          [
+            -71.4379667,
+            42.1819708
+          ],
+          [
+            -71.4379701,
+            42.1819292
+          ],
+          [
+            -71.4380382,
+            42.1819078
+          ],
+          [
+            -71.4381388,
+            42.1818634
+          ],
+          [
+            -71.4381143,
+            42.1817254
           ]
         ]
       }
@@ -32177,6 +32385,13 @@
         "source": "osm track, added 2026-11-25 (zone W, Wenakeening Woods, the part in Medway; well used on the Strava heatmap)",
         "osm_ways": [
           130099252
+        ],
+        "blazes": [
+          [
+            "white",
+            613,
+            567
+          ]
         ]
       },
       "geometry": {
@@ -32961,6 +33176,13 @@
         "source": "osm track, added 2026-11-25 (zone W, Wenakeening Woods, the part in Medway; well used on the Strava heatmap)",
         "osm_ways": [
           239265610
+        ],
+        "blazes": [
+          [
+            "white",
+            613,
+            614
+          ]
         ]
       },
       "geometry": {

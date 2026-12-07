@@ -5814,24 +5814,6 @@
     {
       "type": "Feature",
       "properties": {
-        "number": 569,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J280"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4421027,
-          42.1798384
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
         "number": 571,
         "degree": 3,
         "zone": "W",
@@ -6382,24 +6364,6 @@
         "coordinates": [
           -71.4391625,
           42.1819385
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 604,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J301"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4383311,
-          42.1818252
         ]
       }
     },
@@ -7160,6 +7124,42 @@
         "coordinates": [
           -71.5014667,
           42.1894554
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 646,
+        "degree": 4,
+        "zone": "W",
+        "no_sign": true,
+        "junction": true,
+        "code": "J347"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4381143,
+          42.1817254
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 647,
+        "degree": 3,
+        "zone": "W",
+        "no_sign": true,
+        "junction": true,
+        "code": "J348"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4379819,
+          42.1822361
         ]
       }
     }

@@ -37,7 +37,7 @@ date as things change; dates are when something was learned or decided.
    railroad track (Jason): brown planks across, the posts' brown, and a dark brown rail
    each side, from DETAIL_ZOOM; trail details list them with their lengths. A report with
    `kind` "stones" is stepping stones: grey stones in a line under the trail, wider than it
-   (Jason, 2026-12-05; Toejam's, F7–F2). 31 reports make 25. Still
+   (Jason, 2026-12-05; Toejam's, F7–F2). 32 reports make 26. Still
    open: `read_reports.py` could print new ones ready for bridges.json; a newer report
    showing a bridge that changed (all count alike now); the Tow Road B2–B1 bridge has no
    length yet (drawn short); the Miller Hill one is 16 m from our line for its trail (the
@@ -272,6 +272,54 @@ date as things change; dates are when something was learned or decided.
     east of it M14 (`HAND_ORDER`; distance from M1 alone had them east, west, east). A
     nearest-next numbering for every zone was tried, but not taken: it moves most labels
     everywhere (18 of A's 22) and didn't give this order.
+    **Wenakeening walked** (2026-12-06, Jason's reports; labels as now), with two trail
+    maps (both 2024, kept local in `zone_images/`): the Land Trust's ("Wenakeening Woods
+    Trail Map", turned about 45 degrees) and Medway's ("Idylbrook Recreation Area to
+    Wenakeening Woods Trails", north up; it overlays ours within about 7 m on W8's
+    knob, W14, W15 and W16). Every report within 6 m of our lines (one 13 m). The Land
+    Trust's trails, and their names on our map (Jason, 2026-12-07; three OSM ways split
+    where the name changes, `_1` and `_2`; 163712122 again at W1, `_3` its 51 m on toward the rail trail): the **Outer Loop**, red: W1, W3, J279
+    and W8 to W9, by J223 to W12, W13 (OSM's "Yellow", dropped), W14, W10, W7, W4 and
+    J316 back to W1 (walked but for W7 to W1, which is from the map); the **Upper
+    Connector**, W3 to J316, orange (the map's orange dots; Jason's note at W3, "Yellow to the
+    right", was the orange, Jason says); the **Middle Connector**, blue, W9 to W4
+    (Jason: blue); the **Lower Connector**, yellow,
+    W10 to W13 (Jason, at W10: "Lime Green?"). **White** (Medway, not on the Land Trust's
+    map): the W18-W19-W20 triangle and W18 north to J223. The knob loop at W8 (OSM
+    276489778, on both maps): its east half isn't real (Jason; taken out, the half
+    walked, W8 to J279, stays). A 7 ft bridge on the Cross Street track (W6-J233).
+    Jason's two screenshots of the app (kept in his Downloads, 11395 and 11396): north of
+    W3 the breadcrumbs go straight north where OSM's line (146138776, 276489777) jogged
+    up to 25 m west by J280; the Outer Loop now follows the breadcrumbs (the screenshot
+    placed by W3's marker and report 28, 0.09 m a pixel both ways; OSM's points fell on
+    its line), and the jog, with J280 and its 21 m to J278, is gone. By the bridge on
+    the Cross Street track our line is within about 5 m of the breadcrumbs; the thin grey
+    line south from the bridge on the base map is a stone wall (OSM 384977085), not a
+    trail.
+    The corner by Cross Street (Jason: "the map is pretty off" there): neither map has any
+    trail north of the W1-W4-W7-W14 line but W15-W16, where we have OSM's paths (about
+    2.5 km, by W2, W5, W6, J233 and up the east side to W11); Jason walked the Cross
+    Street track (the bridge). **The heatmap again** (2026-12-07; the 11/25 screenshot
+    laid on our map, within 10 m on W8's knob, W14, W15 and W16; heavy heat over 15 m
+    from our lines, `strava_review/w_heat_check_2026-12-07.png`): our lines cover nearly
+    all of it. Two changes: `trace_w6_east` retraced on the heat's ridge (it ran 15-20 m
+    east of it) and from the Cross Street track by Jason's note 4 ("Other trail comes
+    back in here?"), not J301 (dropped); and `trace_cross_st_cut`, 68 m across the bend by
+    the bridge from his note 1 ("Maybe a trail here?") to the same junction (J347; J348
+    at its north end; from the heat, not walked: replace with GPS). **Jason's Strava track
+    of the walk** (`strava_review/wenakeening_walk_2026-12-06.gpx`, 4.5 km, local): from
+    the rail trail's Cross Street lot by W5 and the Cross Street track to the bridge, down
+    to W7, around the Outer Loop, and back by the rail trail. Within 2.6 m of our lines at
+    the median, 6.6 m for 90%, 13 m at most. It walked the J347-W7 line, 1-9 m from the
+    heat's ridge (8-21 m from the 11/25 trace): that line (still `trace_w6_east`) is now
+    the track itself. Two stretches 13 m off, left as they are for the next walk to
+    settle: the Outer Loop just past W14 toward W13 (OSM 129813588; the track never comes
+    within 17 m of W14's point, so matching it would move the sign) and 36 m south of W3
+    (276489777). Left for a walk (Jason plans one, the app's breadcrumbs and Strava
+    recording): the singletrack tangle between W1, W2 and W5 (30-60 m bits of heavy heat
+    joined by fainter ones, none in OSM). Settled: OSM's 102 m
+    track off J223-W18 toward the southwest (239265299, `access=no`, on neither map) is
+    real but stays off: it looked like it went to a neighborhood (Jason, 2026-12-07).
     Signs now 150-190 m apart at the median (Upper Charles' zones 70-110 m). Next: check
     names and blazes (White, Blue and Yellow Trails at Highland), and walk them (Miller
     Hill east of M7: M14 and M15). Owners from MassGIS parcels (added to
