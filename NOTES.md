@@ -35,7 +35,8 @@ date as things change; dates are when something was learned or decided.
    ends are nearest (within 20 m), takes reports on a trail that overlap as one bridge,
    its ends the median of theirs along the trail, and draws it under the trail line like a
    railroad track (Jason): brown planks across, the posts' brown, and a dark brown rail
-   each side, from DETAIL_ZOOM; trail details list them with their lengths. A report with
+   each side, from DETAIL_ZOOM; trail details list them with their lengths, and the you-are-here strip
+   shows the ones between its two signs where they are (Jason, 2026-12-09). A report with
    `kind` "stones" is stepping stones: grey stones in a line under the trail, wider than it
    (Jason, 2026-12-05; Toejam's, F7–F2). 32 reports make 26. Still
    open: `read_reports.py` could print new ones ready for bridges.json; a newer report
@@ -411,6 +412,23 @@ date as things change; dates are when something was learned or decided.
     The review is done (Jason, 2026-11-26: no other candidates). Still possible: redraw
     the traced trails (`trace_m2_west`, `trace_w6_east`) from his tracks, kept for that
     in the working folder (the export's zip copy deleted).
+15. **The PDF map** (Jason, 2026-12-09): the forest (zones A B C F N R, not H M W) as a
+    printable map in the style of the Land Trust's Wenakeening Woods map (title band, Gill
+    Sans, trails as black dots on a band of their blaze color, a legend with a dark tab), with
+    every sign as on the web map (numbers included: Jason), zone A's temporary signs as the
+    web map shows them (a white tag beside the sign saying what it reads, and a footer line:
+    Jason, 2026-12-09, for the kiosk), parking, bridges, hilltops, and a
+    quiet base: lidar contours every 10 ft, OSM water, wetlands, roads, buildings and stone
+    walls (`uc_data/osm_base.json`, from `uc_osm_base.py`), MassGIS conservation land as a
+    tint (outlines only, never owners' names). Legend only, no side panel of prose for now
+    (Jason). Two sizes from the same drawing (`pdf_map.py`, `SIZES`): a **33 x 46 in
+    poster** for the kiosk (its space is 33 x 46; it'd be printed on a plotter, size not
+    known yet; a 36 in roll takes it) at 1:3,700, and **11 x 17** at 1:10,300. Every build
+    makes both (`upper_charles_map.pdf`, `upper_charles_map_11x17.pdf`), so they match the map;
+    names that don't fit are left off (the build prints them: about 15 on the poster, 30 on
+    the tabloid). Linked from the About page's "Print the Map" (2026-12-09). Open: a QR code to the live map
+    on the poster (the kiosk is at an entrance: a thought for later, Jason 2026-12-09); what
+    plotter and paper (Jason is asking his printer whether the size needs adjusting).
 
 ## How the field work goes
 

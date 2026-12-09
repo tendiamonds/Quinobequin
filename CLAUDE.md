@@ -47,10 +47,12 @@ from the forest (W reaches into Medway); the map opens on the forest (`openBound
 ## Setup and building
 
 Python 3.12 with `numpy` and `pillow` (`segno` remakes the About page's QR code; without
-it the old one stays). `pymupdf` only for the one-time PDF scripts. On the original
+it the old one stays). `pymupdf` for the printable maps (`pdf_map.py`; without it the
+build skips them) and the one-time PDF scripts; Gill Sans from Windows' fonts where it's
+installed (else Helvetica). On the original
 computer: `"/c/Program Files/Python312/python.exe"` from Git Bash.
 
-    python build_map.py          # Upper Charles (renumbers, see below), ~1 min
+    python build_map.py          # Upper Charles (renumbers, see below), and its PDF maps, ~1 min
     python build_bluehills.py
     python build_fells.py
     python build_saratoga.py
@@ -95,7 +97,10 @@ there's no test suite yet (NOTES.md).
   build groups them into each trail's `bridges` (`bridges_on_trails`) for the map.
 - **`sign_logos.csv`**: which logos each sign carries (CR land), keyed by label;
   `crs.py` has the CRs.
-- `uc_data/`: `osm_paths.json` (OSM download), `towns.json` (town lines, `uc_towns.py`),
+- **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 33 x 46 in kiosk
+  poster and an 11 x 17, `upper_charles_map*.pdf` (NOTES item 15).
+- `uc_data/`: `osm_paths.json` (OSM download), `osm_base.json` (the PDF map's base layers,
+  `uc_osm_base.py`), `towns.json` (town lines, `uc_towns.py`),
   `parcels.geojson` (assessors' parcels near the signs, for owners; MassGIS).
 - Changing trails: the trail editor (`trail_editor.html`, exports both files) or a script;
   `import_gpx.py` for GPX; then **`add_junctions.py`** (`--dry` first) wherever trails meet

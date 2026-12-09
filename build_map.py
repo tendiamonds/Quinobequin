@@ -767,6 +767,16 @@ NAV_PLACEHOLDER
     install.</p>
   </div>
 
+  <h2>Print the Map</h2>
+  <p>The forest&rsquo;s trails, blazes and signs as a map to print, made fresh with every change
+  to the map:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li><a href="upper_charles_map_11x17.pdf">11 &times; 17 in</a> (tabloid, for a printer at
+    home or the office)</li>
+    <li><a href="upper_charles_map.pdf">33 &times; 46 in poster</a> (for a kiosk or a print
+    shop&rsquo;s plotter)</li>
+  </ul>
+
   <h2>Zoning Philosophy</h2>
   <p>The full area is divided into 6 regions spanning across three towns. The regions are
   broken up by how they feel connected in the woods &mdash; they are loosely based on actual
@@ -1260,6 +1270,13 @@ def main():
     print("Trails drawn as curves (lines move at most %.1f m)" % curve_trails(trails))
     blazes_to_meters(ints, trails)
     bridges_on_trails(trails)
+    # The printable maps, a kiosk poster and a tabloid (pdf_map.py; it needs pymupdf)
+    try:
+        import pdf_map
+    except ImportError as e:
+        print("  PDF maps not made (%s)" % e)
+    else:
+        pdf_map.build(ints, trails, region(), PROJ)
     build_map_page(ints, trails, region(), PROJ)
     build_zones_page(rows)
     build_owners_page(rows)

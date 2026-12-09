@@ -1,0 +1,1275 @@
+"""
+The Upper Charles Forest as a printable PDF map, in the style of the Land Trust's
+Wenakeening Woods map (Jason, 2026-12-09): a title band, the trails as black dots on a
+band of their blaze color, every sign as on the web map (zone A's temporary signs too,
+each a white tag saying what it reads), parking, bridges, and a quiet
+base of contours (the lidar), water, wetlands, roads, buildings and stone walls
+(OpenStreetMap: uc_data/osm_base.json, uc_osm_base.py), with a legend, scale and north
+arrow. Just the forest (zones A B C F N R), not Holliston's other trails.
+
+build_map.py calls build(ints, trails, region, out_dir) after numbering, so the PDFs
+always match the map; it writes one per size in SIZES: a kiosk poster and a tabloid.
+Sizes differ only in the page and how big things are drawn (STYLE scaled by each size's
+text and line factors); the same drawing code makes both.
+
+Fonts: Gill Sans (as on the Wenakeening map) from Windows' fonts where it's installed,
+else Helvetica.
+"""
+import datetime
+import json
+import math
+import os
+
+import numpy as np
+import pymupdf
+
+import elevation
+from trailmap import dist_m, find_summits
+
+PROJ = os.path.dirname(os.path.abspath(__file__))
+BASE_JSON = os.path.join(PROJ, "uc_data", "osm_base.json")
+OPENSPACE = os.path.join(PROJ, "openspace.geojson")
+
+FOREST_ZONES = "ABCFNR"
+MARGIN_M = 220          # map shown past the forest's outermost signs
+SITE = "tendiamonds.github.io/Quinobequin"
+
+# Each size: the page (inches, portrait) and how big text and lines are drawn, as a factor
+# of the poster's. The tabloid's map is a third the scale; its text about half the size.
+SIZES = [
+    {"name": "poster", "page": (33, 46), "file": "upper_charles_map.pdf", "text": 1.0, "line": 1.0},
+    {"name": "tabloid", "page": (11, 17), "file": "upper_charles_map_11x17.pdf", "text": 0.5, "line": 0.42},
+]
+
+INK = (0.2, 0.18, 0.15)
+BAND = (0.86, 0.91, 0.72)       # the title band and legend's light green
+BAND_DARK = (0.33, 0.27, 0.17)  # its dark brown
+WATER = (0.80, 0.89, 0.95)
+WATER_LINE = (0.55, 0.75, 0.88)
+WETLAND = (0.90, 0.95, 0.96)
+WETLAND_MARK = (0.55, 0.72, 0.80)
+OPEN_SPACE = (0.94, 0.965, 0.92)
+ROAD = (0.89, 0.89, 0.89)
+ROAD_EDGE = (0.80, 0.80, 0.80)
+BUILDING = (0.84, 0.84, 0.84)
+WALL = (0.66, 0.66, 0.66)
+CONTOUR = (0.84, 0.84, 0.84)
+CONTOUR_INDEX = (0.74, 0.74, 0.74)
+LABEL = (0.18, 0.18, 0.18)
+ROAD_LABEL = (0.45, 0.45, 0.45)
+WATER_LABEL = (0.25, 0.48, 0.66)
+PARKING = (0.62, 0.45, 0.10)
+BRIDGE_WOOD = (0.61, 0.48, 0.31)
+BRIDGE_RAIL = (0.36, 0.27, 0.15)
+
+CONTOUR_FT, INDEX_FT = 10, 50
+
+# Sizes on the poster, in points (scaled for the others)
+STYLE = {
+    "trail_dot": 1.7, "trail_gap": 3.6, "blaze_band": 4.6,
+    "rail_trail": 2.6, "road_link": 1.1,
+    "road": {"highway": 11, "major": 8, "minor": 6, "service": 3},
+    "stream": 0.9, "contour": 0.35, "contour_index": 0.7, "wall_r": 0.9, "wall_step": 2.6,
+    "town_line": 2.4,
+    "trail_label": 9.5, "road_label": 9, "water_label": 9, "town_label": 16, "summit_label": 9,
+    "sign_text": 7.5, "parking": 11, "bridge": 4.8,
+}
+
+
+def rgb(hexcolor):
+    h = hexcolor.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+# ---------------------------------------------------------------------------
+# Fonts
+# ---------------------------------------------------------------------------
+
+FONT_FILES = {"reg": "GIL_____.TTF", "bold": "GILB____.TTF", "ital": "GILI____.TTF"}
+FONT_FALLBACK = {"reg": "helv", "bold": "hebo", "ital": "heit"}
+
+
+class Fonts:
+    """The fonts, each by its role ("reg", "bold", "ital"): a pymupdf.Font to measure with,
+    and what to insert it as on a page"""
+
+    def __init__(self):
+        folder = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")
+        self.files, self.font = {}, {}
+        for role, name in FONT_FILES.items():
+            path = os.path.join(folder, name)
+            if os.path.exists(path):
+                self.files[role] = path
+                self.font[role] = pymupdf.Font(fontfile=path)
+            else:
+                self.font[role] = pymupdf.Font(FONT_FALLBACK[role])
+
+    def add_to(self, page, prefix):
+        """The fonts on page, named with prefix (each page its own: a page holding another
+        page with the same names would use the other's)"""
+        for role in FONT_FILES:
+            if role in self.files:
+                page.insert_font(fontname=prefix + role, fontfile=self.files[role])
+
+    def name(self, role, prefix):
+        return prefix + role if role in self.files else FONT_FALLBACK[role]
+
+    def width(self, text, role, size, spacing=0):
+        return self.font[role].text_length(text, fontsize=size) + spacing * max(len(text) - 1, 0)
+
+
+# ---------------------------------------------------------------------------
+# Where things go on the page
+# ---------------------------------------------------------------------------
+
+class View:
+    """Lon/lat to points on a map frame w x h (points, y down), north up, the box
+    (west, south, east, north) fitted in and centered"""
+
+    def __init__(self, box, w, h):
+        west, south, east, north = box
+        self.lon0, self.lat0 = (west + east) / 2, (south + north) / 2
+        phi = math.radians(self.lat0)
+        self.kx = 111320 * math.cos(phi)
+        self.ky = 111132.95 - 559.82 * math.cos(2 * phi)
+        bw, bh = (east - west) * self.kx, (north - south) * self.ky
+        self.s = min(w / bw, h / bh)          # points per meter
+        self.w, self.h = w, h
+
+    def pt(self, lon, lat):
+        return (self.w / 2 + (lon - self.lon0) * self.kx * self.s,
+                self.h / 2 - (lat - self.lat0) * self.ky * self.s)
+
+    def pts(self, coords):
+        return [self.pt(c[0], c[1]) for c in coords]
+
+    def lonlat(self, x, y):
+        return (self.lon0 + (x - self.w / 2) / self.s / self.kx, self.lat0 - (y - self.h / 2) / self.s / self.ky)
+
+    def box(self, pad=0):
+        west, north = self.lonlat(-pad, -pad)
+        east, south = self.lonlat(self.w + pad, self.h + pad)
+        return west, south, east, north
+
+    def scale(self):
+        return 1 / self.s / (0.0254 / 72)     # 1 : this
+
+
+def flat(geom):
+    if geom["type"] == "MultiLineString":
+        return [c for part in geom["coordinates"] for c in part]
+    return geom["coordinates"]
+
+
+def cumulative(coords):
+    out = [0.0]
+    for a, b in zip(coords, coords[1:]):
+        out.append(out[-1] + dist_m(a[0], a[1], b[0], b[1]))
+    return out
+
+
+def slice_line(coords, cum, a, b):
+    """The stretch of coords from a to b meters along (cum: cumulative())"""
+    def at(d):
+        i = max(0, min(len(cum) - 2, int(np.searchsorted(cum, d)) - 1))
+        seg = cum[i + 1] - cum[i] or 1
+        t = max(0.0, min(1.0, (d - cum[i]) / seg))
+        p, q = coords[i], coords[i + 1]
+        return i, [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]
+    ia, pa = at(a)
+    ib, pb = at(b)
+    return [pa] + [c for c in coords[ia + 1:ib + 1]] + [pb]
+
+
+def page_length(p):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(p, p[1:]))
+
+
+def simplify(p, tol):
+    """Douglas-Peucker, for lines with many more points than the page can show"""
+    if len(p) < 3:
+        return p
+    a = np.asarray(p, dtype=float)
+    keep = np.zeros(len(a), dtype=bool)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(a) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        seg = a[j] - a[i]
+        L = math.hypot(*seg) or 1e-9
+        r = a[i + 1:j] - a[i]
+        d = np.abs(seg[0] * r[:, 1] - seg[1] * r[:, 0]) / L
+        k = int(np.argmax(d))
+        if d[k] > tol:
+            m = i + 1 + k
+            keep[m] = True
+            stack += [(i, m), (m, j)]
+    return [tuple(x) for x in a[keep]]
+
+
+def smooth_axis(a, k, axis):
+    """a averaged over k (odd) neighbors along axis, its ends held"""
+    r = k // 2
+    pad = [(0, 0)] * a.ndim
+    pad[axis] = (r, r)
+    b = np.pad(a, pad, mode="edge")
+    n = a.shape[axis]
+    return sum(np.take(b, range(i, i + n), axis=axis) for i in range(k)) / k
+
+
+def gaussian(z, sigma):
+    """z blurred (sigma in cells), both ways"""
+    r = int(3 * sigma)
+    w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    w /= w.sum()
+    for axis in (0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (r, r)
+        b = np.pad(z, pad, mode="edge")
+        n = z.shape[axis]
+        z = sum(wi * np.take(b, range(i, i + n), axis=axis) for i, wi in enumerate(w))
+    return z
+
+
+def point_in_ring(x, y, ring):
+    """Whether (x, y) is inside ring; or, for arrays x and y, which of them are"""
+    r = np.asarray(ring, dtype=float)
+    x0, y0 = r[:, 0], r[:, 1]
+    x1, y1 = np.roll(x0, -1), np.roll(y0, -1)
+    X, Y = np.atleast_1d(x)[:, None], np.atleast_1d(y)[:, None]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cross = ((y0 > Y) != (y1 > Y)) & (X < (x1 - x0) * (Y - y0) / (y1 - y0) + x0)
+    inside = cross.sum(axis=1) % 2 == 1
+    return inside if np.ndim(x) else bool(inside[0])
+
+
+# ---------------------------------------------------------------------------
+# Contours from the lidar
+# ---------------------------------------------------------------------------
+
+# Marching squares: each cell's corners above the level (top left 8, top right 4, bottom
+# right 2, bottom left 1) give the edges its line crosses
+CASES = {1: ["LB"], 2: ["BR"], 3: ["LR"], 4: ["TR"], 5: ["TR", "LB"], 6: ["TB"], 7: ["LT"],
+         8: ["LT"], 9: ["TB"], 10: ["LT", "BR"], 11: ["TR"], 12: ["LR"], 13: ["BR"], 14: ["LB"]}
+
+
+def contour_lines(z, level):
+    """Lines (lists of (row, col), fractional) where grid z crosses level"""
+    R, C = z.shape
+    b = z > level
+    case = b[:-1, :-1] * 8 + b[:-1, 1:] * 4 + b[1:, 1:] * 2 + b[1:, :-1] * 1
+    edge = {"T": lambda i, j: 2 * (i * C + j), "B": lambda i, j: 2 * ((i + 1) * C + j),
+            "L": lambda i, j: 2 * (i * C + j) + 1, "R": lambda i, j: 2 * (i * C + j + 1) + 1}
+    e1, e2 = [], []
+    for c, pairs in CASES.items():
+        i, j = np.nonzero(case == c)
+        if not len(i):
+            continue
+        for pr in pairs:
+            e1.append(edge[pr[0]](i, j))
+            e2.append(edge[pr[1]](i, j))
+    if not e1:
+        return []
+    e1, e2 = np.concatenate(e1), np.concatenate(e2)
+    ids = np.unique(np.concatenate([e1, e2]))
+    k, horiz = ids // 2, ids % 2 == 0
+    i, j = k // C, k % C
+    i2, j2 = np.where(horiz, i, np.minimum(i + 1, R - 1)), np.where(horiz, np.minimum(j + 1, C - 1), j)
+    za, zb = z[i, j], z[i2, j2]
+    t = np.clip((level - za) / np.where(zb == za, 1e-9, zb - za), 0, 1)
+    rows, cols = i + np.where(horiz, 0, t), j + np.where(horiz, t, 0)
+    where = {int(e): (float(r), float(c)) for e, r, c in zip(ids, rows, cols)}
+    # Join the cells' pieces into lines, end to end
+    nbr = {}
+    for a, b2 in zip(e1.tolist(), e2.tolist()):
+        nbr.setdefault(a, []).append(b2)
+        nbr.setdefault(b2, []).append(a)
+    seen, lines = set(), []
+    for start in list(nbr):
+        if start in seen or len(nbr[start]) == 2:
+            continue
+        lines.append(walk(start, nbr, seen))
+    for start in list(nbr):          # closed loops: every point has two neighbors
+        if start not in seen:
+            lines.append(walk(start, nbr, seen))
+    return [[where[e] for e in line] for line in lines if len(line) > 2]
+
+
+def walk(start, nbr, seen):
+    line, prev, cur = [start], None, start
+    seen.add(start)
+    while True:
+        nxt = [n for n in nbr[cur] if n != prev and n not in seen]
+        if not nxt:
+            if line[0] in nbr[cur] and len(line) > 2:
+                line.append(line[0])
+            return line
+        prev, cur = cur, nxt[0]
+        seen.add(cur)
+        line.append(cur)
+
+
+def contours(view, dem):
+    """Every contour in view: [(feet, is_index, page points), ...]"""
+    if not (dem and os.path.exists(dem)):
+        return []
+    z, w, s, e, n = elevation.georeference(dem)
+    rows, cols = z.shape
+    dx, dy = (e - w) / cols, (n - s) / rows
+    west, south, east, north = view.box(pad=20)
+    c0, c1 = max(0, int((west - w) / dx)), min(cols, int((east - w) / dx) + 2)
+    r0, r1 = max(0, int((n - north) / dy)), min(rows, int((n - south) / dy) + 2)
+    step = max(1, int(round(6 / (dx * view.kx))))            # a point every 6 m or so
+    grid = gaussian(z[r0:r1, c0:c1], 2.0)[::step, ::step] * 3.28084
+    out = []
+    lo, hi = math.ceil(grid.min() / CONTOUR_FT) * CONTOUR_FT, grid.max()
+    for ft in np.arange(lo, hi, CONTOUR_FT):
+        for line in contour_lines(grid, ft):
+            p = [view.pt(w + (c0 + c * step + 0.5) * dx, n - (r0 + r * step + 0.5) * dy) for r, c in line]
+            p = simplify(p, 0.25)
+            if page_length(p) > 6:
+                out.append((int(ft), int(ft) % INDEX_FT == 0, p))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Labels: a grid of what's taken on the page, and text set along lines
+# ---------------------------------------------------------------------------
+
+class Taken:
+    """Which bits of the frame are taken (by lines, signs, labels), a cell per point"""
+
+    def __init__(self, w, h, res=1.0):
+        self.res = res
+        self.a = np.zeros((int(h / res) + 2, int(w / res) + 2), dtype=bool)
+
+    def _ij(self, pts):
+        q = np.asarray(pts) / self.res
+        j, i = q[:, 0].astype(int), q[:, 1].astype(int)
+        ok = (i >= 0) & (j >= 0) & (i < self.a.shape[0]) & (j < self.a.shape[1])
+        return i, j, ok
+
+    def free(self, pts):
+        i, j, ok = self._ij(pts)
+        return ok.all() and not self.a[i, j].any()
+
+    def take(self, pts, grow=0):
+        i, j, ok = self._ij(pts)
+        i, j = i[ok], j[ok]
+        g = int(round(grow / self.res))
+        for di in range(-g, g + 1):
+            for dj in range(-g, g + 1):
+                self.a[np.clip(i + di, 0, self.a.shape[0] - 1), np.clip(j + dj, 0, self.a.shape[1] - 1)] = True
+
+    def take_line(self, p, width):
+        """A line's points, every point or so, and as wide as width"""
+        pts = []
+        for a, b in zip(p, p[1:]):
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / self.res))
+            t = np.linspace(0, 1, n + 1)[:, None]
+            pts.append(np.asarray(a) + t * (np.asarray(b) - np.asarray(a)))
+        if pts:
+            self.take(np.vstack(pts), grow=width / 2)
+
+    def take_rect(self, r, grow=0):
+        xs = np.arange(r[0], r[2] + self.res, self.res)
+        ys = np.arange(r[1], r[3] + self.res, self.res)
+        X, Y = np.meshgrid(xs, ys)
+        self.take(np.column_stack([X.ravel(), Y.ravel()]), grow)
+
+    def rect_free(self, r):
+        xs = np.arange(r[0], r[2] + self.res, self.res)
+        ys = np.arange(r[1], r[3] + self.res, self.res)
+        X, Y = np.meshgrid(xs, ys)
+        return self.free(np.column_stack([X.ravel(), Y.ravel()]))
+
+
+def resample(p, step):
+    """A line's points every step (points) along it, smoothed a little"""
+    a = np.asarray(p, dtype=float)
+    seg = np.hypot(*np.diff(a, axis=0).T)
+    cum = np.concatenate([[0], np.cumsum(seg)])
+    if cum[-1] < step * 2:
+        return a
+    d = np.arange(0, cum[-1], step)
+    out = np.column_stack([np.interp(d, cum, a[:, 0]), np.interp(d, cum, a[:, 1])])
+    k = 5
+    if len(out) > 2 * k:
+        sm = smooth_axis(out, k, 0)
+        sm[:k // 2 + 1], sm[-(k // 2 + 1):] = out[:k // 2 + 1], out[-(k // 2 + 1):]
+        out = sm
+    return out
+
+
+def offset_path(p, off):
+    """Path p moved off points to the left of its direction (y down), point by point"""
+    d = np.gradient(p, axis=0)
+    n = np.hypot(d[:, 0], d[:, 1])
+    n[n == 0] = 1
+    normal = np.column_stack([d[:, 1] / n, -d[:, 0] / n])
+    o = p + normal * off
+    cum = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(o, axis=0).T))])
+    return o, cum
+
+
+def layout(o, cum, start, text, font, size, spacing):
+    """Each letter of text along path o (cum: its lengths), from start: (x, y, letter,
+    angle in degrees, advance), or None if it runs off the end"""
+    out, d = [], start
+    for ch in text:
+        adv = font.text_length(ch, fontsize=size)
+        if d + adv > cum[-1]:
+            return None
+        x0, y0 = np.interp(d, cum, o[:, 0]), np.interp(d, cum, o[:, 1])
+        x1, y1 = np.interp(d + adv, cum, o[:, 0]), np.interp(d + adv, cum, o[:, 1])
+        out.append((float(x0), float(y0), ch, math.degrees(math.atan2(y1 - y0, x1 - x0)), adv))
+        d += adv + spacing
+    return out
+
+
+class Labeler:
+    def __init__(self, page, fonts, taken, prefix):
+        self.page, self.fonts, self.taken, self.prefix = page, fonts, taken, prefix
+        self.placed, self.missed = 0, []
+        self.shape = None
+
+    def text_along(self, path, text, role, size, color, offset, spacing=0, halo=True, max_turn=0.30,
+                   total_turn=1.1, prefer=0.5, ok=None):
+        """Set text along a page path, beside it (either side, upright), where it's free and
+        bends little under it; prefer: where along it (0..1) to try first; ok: a test of
+        the text's middle (x, y), if any. True if placed."""
+        font = self.fonts.font[role]
+        width = self.fonts.width(text, role, size, spacing)
+        step = max(0.8, size / 6)
+        p = resample(path, step)
+        if len(p) < 4 or (len(p) - 1) * step < width * 1.05:
+            return False
+        L = (len(p) - 1) * step
+        cap = size * 0.72
+        ways = {}
+        for direction in (1, -1):
+            q = p if direction == 1 else p[::-1]
+            for side in (1, -1):
+                ways[direction, side] = offset_path(q, offset if side == 1 else -(offset + cap))
+        starts = np.arange(0, L - width, step * 2)
+        starts = starts[np.argsort(np.abs(starts + width / 2 - prefer * L))]
+        for s0 in starts:
+            for (direction, side), (o, cum) in ways.items():
+                n0 = int((s0 if direction == 1 else L - s0 - width) / step)
+                if n0 < 0 or n0 >= len(cum):
+                    continue
+                g = layout(o, cum, cum[n0], text, font, size, spacing)
+                if not g:
+                    continue
+                ang = np.radians([x[3] for x in g])
+                mean = math.atan2(float(np.mean(np.sin(ang))), float(np.mean(np.cos(ang))))
+                if abs(mean) > math.pi / 2:      # upside down: the other way along it
+                    continue
+                turn = np.abs((np.diff(ang) + math.pi) % (2 * math.pi) - math.pi)
+                if turn.max(initial=0) > max_turn or turn.sum() > total_turn:
+                    continue
+                samples = []
+                for x, y, ch, a, adv in g:
+                    ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+                    for u in np.linspace(0, adv, max(2, int(adv / 1.0) + 1)):
+                        for h in np.linspace(0, cap, 6):
+                            samples.append((x + ca * u + sa * h, y + sa * u - ca * h))
+                samples = np.asarray(samples)
+                if ok and not ok(*samples.mean(axis=0)):
+                    continue
+                if not self.taken.free(samples):
+                    continue
+                if turn.sum() < 0.12:             # straight enough: set as one, evenly spaced
+                    self.text(g[0][0], g[0][1], text, role, size, color, math.degrees(mean), halo, spacing)
+                else:
+                    self.glyphs([(x, y, ch, a) for x, y, ch, a, adv in g if ch != " "], role, size, color, halo)
+                self.taken.take(samples, grow=size * 0.25)
+                return True
+        return False
+
+    def text(self, x, y, s, role, size, color, angle=0, halo=True, spacing=0):
+        """Text with its baseline starting at (x, y), turned angle degrees (clockwise, as
+        the page's y runs down); spacing: extra points between letters"""
+        if not spacing:
+            self.glyphs([(x, y, s, angle)], role, size, color, halo)
+            return
+        ca, sa = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        glyphs = []
+        for ch in s:
+            if ch != " ":
+                glyphs.append((x, y, ch, angle))
+            adv = self.fonts.width(ch, role, size) + spacing
+            x, y = x + ca * adv, y + sa * adv
+        self.glyphs(glyphs, role, size, color, halo)
+
+    def glyphs(self, pieces, role, size, color, halo):
+        """Pieces of text [(x, y, text, angle)]: all their white halos first, so one's halo
+        doesn't cover the one before it"""
+        name = self.fonts.name(role, self.prefix)
+        if self.shape is None:
+            self.shape = self.page.new_shape()
+        for part in (("halo", "fill") if halo else ("fill",)):
+            for x, y, s, angle in pieces:
+                pivot = pymupdf.Point(x, y)
+                kw = dict(fontsize=size, fontname=name, morph=(pivot, pymupdf.Matrix(-angle)) if angle else None)
+                if part == "halo":
+                    self.shape.insert_text(pivot, s, color=(1, 1, 1), render_mode=1, border_width=0.22, **kw)
+                else:
+                    self.shape.insert_text(pivot, s, color=color, **kw)
+
+    def flush(self):
+        """Put the text so far on the page (it's kept in one shape: a page's insert_text
+        gets slower with every call), over everything drawn before"""
+        if self.shape is not None:
+            self.shape.commit()
+            self.shape = None
+
+
+# ---------------------------------------------------------------------------
+# The map
+# ---------------------------------------------------------------------------
+
+def forest_box(ints):
+    pts = [f["geometry"]["coordinates"] for f in ints["features"]
+           if f["properties"].get("zone") in FOREST_ZONES and not f["properties"].get("no_sign")]
+    lons, lats = [p[0] for p in pts], [p[1] for p in pts]
+    pad_lon, pad_lat = MARGIN_M / 82000, MARGIN_M / 111000
+    return min(lons) - pad_lon, min(lats) - pad_lat, max(lons) + pad_lon, max(lats) + pad_lat
+
+
+def visible(view, p, pad=30):
+    return any(-pad <= x <= view.w + pad and -pad <= y <= view.h + pad for x, y in p)
+
+
+def line(shape, p, width, color, dashes=None, cap=1, join=1, opacity=1):
+    if len(p) < 2:
+        return
+    shape.draw_polyline(p)
+    shape.finish(width=width, color=color, fill=None, lineCap=cap, lineJoin=join, dashes=dashes,
+                 closePath=False, stroke_opacity=opacity)
+
+
+def area(shape, p, fill, color=None, width=0):
+    if len(p) < 3:
+        return
+    shape.draw_polyline(p)
+    shape.finish(width=width, color=color, fill=fill, closePath=True)
+
+
+def draw_map(page, view, data, size, fonts):
+    """The map itself on page (its frame: the page's own rect, so whatever runs past is
+    cut off when it's placed)"""
+    kl, kt = size["line"], size["text"]
+    W = lambda key: STYLE[key] * kl
+    T = lambda key: STYLE[key] * kt
+    sh = page.new_shape()
+    base = data["base"]
+
+    # Protected land, a faint green; then water and wetlands
+    for ring in data["open_space"]:
+        p = view.pts(ring)
+        if visible(view, p):
+            area(sh, p, OPEN_SPACE)
+    for f in base:
+        if f["kind"] == "wetland" and "ring" in f:
+            p = view.pts(f["ring"])
+            if visible(view, p):
+                area(sh, p, WETLAND)
+    for f in base:
+        if f["kind"] == "water" and "ring" in f:
+            p = view.pts(f["ring"])
+            if visible(view, p):
+                area(sh, p, WATER)
+    sh.commit()
+
+    # Marsh marks in the wetlands: little tufts on a staggered grid
+    sh = page.new_shape()
+    gap = 14 * kl
+    for f in base:
+        if f["kind"] != "wetland" or "ring" not in f:
+            continue
+        p = view.pts(f["ring"])
+        if not visible(view, p):
+            continue
+        xs, ys = [q[0] for q in p], [q[1] for q in p]
+        grid = [(x, y) for row, y in enumerate(np.arange(min(ys) + gap / 2, max(ys), gap * 0.8))
+                for x in np.arange(min(xs) + (gap / 2 if row % 2 else 0), max(xs), gap)
+                if -gap < x < view.w + gap and -gap < y < view.h + gap]
+        if not grid:
+            continue
+        gx, gy = np.array(grid).T
+        w = 2.2 * kl
+        for x, y in zip(gx[point_in_ring(gx, gy, p)], gy[point_in_ring(gx, gy, p)]):
+            sh.draw_line((x - w, y), (x + w, y))
+            sh.draw_line((x - w * 0.5, y - 1.6 * kl), (x - w * 0.5, y))
+            sh.draw_line((x + w * 0.5, y - 1.6 * kl), (x + w * 0.5, y))
+    sh.finish(width=0.45 * kl, color=WETLAND_MARK, closePath=False)
+    sh.commit()
+
+    # Contours
+    sh = page.new_shape()
+    for ft, index, p in data["contours"]:
+        if not index:
+            line(sh, p, STYLE["contour"] * kl, CONTOUR)
+    for ft, index, p in data["contours"]:
+        if index:
+            line(sh, p, STYLE["contour_index"] * kl, CONTOUR_INDEX)
+    sh.commit()
+
+    # Buildings, streams, roads, walls
+    sh = page.new_shape()
+    for f in base:
+        if f["kind"] == "building" and "ring" in f:
+            p = view.pts(f["ring"])
+            if visible(view, p, 0):
+                area(sh, p, BUILDING)
+    for f in base:
+        if f["kind"] == "stream" and "line" in f:
+            p = view.pts(f["line"])
+            if visible(view, p):
+                line(sh, p, W("stream"), WATER_LINE)
+    sh.commit()
+    roads = [(f, view.pts(f["line"])) for f in base if f["kind"].startswith("road_") and "line" in f]
+    roads = [(f, p) for f, p in roads if visible(view, p)]
+    order = ["service", "minor", "major", "highway"]
+    sh = page.new_shape()
+    for cls in order:
+        for f, p in roads:
+            if f["kind"] == "road_" + cls:
+                line(sh, p, STYLE["road"][cls] * kl + 1.0 * kl, ROAD_EDGE)
+    for cls in order:
+        for f, p in roads:
+            if f["kind"] == "road_" + cls:
+                line(sh, p, STYLE["road"][cls] * kl, ROAD)
+    sh.commit()
+    sh = page.new_shape()
+    for f in base:
+        if f["kind"] == "wall" and "line" in f:
+            p = view.pts(f["line"])
+            if not visible(view, p):
+                continue
+            q = resample(p, STYLE["wall_step"] * kl)
+            for x, y in q:
+                sh.draw_circle((x, y), STYLE["wall_r"] * kl)
+    sh.finish(width=0.4 * kl, color=WALL, fill=(1, 1, 1), closePath=False)
+    sh.commit()
+
+    # Town lines
+    sh = page.new_shape()
+    for t in data["towns"]:
+        for ring in t["rings"]:
+            p = view.pts(ring)
+            if visible(view, p):
+                line(sh, p, W("town_line"), (0.1, 0.1, 0.1), dashes="[%g %g] 0" % (16 * kl, 7 * kl), cap=0)
+    sh.commit()
+
+    # Trails: blaze bands, then the dots (the rail trail as long dashes)
+    taken = Taken(view.w, view.h, res=1.0 if kl >= 0.9 else 0.5)
+    trails = data["trails"]
+    sh = page.new_shape()
+    for t in trails:
+        for color, p in t["bands"]:
+            if visible(view, p):
+                line(sh, p, W("blaze_band"), color, cap=0)
+                if color == (1, 1, 1):
+                    line(sh, p, W("blaze_band") + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+                    line(sh, p, W("blaze_band"), (1, 1, 1), cap=0)
+    sh.commit()
+    sh = page.new_shape()
+    for t in trails:
+        p = t["page"]
+        if not visible(view, p):
+            continue
+        if t["kind"] == "rail":
+            line(sh, p, W("rail_trail"), (0, 0, 0), dashes="[%g %g] 0" % (11 * kl, 5 * kl), cap=0)
+        elif t["kind"] == "road":
+            line(sh, p, W("road_link"), (0.45, 0.45, 0.45), dashes="[%g %g] 0" % (4 * kl, 3 * kl), cap=0)
+        elif t["kind"] == "closed":
+            line(sh, p, W("trail_dot"), (0.85, 0.45, 0.5), dashes="[%g %g] 0" % (0.01, W("trail_gap") * 1.6))
+        else:
+            line(sh, p, W("trail_dot"), (0, 0, 0), dashes="[0 %g] 0" % W("trail_gap"))
+        taken.take_line(p, (W("blaze_band") if t["bands"] else W("trail_dot")) + 0.6 * kl)
+    sh.commit()
+
+    # Bridges: brown planks across the trail and a dark rail each side
+    sh = page.new_shape()
+    for b in data["bridges"]:
+        p = b["page"]
+        if page_length(p) < 7 * kl:
+            mx, my = p[len(p) // 2]
+            (ax, ay), (bx, by) = p[0], p[-1]
+            L = math.hypot(bx - ax, by - ay) or 1
+            ux, uy = (bx - ax) / L, (by - ay) / L
+            h = 3.5 * kl
+            p = [((ax + bx) / 2 - ux * h, (ay + by) / 2 - uy * h), ((ax + bx) / 2 + ux * h, (ay + by) / 2 + uy * h)]
+        if b["stones"]:
+            for x, y in resample(p, 2.6 * kl):
+                sh.draw_circle((x, y), 1.4 * kl)
+            sh.finish(width=0.4 * kl, color=(0.38, 0.38, 0.38), fill=(0.62, 0.62, 0.62), closePath=False)
+            continue
+        line(sh, p, W("bridge") + 1.6 * kl, BRIDGE_RAIL, cap=0)
+        line(sh, p, W("bridge"), BRIDGE_WOOD, cap=0)
+        line(sh, p, W("bridge"), (1, 1, 1), dashes="[%g %g] 0" % (0.5 * kl, 1.3 * kl), cap=0, opacity=0.55)
+    sh.commit()
+
+    fonts.add_to(page, "m")
+    lab = Labeler(page, fonts, taken, "m")
+
+    # Signs (and parking), first: labels go around them
+    signs = []
+    for s in data["signs"]:
+        x, y = view.pt(s["lon"], s["lat"])
+        if not (-10 <= x <= view.w + 10 and -10 <= y <= view.h + 10):
+            continue
+        size_ = T("sign_text")
+        w = fonts.width(s["label"], "bold", size_) + size_ * 0.8
+        h = size_ * 1.35
+        r = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+        signs.append((s, r, size_))
+        taken.take_rect(r, grow=1.0 * kt)
+    parking = []
+    for pk in data["parking"]:
+        x, y = view.pt(pk[0], pk[1])
+        if 0 <= x <= view.w and 0 <= y <= view.h:
+            ps = T("parking")
+            r = (x - ps / 2, y - ps / 2, x + ps / 2, y + ps / 2)
+            # (a lot at an entrance sign goes just beside it, not over it)
+            for _, sr, _ in signs:
+                if r[0] < sr[2] and sr[0] < r[2] and r[1] < sr[3] and sr[1] < r[3]:
+                    gap = 1.5 * kt
+                    r = (sr[2] + gap, (sr[1] + sr[3] - ps) / 2, sr[2] + gap + ps, (sr[1] + sr[3] + ps) / 2)
+            parking.append(r)
+            taken.take_rect(r, grow=1.0 * kt)
+    # The temporary signs up now (zone A's, numbered from an earlier plan): a small white
+    # tag beside the sign, saying what it reads, as on the web map (beside the spot, at a
+    # junction the plan doesn't sign)
+    tags = []
+    for ps_ in data["posted"]:
+        x, y = view.pt(ps_["lon"], ps_["lat"])
+        if not (0 <= x <= view.w and 0 <= y <= view.h):
+            continue
+        size_ = T("sign_text") * 0.92
+        w, h = fonts.width(ps_["text"], "bold", size_) + size_ * 0.5, size_ * 1.25
+        pill = next((r for s, r, _ in signs if abs(s["lon"] - ps_["lon"]) < 1e-7 and abs(s["lat"] - ps_["lat"]) < 1e-7), None)
+        a = pill or (x - 2 * kt, y - 2 * kt, x + 2 * kt, y + 2 * kt)
+        g, my = 1.2 * kt, (a[1] + a[3]) / 2
+        spots = [(a[2] + g, my - h / 2), (a[0] - g - w, my - h / 2), (a[2] - w / 2, a[1] - g - h),
+                 (a[2] - w / 2, a[3] + g), (a[0] - w / 2, a[1] - g - h), (a[0] - w / 2, a[3] + g)]
+        r = next(((x0, y0, x0 + w, y0 + h) for x0, y0 in spots if taken.rect_free((x0, y0, x0 + w, y0 + h))),
+                 (spots[0][0], spots[0][1], spots[0][0] + w, spots[0][1] + h))
+        tags.append((ps_, r, size_, None if pill else (x, y)))
+        taken.take_rect(r, grow=0.8 * kt)
+    summits = []
+    for sm in data["summits"]:
+        x, y = view.pt(sm["lon"], sm["lat"])
+        if 0 <= x <= view.w and 0 <= y <= view.h:
+            summits.append((sm, x, y))
+            taken.take_rect((x - 3 * kt, y - 3 * kt, x + 3 * kt, y + 3 * kt))
+
+    # Names: the rail trail and the towns, then trails (longest first), roads and water
+    for t in trails:
+        if t["kind"] == "rail" and visible(view, t["page"], 0):
+            lab.text_along(t["page"], "UPPER CHARLES RAIL TRAIL", "reg", T("trail_label") * 1.05, LABEL,
+                           W("rail_trail") + 2 * kl, spacing=T("trail_label") * 0.35)
+    # Each town's name beside its line, inside it, in spaced capitals
+    for t in data["towns"]:
+        for ring in t["rings"]:
+            p = view.pts(ring)
+            if not visible(view, p, 0):
+                continue
+            inside = lambda x, y, ring=p: point_in_ring(x, y, ring)
+            spots = []
+            for prefer in (0.25, 0.75, 0.5):
+                if any(abs(prefer - q) < 0.3 for q in spots):
+                    continue
+                if lab.text_along([q for q in p if -50 < q[0] < view.w + 50 and -50 < q[1] < view.h + 50],
+                                  t["name"].upper(), "reg", T("town_label"), (0.25, 0.25, 0.25), W("town_line") / 2 + 3 * kl,
+                                  spacing=T("town_label") * 0.45, halo=True, max_turn=0.08, total_turn=0.25,
+                                  prefer=prefer, ok=inside):
+                    spots.append(prefer)
+    names = {}
+    for t in trails:
+        if t["kind"] in ("trail", "closed") and t["name"]:
+            names.setdefault(t["name"], []).append(t)
+    repeat = 0.30 * view.h                 # another label for the same name this far apart
+    seen = set()
+    for name, pieces in sorted(names.items(), key=lambda kv: -sum(page_length(x["page"]) for x in kv[1])):
+        placed = []
+        for t in sorted(pieces, key=lambda x: -page_length(x["page"])):
+            p = t["page"]
+            if not visible(view, p, 0) or page_length(p) < fonts.width(name, "ital", T("trail_label")) * 1.1:
+                continue
+            seen.add(name)
+            mid = p[len(p) // 2]
+            if any(math.hypot(mid[0] - q[0], mid[1] - q[1]) < repeat for q in placed):
+                continue
+            off = (W("blaze_band") if t["bands"] else W("trail_dot")) / 2 + 2.8 * kl
+            # (where it won't fit, a little smaller, round a bend)
+            if (lab.text_along(p, name, "ital", T("trail_label"), LABEL, off) or
+                    lab.text_along(p, name, "ital", T("trail_label") * 0.85, LABEL, off, max_turn=0.4, total_turn=1.6)):
+                placed.append(mid)
+        if placed:
+            lab.placed += 1
+        elif name in seen:
+            lab.missed.append(name)
+    done = set()
+    for f, p in sorted(roads, key=lambda fp: -page_length(fp[1])):
+        nm = f.get("name")
+        if not nm or f["kind"] == "road_service" or nm in done or not visible(view, p, 0):
+            continue
+        if lab.text_along(p, nm.upper(), "reg", T("road_label"), ROAD_LABEL, -T("road_label") * 0.36,
+                          spacing=T("road_label") * 0.3, halo=False):
+            done.add(nm)
+    for f in base:
+        nm = f.get("name")
+        if f["kind"] == "stream" and nm and nm not in done:
+            p = view.pts(f["line"])
+            if visible(view, p, 0) and lab.text_along(p, nm, "ital", T("water_label"), WATER_LABEL, 1.5 * kl):
+                done.add(nm)
+        elif f["kind"] == "water" and nm and nm not in done and "ring" in f:
+            p = view.pts(f["ring"])
+            xs, ys = [q[0] for q in p], [q[1] for q in p]
+            cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            w = fonts.width(nm, "ital", T("water_label"))
+            r = (cx - w / 2, cy - T("water_label") * 0.7, cx + w / 2, cy)
+            if 0 < r[0] and r[2] < view.w and 0 < r[1] and r[3] < view.h and max(xs) - min(xs) > w and taken.rect_free(r):
+                lab.text(r[0], r[3], nm, "ital", T("water_label"), WATER_LABEL, halo=False)
+                taken.take_rect(r)
+                done.add(nm)
+
+    # Summits: a small triangle, the name and height
+    for sm, x, y in summits:
+        a = 3.2 * kt
+        sh = page.new_shape()
+        sh.draw_polyline([(x, y - a), (x + a * 0.9, y + a * 0.6), (x - a * 0.9, y + a * 0.6)])
+        sh.finish(color=(0.35, 0.28, 0.18), fill=(0.35, 0.28, 0.18), closePath=True, width=0)
+        sh.commit()
+        txt = ((sm["name"] + " ") if sm.get("name") else "") + "%d ft" % round(sm["ele"] * 3.28084)
+        size_ = T("summit_label")
+        w = fonts.width(txt, "ital", size_)
+        for rx, ry in ((x + a + 1.5 * kt, y + size_ * 0.35), (x - a - 1.5 * kt - w, y + size_ * 0.35),
+                       (x - w / 2, y - a - 2 * kt), (x - w / 2, y + a + size_ * 0.9)):
+            r = (rx, ry - size_ * 0.72, rx + w, ry + size_ * 0.15)
+            if taken.rect_free(r):
+                lab.text(rx, ry, txt, "ital", size_, (0.35, 0.28, 0.18))
+                taken.take_rect(r)
+                break
+
+    # Signs on top: a pill in the zone's color, as on the web map (an entrance's ringed)
+    lab.flush()
+    sh = page.new_shape()
+    for s, r, size_ in signs:
+        rect = pymupdf.Rect(*r)
+        if s["entrance"]:
+            sh.draw_rect(rect + (-1.1 * kt, -1.1 * kt, 1.1 * kt, 1.1 * kt), radius=0.3)
+            sh.finish(color=None, fill=(0.1, 0.1, 0.1), width=0)
+        sh.draw_rect(rect, radius=0.3)
+        sh.finish(color=(1, 1, 1), fill=s["color"], width=0.5 * kt)
+    for r in parking:
+        sh.draw_rect(pymupdf.Rect(*r), radius=0.12)
+        sh.finish(color=(1, 1, 1), fill=PARKING, width=0.5 * kt)
+    for ps_, r, size_, dot in tags:
+        if dot:
+            sh.draw_circle(dot, 1.8 * kt)
+            sh.finish(color=(1, 1, 1), fill=(0.62, 0.62, 0.62), width=0.6 * kt)
+        sh.draw_rect(pymupdf.Rect(*r), radius=0.15)
+        sh.finish(color=(0.33, 0.33, 0.33), fill=(1, 1, 1), width=0.6 * kt)
+    sh.commit()
+    for ps_, r, size_, dot in tags:
+        lab.text(r[0] + size_ * 0.25, (r[1] + r[3]) / 2 + size_ * 0.34, ps_["text"], "bold", size_, (0.2, 0.2, 0.2), halo=False)
+    for s, r, size_ in signs:
+        w = fonts.width(s["label"], "bold", size_)
+        lab.text((r[0] + r[2]) / 2 - w / 2, (r[1] + r[3]) / 2 + size_ * 0.34, s["label"], "bold", size_, (1, 1, 1), halo=False)
+    for r in parking:
+        ps = r[2] - r[0]
+        w = fonts.width("P", "bold", ps * 0.82)
+        lab.text((r[0] + r[2]) / 2 - w / 2, (r[1] + r[3]) / 2 + ps * 0.29, "P", "bold", ps * 0.82, (1, 1, 1), halo=False)
+    lab.flush()
+    print("  trail names: %d placed, %d not (%s)" % (lab.placed, len(lab.missed), ", ".join(lab.missed[:12])))
+    return taken
+
+
+def map_data(ints, trails, region, view):
+    """What the map draws, in page points for view"""
+    blazes = region.get("blazes", {})
+    out_trails, bridges = [], []
+    for f in trails["features"]:
+        pr = f["properties"]
+        c = flat(f["geometry"])
+        if len(c) < 2:
+            continue
+        p = view.pts(c)
+        name = pr.get("pdf_name") or pr.get("name") or ""
+        kind = ("rail" if "Rail Trail" in name and name.startswith("Upper Charles") else
+                "road" if pr.get("road") else "closed" if pr.get("closed") else "trail")
+        cum = cumulative(c)
+        bands = []
+        for r in pr.get("blazes") or []:
+            col = blazes.get(r[0], {}).get("color")
+            if col and r[2] > r[1]:
+                bands.append((rgb(col), view.pts(slice_line(c, cum, r[1], r[2]))))
+        for b in pr.get("bridges") or []:
+            bridges.append({"page": view.pts(slice_line(c, cum, b[0], b[1])), "stones": len(b) > 5 and b[5] == "stones"})
+        out_trails.append({"name": name, "kind": kind, "page": p, "bands": bands})
+    zones = region.get("zones", {})
+    signs, parking, posted = [], [], []
+    for f in ints["features"]:
+        pr = f["properties"]
+        lon, lat = f["geometry"]["coordinates"][:2]
+        if pr.get("posted_sign"):
+            posted.append({"text": pr["posted_sign"], "lon": lon, "lat": lat, "junction": bool(pr.get("no_sign"))})
+        if not pr.get("no_sign"):
+            signs.append({"label": pr["label"], "lon": lon, "lat": lat, "entrance": bool(pr.get("entry")),
+                          "color": rgb(zones.get(pr.get("zone"), {}).get("color", "#777777"))})
+        if pr.get("parking") or pr.get("lot"):
+            lon, lat = pr.get("drive_to") or (lon, lat)
+            if not any(dist_m(lon, lat, q[0], q[1]) < 40 for q in parking):
+                parking.append((lon, lat))
+    with open(BASE_JSON, encoding="utf-8") as fh:
+        base = json.load(fh)["features"]
+    open_space = []
+    if os.path.exists(OPENSPACE):
+        with open(OPENSPACE, encoding="utf-8") as fh:
+            for f in json.load(fh)["features"]:
+                g = f["geometry"]
+                polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+                open_space += [poly[0] for poly in polys]
+    return {"trails": out_trails, "bridges": bridges, "signs": signs, "parking": parking, "posted": posted, "base": base,
+            "open_space": open_space, "towns": region.get("towns", []),
+            "summits": find_summits(region.get("summits", []), region.get("dem")),
+            "contours": contours(view, region.get("dem"))}
+
+
+# ---------------------------------------------------------------------------
+# The page around the map: title band, legend, scale, north arrow, footer
+# ---------------------------------------------------------------------------
+
+def small_caps(lab, x, y, text, size, color, spacing):
+    """Text in small capitals (as the Wenakeening map's title): each word's first letter
+    full size, the rest 78%"""
+    fonts = lab.fonts
+    for word in text.split():
+        lab.text(x, y, word[0].upper(), "reg", size, color, halo=False)
+        x += fonts.width(word[0].upper(), "reg", size) + spacing
+        rest = word[1:].upper()
+        for ch in rest:
+            lab.text(x, y, ch, "reg", size * 0.78, color, halo=False)
+            x += fonts.width(ch, "reg", size * 0.78) + spacing
+        x += fonts.width(" ", "reg", size) * 1.4
+    return x
+
+
+def small_caps_width(fonts, text, size, spacing):
+    w = 0
+    for word in text.split():
+        w += fonts.width(word[0].upper(), "reg", size) + spacing
+        w += sum(fonts.width(ch, "reg", size * 0.78) + spacing for ch in word[1:].upper())
+        w += fonts.width(" ", "reg", size) * 1.4
+    return w
+
+
+def emptiest_corner(taken, w, h, cw, ch, avoid=()):
+    best = None
+    for name, (x, y) in {"bl": (0, h - ch), "br": (w - cw, h - ch), "tl": (0, 0), "tr": (w - cw, 0)}.items():
+        if name in avoid:
+            continue
+        r = taken.a[int(y / taken.res):int((y + ch) / taken.res), int(x / taken.res):int((x + cw) / taken.res)]
+        score = r.mean() if r.size else 1
+        if best is None or score < best[0]:
+            best = (score, name, x, y)
+    return best[1:]
+
+
+def legend(page, lab, fonts, x0, y0, data, region, size):
+    """The legend box, at (x0, y0) on page; returns its rect. With page None, only
+    measures it (to find a corner it fits)."""
+    kt, kl = size["text"], size["line"]
+    fs = 15 * kt
+    row = fs * 1.75
+    pad = fs * 0.9
+    tab = fs * 2.0
+    sym = fs * 3.2
+    used = {r for t in data["trails"] for r, _ in t["bands"]}
+    blz = [(k, v) for k, v in region.get("blazes", {}).items() if rgb(v["color"]) in used and v.get("style") == "blazes"]
+    zones = region.get("zones", {})
+    items = [("head", "Trails")]
+    items += [("trail", None, "Trail")]
+    items += [("blaze", rgb(v["color"]), v["name"]) for k, v in blz]
+    items += [("rail", None, "Upper Charles Rail Trail"), ("road", None, "Trail along a road")]
+    if any(t["kind"] == "closed" for t in data["trails"]):
+        items += [("closed", None, "Closed (impassable)")]
+    items += [("bridge", None, "Bridge or boardwalk")]
+    items += [("head", "Signs")]
+    items += [("sign", rgb(zones[z]["color"]), "%s  %s" % (z, zones[z]["name"])) for z in FOREST_ZONES if z in zones]
+    items += [("entry", None, "Entrance sign")]
+    if data["posted"]:
+        items += [("posted", None, "Temporary sign up now (older number)")]
+    items += [("parking", None, "Parking")]
+    items += [("head", "Map")]
+    items += [("summit", None, "Hilltop, its height"), ("water", None, "Pond or stream"), ("wetland", None, "Swamp or marsh"),
+              ("wall", None, "Stone wall"), ("contour", None, "Contours every %d ft" % CONTOUR_FT),
+              ("open", None, "Conservation land"), ("town", None, "Town line")]
+    width = tab + pad * 2 + sym + fs * 0.6 + max(fonts.width(it[-1], "reg", fs) for it in items if it[0] != "head")
+    height = pad * 2 + sum(row * (1.25 if it[0] == "head" else 1) for it in items)
+    rect = pymupdf.Rect(x0, y0, x0 + width, y0 + height)
+    if page is None:
+        return rect
+    sh = page.new_shape()
+    sh.draw_rect(rect)
+    sh.finish(color=(0.5, 0.5, 0.5), fill=(1, 1, 1), width=0.8 * kl)
+    sh.draw_rect(pymupdf.Rect(x0, y0, x0 + tab, rect.y1))
+    sh.finish(color=None, fill=BAND_DARK, width=0)
+    sh.commit()
+    # "LEGEND" up the tab, as on the Wenakeening map
+    word = "LEGEND"
+    lw = fonts.width(word, "bold", fs * 1.1, fs * 0.5)
+    lab.text(x0 + tab * 0.66, (y0 + rect.y1) / 2 + lw / 2, word, "bold", fs * 1.1, (1, 1, 1), angle=-90,
+             halo=False, spacing=fs * 0.5)
+    y = y0 + pad
+    sx = x0 + tab + pad
+    tx = sx + sym + fs * 0.6
+    for it in items:
+        if it[0] == "head":
+            lab.text(sx, y + row * 0.85, it[1].upper(), "bold", fs * 0.9, BAND_DARK, halo=False)
+            y += row * 1.25
+            continue
+        kind, color, text = it
+        my = y + row / 2
+        sh = page.new_shape()
+        a, b = (sx, my), (sx + sym, my)
+        if kind == "trail":
+            line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
+        elif kind == "blaze":
+            if color == (1, 1, 1):
+                line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2 + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+            line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2, color, cap=0)
+            line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
+        elif kind == "rail":
+            line(sh, [a, b], STYLE["rail_trail"] * kl * 1.2, (0, 0, 0), dashes="[%g %g] 0" % (11 * kl, 5 * kl), cap=0)
+        elif kind == "road":
+            line(sh, [a, b], ROAD_W(kl), ROAD_EDGE)
+            line(sh, [a, b], ROAD_W(kl) - kl, ROAD)
+            line(sh, [a, b], STYLE["road_link"] * kl * 1.2, (0.45, 0.45, 0.45), dashes="[%g %g] 0" % (4 * kl, 3 * kl), cap=0)
+        elif kind == "closed":
+            line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0.85, 0.45, 0.5), dashes="[0.01 %g] 0" % (STYLE["trail_gap"] * kl * 1.9))
+        elif kind == "bridge":
+            m = (sx + sym * 0.25, my), (sx + sym * 0.75, my)
+            line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
+            line(sh, list(m), STYLE["bridge"] * kl * 1.2 + 1.6 * kl, BRIDGE_RAIL, cap=0)
+            line(sh, list(m), STYLE["bridge"] * kl * 1.2, BRIDGE_WOOD, cap=0)
+            line(sh, list(m), STYLE["bridge"] * kl * 1.2, (1, 1, 1), dashes="[%g %g] 0" % (0.5 * kl, 1.3 * kl), cap=0, opacity=0.55)
+        elif kind in ("sign", "entry"):
+            sz = STYLE["sign_text"] * kt * 1.2
+            lbl = text.split()[0] + "1" if kind == "sign" else "A1"
+            w = fonts.width(lbl, "bold", sz) + sz * 0.8
+            r = pymupdf.Rect(sx + sym / 2 - w / 2, my - sz * 0.675, sx + sym / 2 + w / 2, my + sz * 0.675)
+            if kind == "entry":
+                sh.draw_rect(r + (-1.1 * kt, -1.1 * kt, 1.1 * kt, 1.1 * kt), radius=0.3)
+                sh.finish(color=None, fill=(0.1, 0.1, 0.1), width=0)
+            sh.draw_rect(r, radius=0.3)
+            sh.finish(color=(1, 1, 1), fill=color or rgb(region["zones"]["A"]["color"]), width=0.5 * kt)
+            sh.commit()
+            lab.text(r.x0 + sz * 0.4, my + sz * 0.34, lbl, "bold", sz, (1, 1, 1), halo=False)
+            sh = page.new_shape()
+        elif kind == "posted":
+            sz = STYLE["sign_text"] * kt * 1.2
+            lbl, tg = "A9", "A3"
+            w = fonts.width(lbl, "bold", sz) + sz * 0.8
+            tw = fonts.width(tg, "bold", sz * 0.92) + sz * 0.46
+            x0 = sx + sym / 2 - (w + tw + 1.2 * kt) / 2
+            r = pymupdf.Rect(x0, my - sz * 0.675, x0 + w, my + sz * 0.675)
+            sh.draw_rect(r, radius=0.3)
+            sh.finish(color=(1, 1, 1), fill=rgb(region["zones"]["A"]["color"]), width=0.5 * kt)
+            t = pymupdf.Rect(r.x1 + 1.2 * kt, my - sz * 0.575, r.x1 + 1.2 * kt + tw, my + sz * 0.575)
+            sh.draw_rect(t, radius=0.15)
+            sh.finish(color=(0.33, 0.33, 0.33), fill=(1, 1, 1), width=0.6 * kt)
+            sh.commit()
+            lab.text(r.x0 + sz * 0.4, my + sz * 0.34, lbl, "bold", sz, (1, 1, 1), halo=False)
+            lab.text(t.x0 + sz * 0.23, my + sz * 0.31, tg, "bold", sz * 0.92, (0.2, 0.2, 0.2), halo=False)
+            sh = page.new_shape()
+        elif kind == "parking":
+            ps = STYLE["parking"] * kt * 1.1
+            r = pymupdf.Rect(sx + sym / 2 - ps / 2, my - ps / 2, sx + sym / 2 + ps / 2, my + ps / 2)
+            sh.draw_rect(r, radius=0.12)
+            sh.finish(color=None, fill=PARKING, width=0)
+            sh.commit()
+            w = fonts.width("P", "bold", ps * 0.82)
+            lab.text(r.x0 + ps / 2 - w / 2, my + ps * 0.29, "P", "bold", ps * 0.82, (1, 1, 1), halo=False)
+            sh = page.new_shape()
+        elif kind == "summit":
+            q = 3.2 * kt * 1.2
+            cx = sx + sym / 2
+            sh.draw_polyline([(cx, my - q), (cx + q * 0.9, my + q * 0.6), (cx - q * 0.9, my + q * 0.6)])
+            sh.finish(color=None, fill=(0.35, 0.28, 0.18), closePath=True, width=0)
+        elif kind == "water":
+            sh.draw_rect(pymupdf.Rect(sx, my - fs * 0.45, sx + sym * 0.55, my + fs * 0.45), radius=0.3)
+            sh.finish(color=None, fill=WATER, width=0)
+            line(sh, [(sx + sym * 0.6, my + fs * 0.3), (sx + sym * 0.8, my - fs * 0.1), (sx + sym, my + fs * 0.2)],
+                 STYLE["stream"] * kl * 1.3, WATER_LINE)
+        elif kind == "wetland":
+            sh.draw_rect(pymupdf.Rect(sx, my - fs * 0.5, sx + sym, my + fs * 0.5))
+            sh.finish(color=None, fill=WETLAND, width=0)
+            for x in (sx + sym * 0.25, sx + sym * 0.7):
+                w = 2.2 * kl
+                sh.draw_line((x - w, my + 2), (x + w, my + 2))
+                sh.draw_line((x - w * 0.5, my + 2 - 1.6 * kl), (x - w * 0.5, my + 2))
+                sh.draw_line((x + w * 0.5, my + 2 - 1.6 * kl), (x + w * 0.5, my + 2))
+            sh.finish(width=0.45 * kl, color=WETLAND_MARK, closePath=False)
+        elif kind == "wall":
+            for x, yy in resample([a, b], STYLE["wall_step"] * kl * 1.2):
+                sh.draw_circle((x, yy), STYLE["wall_r"] * kl * 1.2)
+            sh.finish(width=0.4 * kl, color=WALL, fill=(1, 1, 1), closePath=False)
+        elif kind == "contour":
+            line(sh, [(sx, my - fs * 0.25), (sx + sym, my - fs * 0.35)], STYLE["contour"] * kl * 1.3, CONTOUR)
+            line(sh, [(sx, my + fs * 0.25), (sx + sym, my + fs * 0.15)], STYLE["contour_index"] * kl * 1.3, CONTOUR_INDEX)
+        elif kind == "open":
+            sh.draw_rect(pymupdf.Rect(sx, my - fs * 0.5, sx + sym, my + fs * 0.5))
+            sh.finish(color=(0.8, 0.85, 0.78), fill=OPEN_SPACE, width=0.4 * kl)
+        elif kind == "town":
+            line(sh, [a, b], STYLE["town_line"] * kl, (0.1, 0.1, 0.1), dashes="[%g %g] 0" % (16 * kl, 7 * kl), cap=0)
+        sh.commit()
+        lab.text(tx, my + fs * 0.33, text, "reg", fs, INK, halo=False)
+        y += row
+    return rect
+
+
+def ROAD_W(kl):
+    return STYLE["road"]["minor"] * kl
+
+
+def scale_bar(page, lab, fonts, x, y, view, size):
+    """Meters above, feet below, as on the Wenakeening map; (x, y) its left end"""
+    kt, kl = size["text"], size["line"]
+    fs = 11 * kt
+    target = 0.22 * view.w / view.s          # about a fifth of the map's width, in meters
+    nice_m = max(v for v in (100, 200, 250, 500, 1000) if v <= max(target, 100))
+    nice_ft = max(v for v in (250, 500, 1000, 2000, 2500, 5000) if v * 0.3048 <= nice_m * 1.15)
+    bar = 5 * kl
+    sh = page.new_shape()
+    for units, total, per, yy, below in (("m", nice_m, 1, y, False), ("ft", nice_ft, 0.3048, y + bar, True)):
+        n = 4 if total % 4 == 0 else 5
+        seg = total / n
+        for i in range(n):
+            x0 = x + i * seg * per * view.s
+            sh.draw_rect(pymupdf.Rect(x0, yy, x0 + seg * per * view.s, yy + bar))
+            sh.finish(color=(0, 0, 0), fill=(0, 0, 0) if i % 2 == 0 else (1, 1, 1), width=0.6 * kl)
+        for i in range(n + 1):
+            v = int(round(i * seg))
+            t = str(v)
+            w = fonts.width(t, "reg", fs)
+            tx = x + i * seg * per * view.s - w / 2
+            lab.text(tx, yy + bar + fs * 1.05 if below else yy - fs * 0.35, t, "reg", fs, INK, halo=False)
+        end = x + total * per * view.s
+        lab.text(end + fs * 0.8, yy + bar * 0.8, "Meters" if units == "m" else "Feet", "reg", fs, INK, halo=False)
+    sh.commit()
+    return x + max(nice_m, nice_ft * 0.3048) * view.s + fs * 5
+
+
+def north_arrow(page, cx, cy, r, size):
+    sh = page.new_shape()
+    sh.draw_circle((cx, cy), r)
+    sh.finish(color=None, fill=(0.1, 0.1, 0.1), width=0)
+    sh.draw_polyline([(cx, cy - r * 0.72), (cx + r * 0.42, cy + r * 0.5), (cx, cy + r * 0.25), (cx - r * 0.42, cy + r * 0.5)])
+    sh.finish(color=None, fill=(1, 1, 1), closePath=True, width=0)
+    sh.commit()
+
+
+def build_one(ints, trails, region, out_dir, size, fonts):
+    PW, PH = size["page"][0] * 72, size["page"][1] * 72
+    kt, kl = size["text"], size["line"]
+    m = 0.5 * 72 * (0.6 if kt < 1 else 1)
+    band_h = 1.55 * 72 * kt
+    foot_h = 0.6 * 72 * kt
+    frame = pymupdf.Rect(m, m + band_h + 0.12 * 72 * kt, PW - m, PH - m - foot_h)
+    view = View(forest_box(ints), frame.width, frame.height)
+    data = map_data(ints, trails, region, view)
+
+    # The map on a page of its own, the frame's size, placed into the frame (cut off there)
+    mdoc = pymupdf.open()
+    mpage = mdoc.new_page(width=frame.width, height=frame.height)
+    taken = draw_map(mpage, view, data, size, fonts)
+    doc = pymupdf.open()
+    page = doc.new_page(width=PW, height=PH)
+    page.show_pdf_page(frame, mdoc, 0)
+    fonts.add_to(page, "p")
+    lab = Labeler(page, fonts, None, "p")
+
+    sh = page.new_shape()
+    sh.draw_rect(frame)
+    sh.finish(color=(0.55, 0.55, 0.55), width=0.8 * kl)
+    sh.draw_rect(pymupdf.Rect(0, m, PW, m + band_h))
+    sh.finish(color=None, fill=BAND, width=0)
+    sh.commit()
+    title = "Upper Charles Forest Trail Map"
+    ts = 64 * kt
+    tw = small_caps_width(fonts, title, ts, ts * 0.06)
+    tx = (PW - tw) / 2
+    small_caps(lab, tx, m + band_h * 0.62, title, ts, BAND_DARK, ts * 0.06)
+    sub = "Holliston  \u00b7  Hopkinton  \u00b7  Milford"
+    ss = 20 * kt
+    sw = fonts.width(sub, "reg", ss, ss * 0.12)
+    sx = (PW - sw) / 2
+    for ch in sub:
+        lab.text(sx, m + band_h * 0.88, ch, "reg", ss, BAND_DARK, halo=False)
+        sx += fonts.width(ch, "reg", ss) + ss * 0.12
+
+    # Legend and scale in the emptiest corners of the map
+    lw = legend(None, lab, fonts, 0, 0, data, region, size)
+    inset = 0.25 * 72 * kt
+    corner, cx, cy = emptiest_corner(taken, view.w, view.h, lw.width + inset, lw.height + inset)
+    lx = frame.x0 + (inset if corner[1] == "l" else cx)
+    ly = frame.y0 + (inset if corner[0] == "t" else cy)
+    legend(page, lab, fonts, lx, ly, data, region, size)
+    sb_w, sb_h = 0.3 * view.w, 70 * kt
+    corner2, cx2, cy2 = emptiest_corner(taken, view.w, view.h, sb_w, sb_h, avoid=(corner,))
+    sx0 = frame.x0 + (inset if corner2[1] == "l" else cx2 + inset)
+    sy0 = frame.y0 + (inset + 20 * kt if corner2[0] == "t" else cy2 + 18 * kt)
+    sh = page.new_shape()
+    sh.draw_rect(pymupdf.Rect(sx0 - 8 * kt, sy0 - 22 * kt, sx0 + sb_w - inset, sy0 + 40 * kt))
+    sh.finish(color=None, fill=(1, 1, 1), fill_opacity=0.85, width=0)
+    sh.commit()
+    end = scale_bar(page, lab, fonts, sx0, sy0, view, size)
+    north_arrow(page, min(end + 22 * kt, sx0 + sb_w - inset - 26 * kt), sy0 + 6 * kt, 17 * kt, size)
+
+    # Footer
+    fs = 10.5 * kt
+    today = datetime.date.today()
+    left = ("Trails, blazes and signs as of %s %d, %d. The sign numbers are the plan: "
+            "not every sign is up yet." % (today.strftime("%B"), today.day, today.year))
+    temp = ("In the Adams Town Forest, temporary signs from an earlier plan are up now: a white tag"
+            " beside a sign says what its temporary sign reads." if data["posted"] else "")
+    right = "The live map, with directions from where you are: %s" % SITE
+    credit = ("Scale 1:%s.  Base map \u00a9 OpenStreetMap contributors; contours from USGS 3DEP lidar; "
+              "conservation land from MassGIS." % format(int(round(view.scale(), -2)), ","))
+    fy = frame.y1 + foot_h * 0.5
+    lab.text(frame.x0, fy, left, "reg", fs, INK, halo=False)
+    lab.text(frame.x1 - fonts.width(right, "bold", fs), fy, right, "bold", fs, INK, halo=False)
+    if temp:
+        fy += fs * 1.25
+        lab.text(frame.x0, fy, temp, "reg", fs, INK, halo=False)
+    lab.text(frame.x0, fy + fs * 1.25, credit, "reg", fs * 0.85, (0.4, 0.4, 0.4), halo=False)
+
+    lab.flush()
+    path = os.path.join(out_dir, size["file"])
+    doc.set_metadata({"title": "Upper Charles Forest Trail Map", "subject": "Holliston, Hopkinton and Milford, MA",
+                      "creator": "pdf_map.py (Quinobequin)"})
+    try:
+        doc.save(path, garbage=4, deflate=True)
+    except (RuntimeError, pymupdf.mupdf.FzErrorBase) as e:   # open in a PDF viewer, say: the build goes on
+        print("  WARNING: %s not written (%s); close it and build again" % (size["file"], e))
+        return None, view.scale()
+    return path, view.scale()
+
+
+def build(ints, trails, region, out_dir, sizes=None):
+    fonts = Fonts()
+    out = []
+    for size in sizes or SIZES:
+        path, scale = build_one(ints, trails, region, out_dir, size, fonts)
+        if not path:
+            continue
+        out.append(path)
+        print("PDF map: %s (%s x %s in, 1:%d)" % (os.path.basename(path), size["page"][0], size["page"][1], round(scale, -2)))
+    return out

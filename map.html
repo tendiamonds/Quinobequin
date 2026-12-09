@@ -193,6 +193,8 @@
     border-radius: 2px; margin: 0 -1px; }
   .seg-dist { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
     font-size: 11px; color: #333; white-space: nowrap; }
+  .seg-bridge { position: absolute; top: 50%; transform: translate(-50%, -50%); line-height: 0; }
+  .seg-bridge svg { display: block; width: 18px; height: 12px; }
   .seg-you { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #1e88e5;
     border: 3px solid #fff; box-shadow: 0 0 0 1px #1e88e5; position: relative; z-index: 1; }
   .seg-you-slot { flex: none; display: flex; position: relative; z-index: 1; }
@@ -4552,10 +4554,15 @@ function userPlace(ll) {
   var a = end(ends.before, true), b = end(ends.after, false);
   // The blazes expected between the two ends; no direction here, so none count as against
   var blazes = blazesOn(snap.ti, snap.along - a.dist, snap.along + b.dist).map(function(o) { return {key: o.key}; });
+  // The bridges and stepping stones between the two ends, each by how far its middle is
+  // from you along the trail (+ toward the after end)
+  var crossings = (trailData.features[snap.ti].properties.bridges || []).map(function(br) {
+    return {off: (br[0] + br[1]) / 2 - snap.along, ft: br[2], stones: br[5] === "stones"};
+  }).filter(function(cr) { return cr.off >= -a.dist && cr.off <= b.dist; });
   // Lay the strip out west to east so it matches the map
   var west = a.ll.lng <= b.ll.lng ? a : b;
   return {type: "seg", trail: snap.name, trailId: trailData.features[snap.ti].properties.id, off: snap.d, left: west, right: west === a ? b : a,
-          tan: snap.tan, afterIsRight: west === a, blazes: blazes};
+          tan: snap.tan, afterIsRight: west === a, blazes: blazes, crossings: crossings};
 }
 
 // Which way the strip's "you" marker should point: 1 right, -1 left, 0 no heading
@@ -4600,11 +4607,24 @@ function locateHtml(place) {
     var endHtml = function(e) {
       return e.label ? intPill(e.label) : '<span class="int-link seg-end" title="Trail ends here">end</span>';
     };
+    // One side of the strip, from its end to you, with the bridges on it in their places
+    // (sign: which way along the trail that side is, as crossings' off)
+    var partHtml = function(e, sign, youOnRight) {
+      var marks = (place.crossings || []).filter(function(cr) { return sign > 0 ? cr.off >= 0 : cr.off < 0; }).map(function(cr) {
+        var t = Math.min(1, Math.abs(cr.off) / Math.max(e.dist, 1));
+        var what = cr.stones ? 'Stepping stones' : 'Bridge' + (cr.ft ? ', ' + cr.ft + ' ft' : '');
+        return '<span class="seg-bridge" style="left:' + (100 * (youOnRight ? 1 - t : t)).toFixed(1) + '%" title="' + what + '">' +
+          (cr.stones ? STONES_SVG : BRIDGE_SVG) + '</span>';
+      }).join('');
+      return '<div class="seg-part" style="flex-grow:' + Math.max(e.dist, 1) + '">' + marks +
+        '<span class="seg-dist">' + formatDist(e.dist) + '</span></div>';
+    };
+    var leftSign = place.afterIsRight ? -1 : 1;
     html = '<div class="seg-view">' +
       '<div class="seg-row">' + endHtml(place.left) +
-        '<div class="seg-part" style="flex-grow:' + Math.max(place.left.dist, 1) + '"><span class="seg-dist">' + formatDist(place.left.dist) + '</span></div>' +
+        partHtml(place.left, leftSign, true) +
         '<span class="seg-you-slot">' + stripYouHtml(shownStripDir = stripDir(place)) + '</span>' +
-        '<div class="seg-part" style="flex-grow:' + Math.max(place.right.dist, 1) + '"><span class="seg-dist">' + formatDist(place.right.dist) + '</span></div>' +
+        partHtml(place.right, -leftSign, false) +
         endHtml(place.right) +
       '</div>' +
       '<div class="seg-trail">on <em>' + esc(place.trail) + '</em>' + blazeChipsHtml(place.blazes || []) +
