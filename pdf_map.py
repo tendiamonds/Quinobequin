@@ -549,6 +549,47 @@ def visible(view, p, pad=30):
     return any(-pad <= x <= view.w + pad and -pad <= y <= view.h + pad for x, y in p)
 
 
+def dist_to_lines(pts, lines):
+    """Each point's distance to the nearest of lines' segments (page points)"""
+    pts = np.asarray(pts, dtype=float)
+    best = np.full(len(pts), np.inf)
+    for q in lines:
+        q = np.asarray(q, dtype=float)
+        a, b = q[:-1], q[1:]
+        ab = b - a
+        L2 = np.maximum((ab ** 2).sum(1), 1e-12)
+        t = np.clip(((pts[:, None, :] - a[None]) * ab[None]).sum(2) / L2[None], 0, 1)
+        near = a[None] + t[..., None] * ab[None]
+        best = np.minimum(best, np.sqrt(((pts[:, None, :] - near) ** 2).sum(2)).min(1))
+    return best
+
+
+def town_lines_once(view, towns, tol_m=15):
+    """The towns' outlines as page lines, a border two towns share only once: each
+    town's segments along an earlier town's outline (within tol_m) left off"""
+    out, done = [], []
+    for t in towns:
+        for ring in t["rings"]:
+            p = view.pts(ring)
+            if done and len(p) > 1:
+                mids = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(p, p[1:])]
+                keep = dist_to_lines(mids, done) > tol_m * view.s
+                run = None
+                for i, k in enumerate(keep):
+                    if k:
+                        run = run or [p[i]]
+                        run.append(p[i + 1])
+                    elif run:
+                        out.append(run)
+                        run = None
+                if run:
+                    out.append(run)
+            else:
+                out.append(p)
+            done.append(p)
+    return out
+
+
 def line(shape, p, width, color, dashes=None, cap=1, join=1, opacity=1):
     if len(p) < 2:
         return
@@ -662,13 +703,12 @@ def draw_map(page, view, data, size, fonts):
     sh.finish(width=0.4 * kl, color=WALL, fill=(1, 1, 1), closePath=False)
     sh.commit()
 
-    # Town lines
+    # Town lines, each once (two towns' outlines share it: drawn twice, the dashes fill
+    # each other's gaps and it looks solid)
     sh = page.new_shape()
-    for t in data["towns"]:
-        for ring in t["rings"]:
-            p = view.pts(ring)
-            if visible(view, p):
-                line(sh, p, W("town_line"), (0.1, 0.1, 0.1), dashes="[%g %g] 0" % (16 * kl, 7 * kl), cap=0)
+    for p in town_lines_once(view, data["towns"]):
+        if visible(view, p):
+            line(sh, p, W("town_line"), (0.1, 0.1, 0.1), dashes="[%g %g] 0" % (16 * kl, 7 * kl), cap=0)
     sh.commit()
 
     # Trails: blaze bands, then the dots (the rail trail as long dashes)
