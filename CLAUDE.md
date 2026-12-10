@@ -46,8 +46,8 @@ from the forest (W reaches into Medway); the map opens on the forest (`openBound
 
 ## Setup and building
 
-Python 3.12 with `numpy` and `pillow` (`segno` remakes the About page's QR code; without
-it the old one stays). `pymupdf` for the printable maps (`pdf_map.py`; without it the
+Python 3.12 with `numpy` and `pillow` (`segno` makes the QR codes: the About page's, without
+it the old one stays; the poster's, without it none). `pymupdf` for the printable maps (`pdf_map.py`; without it the
 build skips them) and the one-time PDF scripts; Gill Sans from Windows' fonts where it's
 installed (else Helvetica). On the original
 computer: `"/c/Program Files/Python312/python.exe"` from Git Bash.
@@ -98,7 +98,8 @@ there's no test suite yet (NOTES.md).
 - **`sign_logos.csv`**: which logos each sign carries (CR land), keyed by label;
   `crs.py` has the CRs.
 - **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 33 x 46 in kiosk
-  poster and an 11 x 17, `upper_charles_map*.pdf` (NOTES item 15).
+  poster (with a More information panel: the kiosk flyers, short) and an 11 x 17,
+  `upper_charles_map*.pdf` (NOTES item 15).
 - `uc_data/`: `osm_paths.json` (OSM download), `osm_base.json` (the PDF map's base layers,
   `uc_osm_base.py`), `towns.json` (town lines, `uc_towns.py`),
   `parcels.geojson` (assessors' parcels near the signs, for owners; MassGIS).

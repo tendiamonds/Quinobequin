@@ -5,7 +5,10 @@ band of their blaze color, every sign as on the web map (zone A's temporary sign
 each a white tag saying what it reads), parking, bridges, and a quiet
 base of contours (the lidar), water, wetlands, roads, buildings and stone walls
 (OpenStreetMap: uc_data/osm_base.json, uc_osm_base.py), with a legend, scale and north
-arrow. Just the forest (zones A B C F N R), not Holliston's other trails.
+arrow. Just the forest (zones A B C F N R), not Holliston's other trails. The poster also
+has a More information panel: the two kiosk flyers, short (flyer/, not published), the
+phone map with its QR code and the signs, temporary ones too; it goes at the top right, or
+wherever it covers no trail or sign.
 
 build_map.py calls build(ints, trails, region, out_dir) after numbering, so the PDFs
 always match the map; it writes one per size in SIZES: a kiosk poster and a tabloid.
@@ -36,8 +39,10 @@ SITE = "tendiamonds.github.io/Quinobequin"
 
 # Each size: the page (inches, portrait) and how big text and lines are drawn, as a factor
 # of the poster's. The tabloid's map is a third the scale; its text about half the size.
+# flyers: More information, the kiosk flyers short, on the map (not on the tabloid: Jason).
 SIZES = [
-    {"name": "poster", "page": (33, 46), "file": "upper_charles_map.pdf", "text": 1.0, "line": 1.0},
+    {"name": "poster", "page": (33, 46), "file": "upper_charles_map.pdf", "text": 1.0, "line": 1.0,
+     "flyers": True},
     {"name": "tabloid", "page": (11, 17), "file": "upper_charles_map_11x17.pdf", "text": 0.5, "line": 0.42},
 ]
 
@@ -344,6 +349,7 @@ class Taken:
     def __init__(self, w, h, res=1.0):
         self.res = res
         self.a = np.zeros((int(h / res) + 2, int(w / res) + 2), dtype=bool)
+        self.keep = None   # a copy of a once the trails and signs are in (draw_map)
 
     def _ij(self, pts):
         q = np.asarray(pts) / self.res
@@ -767,6 +773,7 @@ def draw_map(page, view, data, size, fonts):
         if 0 <= x <= view.w and 0 <= y <= view.h:
             summits.append((sm, x, y))
             taken.take_rect((x - 3 * kt, y - 3 * kt, x + 3 * kt, y + 3 * kt))
+    taken.keep = taken.a.copy()   # trails and signs: what the page's panels mustn't cover
 
     # Names: the rail trail and the towns, then trails (longest first), roads and water
     for t in trails:
@@ -1074,20 +1081,8 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
             lab.text(r.x0 + sz * 0.4, my + sz * 0.34, lbl, "bold", sz, (1, 1, 1), halo=False)
             sh = page.new_shape()
         elif kind == "posted":
-            sz = STYLE["sign_text"] * kt * 1.2
-            lbl, tg = "A9", "A3"
-            w = fonts.width(lbl, "bold", sz) + sz * 0.8
-            tw = fonts.width(tg, "bold", sz * 0.92) + sz * 0.46
-            x0 = sx + sym / 2 - (w + tw + 1.2 * kt) / 2
-            r = pymupdf.Rect(x0, my - sz * 0.675, x0 + w, my + sz * 0.675)
-            sh.draw_rect(r, radius=0.3)
-            sh.finish(color=(1, 1, 1), fill=rgb(region["zones"]["A"]["color"]), width=0.5 * kt)
-            t = pymupdf.Rect(r.x1 + 1.2 * kt, my - sz * 0.575, r.x1 + 1.2 * kt + tw, my + sz * 0.575)
-            sh.draw_rect(t, radius=0.15)
-            sh.finish(color=(0.33, 0.33, 0.33), fill=(1, 1, 1), width=0.6 * kt)
             sh.commit()
-            lab.text(r.x0 + sz * 0.4, my + sz * 0.34, lbl, "bold", sz, (1, 1, 1), halo=False)
-            lab.text(t.x0 + sz * 0.23, my + sz * 0.31, tg, "bold", sz * 0.92, (0.2, 0.2, 0.2), halo=False)
+            posted_sample(page, lab, fonts, sx + sym / 2, my, STYLE["sign_text"] * kt * 1.2, region, kt)
             sh = page.new_shape()
         elif kind == "parking":
             ps = STYLE["parking"] * kt * 1.1
@@ -1139,6 +1134,219 @@ def ROAD_W(kl):
     return STYLE["road"]["minor"] * kl
 
 
+def posted_sample(page, lab, fonts, cx, my, sz, region, kt):
+    """A zone A sign with its temporary sign's tag, as the map draws them, centered on
+    (cx, my) at text size sz; returns the rects of the pill and the tag"""
+    lbl, tg = "A9", "A3"
+    w = fonts.width(lbl, "bold", sz) + sz * 0.8
+    tw = fonts.width(tg, "bold", sz * 0.92) + sz * 0.46
+    gap = sz * 0.12
+    x0 = cx - (w + tw + gap) / 2
+    r = pymupdf.Rect(x0, my - sz * 0.675, x0 + w, my + sz * 0.675)
+    t = pymupdf.Rect(r.x1 + gap, my - sz * 0.575, r.x1 + gap + tw, my + sz * 0.575)
+    sh = page.new_shape()
+    sh.draw_rect(r, radius=0.3)
+    sh.finish(color=(1, 1, 1), fill=rgb(region["zones"]["A"]["color"]), width=0.5 * kt)
+    sh.draw_rect(t, radius=0.15)
+    sh.finish(color=(0.33, 0.33, 0.33), fill=(1, 1, 1), width=0.6 * kt)
+    sh.commit()
+    lab.text(r.x0 + sz * 0.4, my + sz * 0.34, lbl, "bold", sz, (1, 1, 1), halo=False)
+    lab.text(t.x0 + sz * 0.23, my + sz * 0.31, tg, "bold", sz * 0.92, (0.2, 0.2, 0.2), halo=False)
+    return r, t
+
+
+# ---------------------------------------------------------------------------
+# The kiosk flyers, short, in one panel styled as the legend: the phone map (with its
+# QR code) and the signs (the temporary ones too). With page None, it only measures.
+# ---------------------------------------------------------------------------
+
+INFO_W = 8.4   # inches on the poster (scaled by the size's text factor)
+
+
+def wrap(fonts, text, role, size, width):
+    lines, cur = [], ""
+    for word in text.split():
+        t = (cur + " " + word).strip()
+        if cur and fonts.width(t, role, size) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = t
+    return lines + ([cur] if cur else [])
+
+
+def qr_modules(url):
+    """The QR code's dark modules, a list of rows of 0/1 (no border); None without segno"""
+    try:
+        import segno
+    except ImportError:
+        return None
+    return [list(row) for row in segno.make(url, error="m").matrix]
+
+
+def draw_qr(page, q, x0, y0, side):
+    n = len(q)
+    cell = side / n
+    sh = page.new_shape()
+    for i, row in enumerate(q):
+        j = 0
+        while j < n:
+            if row[j]:
+                k = j
+                while k < n and row[k]:
+                    k += 1
+                sh.draw_rect(pymupdf.Rect(x0 + j * cell, y0 + i * cell, x0 + k * cell, y0 + (i + 1) * cell))
+                j = k
+            else:
+                j += 1
+    sh.finish(color=None, fill=(0, 0, 0), width=0)
+    sh.commit()
+
+
+def info_panel(page, lab, fonts, x0, y0, data, region, size):
+    """More information, as the legend's box: the map on your phone (QR code, what it
+    does, the address) and the signs (the plan; zone A's temporary ones, with an
+    example). Returns its rect."""
+    kt, kl = size["text"], size["line"]
+    fs = 15 * kt
+    lh = fs * 1.25
+    pad = fs * 0.9
+    tab = fs * 2.0
+    w = INFO_W * 72 * kt
+    sx = x0 + tab + pad
+    cw = x0 + w - pad - sx
+    draw = page is not None
+    if draw:
+        # The box first: its height is measured
+        rect = info_panel(None, lab, fonts, x0, y0, data, region, size)
+        word = "MORE INFORMATION"
+        ww = fonts.width(word, "bold", fs * 1.1, fs * 0.5)
+        sh = page.new_shape()
+        sh.draw_rect(rect)
+        sh.finish(color=(0.5, 0.5, 0.5), fill=(1, 1, 1), width=0.8 * kl)
+        sh.draw_rect(pymupdf.Rect(x0, y0, x0 + tab, rect.y1))
+        sh.finish(color=None, fill=BAND_DARK, width=0)
+        sh.commit()
+        lab.text(x0 + tab * 0.66, (y0 + rect.y1) / 2 + ww / 2, word, "bold", fs * 1.1, (1, 1, 1), angle=-90,
+                 halo=False, spacing=fs * 0.5)
+
+    def head(y, text):
+        if draw:
+            lab.text(sx, y + lh * 0.85, text.upper(), "bold", fs * 0.9, BAND_DARK, halo=False)
+        return y + lh * 1.25
+
+    def para(y, text, x, width, role="reg", color=INK):
+        for ln in wrap(fonts, text, role, fs, width):
+            y += lh
+            if draw:
+                lab.text(x, y, ln, role, fs, color, halo=False)
+        return y
+
+    def bullet(y, text, x, width):
+        if draw:
+            sh = page.new_shape()
+            sh.draw_circle((x + fs * 0.3, y + lh - fs * 0.3), fs * 0.17)
+            sh.finish(color=None, fill=BAND_DARK, width=0)
+            sh.commit()
+        return para(y, text, x + fs * 1.0, width - fs * 1.0) + fs * 0.2
+
+    # The map on your phone: the code, and beside it what the map does
+    y = head(y0 + pad, "The map on your phone")
+    q = qr_modules("https://%s/map.html" % SITE)
+    qm = fs * 0.6                         # with the box's white, about 4 modules quiet
+    qs = 1.9 * 72 * kt if q else 0
+    tx = sx + (qs + qm + pad if q else 0)
+    tw = sx + cw - tx
+    if q and draw:
+        draw_qr(page, q, sx + qm, y + qm, qs)
+    ty = y
+    for it in ("Where you are, on every trail", "Directions to anywhere, or a loop as long as you like",
+               "Report a tree down or a sign missing", "Free, with nothing to install"):
+        ty = bullet(ty, it, tx, tw)
+    ty = para(ty + fs * 0.3, "Point your phone’s camera at the code, or go to" if q else "On your phone, go to",
+              tx, tw, "ital")
+    ty = para(ty, SITE, tx, tw + fs * 4, "bold", BAND_DARK)
+    y = max(ty, y + qs + qm * 2) + fs * 0.6
+
+    # The signs: the plan, and the temporary ones up now
+    y = head(y, "The signs")
+    y = para(y, "The Holliston Town Forest Committee, with the towns of Hopkinton and Milford and the "
+                "forest’s landowners, is putting numbered signs at the trail intersections. This map "
+                "shows their numbers.", sx, cw)
+    if data["posted"]:
+        y = para(y + fs * 0.4, "In the Adams Town Forest, temporary signs are up now, a test run. They use an "
+                               "earlier numbering, so most don’t match this map. On it, a white tag beside a "
+                               "sign says what the sign there reads:", sx, cw)
+        sz = fs * 1.45
+        cap = fs * 0.85
+        my = y + sz * 1.0
+        cy = my + sz * 0.8 + cap
+        if draw:
+            r, t = posted_sample(page, lab, fonts, sx + cw / 2, my, sz, region, kt)
+            left, right = "This map’s number", "The sign there now"
+            lab.text((r.x0 + r.x1) / 2 - fonts.width(left, "ital", cap) - sz * 0.3, cy, left, "ital", cap, INK, halo=False)
+            lab.text((t.x0 + t.x1) / 2 + sz * 0.3, cy, right, "ital", cap, INK, halo=False)
+            sh = page.new_shape()
+            for a, b in (((r.x0 + r.x1) / 2, (r.x0 + r.x1) / 2 - sz * 0.25),
+                         ((t.x0 + t.x1) / 2, (t.x0 + t.x1) / 2 + sz * 0.25)):
+                sh.draw_polyline([(a, r.y1 + sz * 0.12), (a, cy - cap * 0.35), (b, cy - cap * 0.35)])
+            sh.finish(color=(0.45, 0.45, 0.45), width=0.6 * kl, closePath=False)
+            sh.commit()
+        y = para(cy + cap * 0.3, "The permanent signs, when they go up, will match the map.", sx, cw)
+
+    ww = fonts.width("MORE INFORMATION", "bold", fs * 1.1, fs * 0.5)
+    return pymupdf.Rect(x0, y0, x0 + w, max(y + pad, y0 + ww + pad * 4))
+
+
+def hard_mask(taken, keep_out):
+    """What a panel mustn't cover: trails and signs (taken.keep), and the rects in keep_out"""
+    res = taken.res
+    hard = taken.keep.copy()
+    for r in keep_out:
+        hard[max(0, int(r[1] / res)):int(r[3] / res) + 1, max(0, int(r[0] / res)):int(r[2] / res) + 1] = True
+    return hard
+
+
+def top_right_spot(taken, w, h, cw, ch, keep_out=()):
+    """The highest place at the map's top right where a box cw x ch covers no trail, sign
+    or rect in keep_out, in the top half; (x, y) or None"""
+    res = taken.res
+    hard = hard_mask(taken, keep_out)
+    x = w - cw
+    cols = hard[:, int(x / res):int(w / res) + 1].any(axis=1)
+    ny = int(ch / res) + 1
+    for i in range(0, int(h / 2 / res) - ny):
+        if not cols[i:i + ny].any():
+            return x, i * res
+    return None
+
+
+def clearest_spot(taken, w, h, cw, ch, keep_out=()):
+    """Where on the map (w x h) a box cw x ch covers no trail or sign (taken.keep), none
+    of the rects in keep_out, and the least of the rest drawn (labels): (share of it
+    covered, x, y), nearer the frame's edge on a tie; None if there's no such place"""
+    res = taken.res
+    hard = hard_mask(taken, keep_out)
+    ny, nx = int(ch / res) + 1, int(cw / res) + 1
+    H, W = min(int(h / res), hard.shape[0]), min(int(w / res), hard.shape[1])
+    if ny >= H or nx >= W:
+        return None
+    step = max(1, int(round(4 / res)))
+    Y, X = np.meshgrid(np.arange(0, H - ny, step), np.arange(0, W - nx, step), indexing="ij")
+
+    def box_sums(m):
+        S = np.pad(m.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        return S[Y + ny, X + nx] - S[Y, X + nx] - S[Y + ny, X] + S[Y, X]
+
+    share = box_sums(taken.a) / (nx * ny)
+    edge = np.minimum(np.minimum(X, W - nx - X), np.minimum(Y, H - ny - Y)) / max(W, H)
+    score = np.where(box_sums(hard) > 0, np.inf, share + 0.01 * edge)
+    i = np.unravel_index(np.argmin(score), score.shape)
+    if not np.isfinite(score[i]):
+        return None
+    return float(share[i]), float(X[i] * res), float(Y[i] * res)
+
+
 def scale_bar(page, lab, fonts, x, y, view, size):
     """Meters above, feet below, as on the Wenakeening map; (x, y) its left end"""
     kt, kl = size["text"], size["line"]
@@ -1162,7 +1370,9 @@ def scale_bar(page, lab, fonts, x, y, view, size):
             tx = x + i * seg * per * view.s - w / 2
             lab.text(tx, yy + bar + fs * 1.05 if below else yy - fs * 0.35, t, "reg", fs, INK, halo=False)
         end = x + total * per * view.s
-        lab.text(end + fs * 0.8, yy + bar * 0.8, "Meters" if units == "m" else "Feet", "reg", fs, INK, halo=False)
+        last = fonts.width(str(int(round(total))), "reg", fs) / 2   # in line with the numbers, past the last
+        lab.text(end + last + fs * 0.5, yy + bar + fs * 1.05 if below else yy - fs * 0.35,
+                 "Meters" if units == "m" else "Feet", "reg", fs, INK, halo=False)
     sh.commit()
     return x + max(nice_m, nice_ft * 0.3048) * view.s + fs * 5
 
@@ -1233,13 +1443,31 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     end = scale_bar(page, lab, fonts, sx0, sy0, view, size)
     north_arrow(page, min(end + 22 * kt, sx0 + sb_w - inset - 26 * kt), sy0 + 6 * kt, 17 * kt, size)
 
+    # More information (the kiosk flyers, short): at the top right, or else where there's room
+    info = False
+    if size.get("flyers"):
+        keep_out = [(lx - frame.x0, ly - frame.y0, lx - frame.x0 + lw.width, ly - frame.y0 + lw.height),
+                    (sx0 - 8 * kt - frame.x0, sy0 - 22 * kt - frame.y0, sx0 + sb_w - inset - frame.x0,
+                     sy0 + 40 * kt - frame.y0)]
+        r = info_panel(None, lab, fonts, 0, 0, data, region, size)
+        cw, ch = r.width + 2 * inset, r.height + 2 * inset
+        spot = top_right_spot(taken, view.w, view.h, cw, ch, keep_out)
+        if spot is None:
+            found = clearest_spot(taken, view.w, view.h, cw, ch, keep_out)
+            spot = found and found[1:]
+        if spot:
+            info_panel(page, lab, fonts, frame.x0 + spot[0] + inset, frame.y0 + spot[1] + inset, data, region, size)
+            info = True
+        else:
+            print("  no room on the %s for More information" % size["name"])
+
     # Footer
     fs = 10.5 * kt
     today = datetime.date.today()
     left = ("Trails, blazes and signs as of %s %d, %d. The sign numbers are the plan: "
             "not every sign is up yet." % (today.strftime("%B"), today.day, today.year))
     temp = ("In the Adams Town Forest, temporary signs from an earlier plan are up now: a white tag"
-            " beside a sign says what its temporary sign reads." if data["posted"] else "")
+            " beside a sign says what its temporary sign reads." if data["posted"] and not info else "")
     right = "The live map, with directions from where you are: %s" % SITE
     credit = ("Scale 1:%s.  Base map \u00a9 OpenStreetMap contributors; contours from USGS 3DEP lidar; "
               "conservation land from MassGIS." % format(int(round(view.scale(), -2)), ","))

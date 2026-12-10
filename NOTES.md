@@ -426,9 +426,14 @@ date as things change; dates are when something was learned or decided.
     known yet; a 36 in roll takes it) at 1:3,700, and **11 x 17** at 1:10,300. Every build
     makes both (`upper_charles_map.pdf`, `upper_charles_map_11x17.pdf`), so they match the map;
     names that don't fit are left off (the build prints them: about 15 on the poster, 30 on
-    the tabloid). Linked from the About page's "Print the Map" (2026-12-09). Open: a QR code to the live map
-    on the poster (the kiosk is at an entrance: a thought for later, Jason 2026-12-09); what
-    plotter and paper (Jason is asking his printer whether the size needs adjusting).
+    the tabloid). Linked from the About page's "Print the Map" (2026-12-09). The poster also
+    carries both kiosk flyers, short, as one **More information** panel styled as the legend
+    (Jason, 2026-12-10), at the top right under the scale (else wherever it covers no trail or
+    sign): the map on your phone (a QR code to the live map: the kiosk is at an entrance) and
+    the signs (the plan; zone A's temporary ones, the white tags with an example; the footer's
+    temporary-sign line then goes). Not on the tabloid (Jason): it keeps the footer line.
+    Open: what plotter and paper (Jason is asking his printer whether the size needs
+    adjusting).
 
 ## How the field work goes
 
