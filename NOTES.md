@@ -456,7 +456,13 @@ date as things change; dates are when something was learned or decided.
     Three Ledges to F16: Jason, same day), blazed after the fill (`REQUIRED_LATE`: before
     it, it took the black trail's place). Giggity was blazed already (the Rocky Woods Loop,
     R8-R3, and a white cross trail, R3-R1). Also an 11 x 17 of it (`upper_charles_map_plan_11x17.pdf`,
-    made by the build). About has a paragraph on it, linking both (Jason, 2026-12-10; so the
+    made by the build). Its owner report, `blaze_plan/owners.html` (Jason, 2026-12-10: posts need
+    permission, blazing less so): each post's owner and CR, each owner's blazed length, and
+    today's signs on the same land (70 posts on 9 owners' land, against 138 signs on 14; five
+    private owners with signs today would have none; NEMBA 1, against 17). Holliston Map 3 Block 2 Lot 4 (84.5 acres, no
+    owner or deed on record) is the original Adams Town Forest, with no CR (Jason,
+    2026-12-10; today's A4 A7 A8 A10 A12 A15 A16 A18 stand in it, none on CR land): taken
+    out of cr_parcels.geojson, where it was the one parcel with no deed. About has a paragraph on it, linking all three (Jason, 2026-12-10; so the
     page isn't noindex any more). **Post numbers** (Jason, same day: letter and number, the
     letter the loop's): numbered from the loop's way in, round it clockwise, then its cross
     trails' posts and the connectors' nearer it than any other loop; where loops meet, the

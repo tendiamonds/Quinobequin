@@ -7,6 +7,8 @@ and sign plans for Miller Hill and Highland from their blazes and names as they 
 NOTES.md item 16 has the decisions and what's open.
 
 - `index.html`: the map of it (published, linked from the About page): https://tendiamonds.github.io/Quinobequin/blaze_plan/
+- `owners.html`: whose land its signposts stand on and its blazes cross, the CRs, and
+  today's plan beside it (`owners.py`, after `review.py`).
 - `plan.json`: the same plan as data: routes (name, kind, color, lines), posts (number, blades).
   `pdf_map.py` draws it as an 11 x 17 too (`upper_charles_map_plan_11x17.pdf`, by the build).
 
@@ -37,6 +39,7 @@ are used) and what's made from it, kept in `strava_review/blaze/` (gitignored). 
     python hm.py heat.pkl hm.json                            # Miller Hill and Highland's sign plans
     python review.py heat.pkl forest.json hm.json design.json ../strava_review/blaze_plan.html
     python review.py heat.pkl forest.json hm.json design.json index.html --public plan.json
+    python owners.py                                         # owners.html, from plan.json
 
 (numpy and scipy; `-X utf8` on Windows.) The design's rules are at the top of `design.py`
 (the areas, the Main Trail, the trails to blaze: `REQUIRED`) and `forest.py` (names,

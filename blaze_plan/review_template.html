@@ -163,7 +163,7 @@ document.getElementById('heat').onchange = drawBase;
 function farClass() { document.getElementById('map').classList.toggle('far', map.getZoom() < 15); }
 map.on('zoomend', farClass);
 document.getElementById('sub').innerHTML = D.public
-  ? 'A draft for discussion (December 2026), not adopted: the trails and signs on the ground are as <a href="../map.html">the trail map</a> shows them. The idea: blaze the forest as loops, cross trails and connectors, with signs like Wenakeening Woods\' new ones. To print: <a href="../upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>.'
+  ? 'A draft for discussion (December 2026), not adopted: the trails and signs on the ground are as <a href="../map.html">the trail map</a> shows them. The idea: blaze the forest as loops, cross trails and connectors, with signs like Wenakeening Woods\' new ones. To print: <a href="../upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>. Whose land it&rsquo;s on: <a href="owners.html">owners and permissions</a>.'
   : 'Local only (with your Strava use). The public page is blaze_plan/index.html.';
 if (D.public) document.getElementById('heatlab').style.display = 'none';
 drawBase(); draw('forest'); farClass();
