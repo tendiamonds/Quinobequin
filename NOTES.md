@@ -421,9 +421,9 @@ date as things change; dates are when something was learned or decided.
     quiet base: lidar contours every 10 ft, OSM water, wetlands, roads, buildings and stone
     walls (`uc_data/osm_base.json`, from `uc_osm_base.py`), MassGIS conservation land as a
     tint (outlines only, never owners' names). Legend only, no side panel of prose for now
-    (Jason). Two sizes from the same drawing (`pdf_map.py`, `SIZES`): a **33 x 46 in
-    poster** for the kiosk (its space is 33 x 46; it'd be printed on a plotter, size not
-    known yet; a 36 in roll takes it) at 1:3,700, and **11 x 17** at 1:10,300. Every build
+    (Jason). Two sizes from the same drawing (`pdf_map.py`, `SIZES`): a **24 x 36 in
+    poster** for the kiosk (its space is 33 x 46, but 24 x 36 is the printer's largest:
+    Jason, 2026-12-10; first drawn at 33 x 46) at 1:4,700, and **11 x 17** at 1:10,300. Every build
     makes both (`upper_charles_map.pdf`, `upper_charles_map_11x17.pdf`), so they match the map;
     names that don't fit are left off (the build prints them: about 15 on the poster, 30 on
     the tabloid). Linked from the About page's "Print the Map" (2026-12-09). The poster also
@@ -432,8 +432,6 @@ date as things change; dates are when something was learned or decided.
     sign): the map on your phone (a QR code to the live map: the kiosk is at an entrance) and
     the signs (the plan; zone A's temporary ones, the white tags with an example; the footer's
     temporary-sign line then goes). Not on the tabloid (Jason): it keeps the footer line.
-    Open: what plotter and paper (Jason is asking his printer whether the size needs
-    adjusting).
 16. **An alternate plan: blazes and signs like Wenakeening's** (Jason, 2026-12-10; a draft,
     not adopted: "may be a much better plan than my original"). Walking Wenakeening and
     Miller Hill: their maps and blazing are better than the forest's, and Wenakeening's new
@@ -441,7 +439,7 @@ date as things change; dates are when something was learned or decided.
     arrows, and blades to parking and the rail trail; photos kept local) wouldn't be
     improved by numbered ones. So: the small areas get signs to match Wenakeening; the
     forest's blazing is rethought from a blank slate ("the current blazing is nonsense");
-    then maybe the same signs there. The plan, `blaze_plan/` (published unlinked, noindex,
+    then maybe the same signs there. The plan, `blaze_plan/` (published,
     https://tendiamonds.github.io/Quinobequin/blaze_plan/; its README says how it's made):
     loops picked from Jason's Strava tracks (the use of each trail, junction to junction;
     the use itself stays local, `strava_review/blaze/`), then by hand. **Vocabulary**: a main
@@ -453,8 +451,15 @@ date as things change; dates are when something was learned or decided.
     from the junction south of N16 to the Rocky Woods Loop; more connectors and cross trails,
     and these blazed: R21-R19-R20-R16-R14, R19-R13, Burial By-pass, A15-A8, B13-B14 (Krusher,
     the trail between them), Challenger, Dennis Playground, A5-A6-A9-A7 (the Town Forest
-    Trail, then to A7 by A11). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
-    Rocky Woods, and a Middle Loop), 13 cross trails, 29 of 48 km blazed, 66 posts. Miller
+    Trail, then to A7 by A11). Also an 11 x 17 of it (`upper_charles_map_plan_11x17.pdf`,
+    made by the build). About has a paragraph on it, linking both (Jason, 2026-12-10; so the
+    page isn't noindex any more). **Post numbers** (Jason, same day: letter and number, the
+    letter the loop's): numbered from the loop's way in, round it clockwise, then its cross
+    trails' posts and the connectors' nearer it than any other loop; where loops meet, the
+    first of C A B F R and the Middle Loop. A1, C1 and F1 are where they are today. The
+    Middle Loop is X until it has a name (M is Miller Hill's). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
+    Rocky Woods, and a Middle Loop), 13 cross trails, 29 of 48 km blazed, 66 posts (A1-A16,
+    B1-B11, C1-C11, F1-F14, R1-R8, X1-X6). Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders
     by place); black blazes (three cross trails; hard to see); the stretch the Adams and

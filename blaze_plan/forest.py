@@ -24,6 +24,67 @@ WAYS_IN = {"C1": "College Rock Park Parking", "A1": "Adams Street Parking", "F1"
            "Rail Trail Parking (Route 85)": "Rail Trail Parking (Route 85)"}
 
 
+# Each signpost's number: its loop's letter and a number (Jason, 2026-12-10: like today's
+# zones). The Middle Loop's letter waits for its name (M is Miller Hill's).
+LETTERS = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "A2": "X"}
+LOOP_ORDER = ["C", "A", "B", "F", "R", "A2"]   # a post where loops meet takes the first of them
+
+
+def number_posts(net, posts, routes, d):
+    """Number the posts: a post on a loop takes that loop's letter (where two meet, the first
+    in LOOP_ORDER), numbered round the loop clockwise from the post nearest a way in (after
+    the posts at ways in off the loop, which come first, as today's entrances are 1); a post
+    on a cross trail, its loop's; any other (connectors, the Main Trail, ways in), the
+    nearest loop's by the trails. Those off the loop are numbered after the loop's own,
+    nearest the loop first."""
+    from design_more import loop_order
+    from design import ring_xy
+    import numpy as np
+    on_loop = {}
+    for z in LOOP_ORDER:
+        for e in d["loops"].get(z, []):
+            for n in (net.edges[e]["u"], net.edges[e]["v"]):
+                if n in posts:
+                    on_loop.setdefault(n, z)
+    cut_of = {}
+    for r in routes:
+        if r["kind"] == "cut":
+            for n in net.node_walk(r["edges"]) or []:
+                if n in posts:
+                    cut_of.setdefault(n, r["area"])
+    near = {}
+    for z in LOOP_ORDER:
+        if z in d["loops"]:
+            nodes = {n for e in d["loops"][z] for n in (net.edges[e]["u"], net.edges[e]["v"])}
+            near[z], _ = net.dijkstra(nodes, net.L)
+    entries = [k for k, nd in net.nodes.items() if nd.get("entry")]
+    to_entry, _ = net.dijkstra(set(entries), net.L)
+    groups = {z: [] for z in near}
+    for n in posts:
+        if n in on_loop:
+            continue
+        z = cut_of.get(n) or min(near, key=lambda z: near[z].get(n, 9e9))
+        groups[z].append((near[z].get(n, 9e9), str(n), n))
+    for z in near:
+        order, at, Ltot = loop_order(net, d["loops"][z])
+        ring = ring_xy(net, d["loops"][z])
+        x, y = ring[:, 0], ring[:, 1]
+        if np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)) > 0:
+            order = order[::-1]                       # counterclockwise as walked: turn it round
+        mine = [n for n in order if on_loop.get(n) == z]
+        if mine:
+            start = min(range(len(mine)), key=lambda i: to_entry.get(mine[i], 9e9))
+            mine = mine[start:] + mine[:start]
+        off = [n for _, _, n in sorted(groups[z])]
+        ways_in = [n for n in off if net.nodes[n].get("entry")]        # a way in off the loop: its 1, as today
+        seq = ways_in + mine + [n for n in off if n not in ways_in]
+        for i, n in enumerate(seq, 1):
+            posts[n]["id"] = "%s%d" % (LETTERS[z], i)
+    missing = [n for n in posts if "id" not in posts[n]]
+    if missing:
+        print("  posts with no number: %s" % missing)
+
+
 def node_by_sign(net, label):
     return next(k for k, n in net.nodes.items() if n.get("sign") == label or n.get("props", {}).get("lot") == label)
 
@@ -95,6 +156,7 @@ def main(heat, design, out):
               "max_m": 2500, "kind": "parking"},
              {"name": "To Upper Charles Rail Trail", "nodes": sorted(rail_nodes, key=str), "max_m": 900, "kind": "rail"}]
     p = signplan.plan(net, routes, dests)
+    number_posts(net, p, routes, d)
     print("forest: %d routes, %d posts, %d blades" % (len(routes), len(p), sum(len(v["blades"]) for v in p.values())))
     for n, v in sorted(p.items(), key=lambda kv: str(net.nodes[kv[0]].get("sign") or kv[0]))[:12]:
         lab = net.nodes[n].get("sign") or ("J%s" % n)

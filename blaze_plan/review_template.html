@@ -34,6 +34,10 @@
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
+  .pid { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; }
+  .leaflet-tooltip.pidtip { background: #173d2b; color: #fff; border: 1px solid #fff; font: 700 11px/1 Arial, sans-serif; padding: 2px 4px; box-shadow: none; }
+  .leaflet-tooltip.pidtip::before { display: none; }
+  #map.far .leaflet-tooltip.pidtip { display: none; }
 </style>
 </head>
 <body>
@@ -66,7 +70,8 @@ function bladeHtml(b) {
   return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
 }
 function postHtml(p) {
-  return `<div class="post"><div class="lab">${p.label === 'junction' ? 'Junction (no number now)' : p.label}</div>` +
+  const today = p.label === 'junction' ? 'a junction with no sign today' : `today&rsquo;s sign ${p.label}`;
+  return `<div class="post"><div class="lab">${p.id ? `<span class="pid">${p.id}</span> ` : ''}<span class="note">(${today})</span></div>` +
     p.blades.map(bladeHtml).join('') + `<div class="note">Arrows as you face it, coming in on the busiest trail (at a way in: walking in).</div></div>`;
 }
 function drawBase() {
@@ -97,8 +102,9 @@ function draw(v) {
     }
   }
   for (const p of V.posts) {
-    L.circleMarker(p.ll, {radius: 6, color: '#173d2b', weight: 2, fillColor: '#fff', fillOpacity: 1})
+    const mk = L.circleMarker(p.ll, {radius: 6, color: '#173d2b', weight: 2, fillColor: '#fff', fillOpacity: 1})
       .bindPopup(postHtml(p), {maxWidth: 320}).addTo(layer);
+    if (p.id) mk.bindTooltip(p.id, {permanent: true, direction: 'right', offset: [6, 0], className: 'pidtip'});
   }
   map.stop();                       // a tab picked mid-zoom: the new view, not the old one finishing
   if (all.length) map.fitBounds(L.latLngBounds(all), {padding: [20, 20], animate: false});
@@ -116,7 +122,7 @@ function panel(v) {
       <tr><td><span class="sw" style="background:#fff"></span></td><td><b>Cross trails</b>: leave a loop and come back to the same loop: across it (two shorter loops) or round the outside (a longer one). White where a loop has one; where it has more (Fairbanks), each its own color, none the color of a loop or cross trail near it, as at Wenakeening (a red loop, yellow and blue cross trails). A shape could tell them apart from loops on the trees: loops rectangles, cross trails dots, connectors diamonds.</td></tr>
       <tr><td><span class="sw" style="background:linear-gradient(90deg,#d62828 50%,#1e6fd9 50%)"></span></td><td><b>Connectors</b>: diamonds in the color of the loop they lead to. Facing you, a tree's diamond is the color of the loop ahead, so the color changes with your direction ("follow the blue diamonds to the Beaver Brook Loop"). From an entrance, the loop's color.</td></tr>
       </table>
-      <div class="note">Everything else stays open and on the map, unblazed. Signs: a post where blazed trails meet and at each way in, blades as at Wenakeening (click a post).</div>
+      <div class="note">Everything else stays open and on the map, unblazed. Signs: a post where blazed trails meet and at each way in, blades as at Wenakeening (click a post). Each post has a number: its loop&rsquo;s letter (X for the Middle Loop until it has a name), numbered from its way in, round the loop, then the posts off the loop (on its cross trails, and connectors nearer it than any other loop). Zoom in to see them.</div>
       <h2>In numbers</h2><div>${s.blazed_km} of ${s.km} km blazed${D.public ? '' : `; those trails carry ${s.use}% of your use`}. ${V.posts.length} posts.</div>
       <h2>Loops</h2><table>`;
     for (const r of V.routes.filter(r => r.kind === 'trail')) h += `<tr><td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}<div class="note">round NEMBA's land, from the junction south of N16 to the Rocky Woods Loop; NEMBA's trails inside stay unblazed</div></td><td class="km">${km(r.km)}</td></tr>`;
@@ -154,11 +160,13 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   b.classList.add('on'); draw(b.dataset.v);
 });
 document.getElementById('heat').onchange = drawBase;
+function farClass() { document.getElementById('map').classList.toggle('far', map.getZoom() < 15); }
+map.on('zoomend', farClass);
 document.getElementById('sub').innerHTML = D.public
-  ? 'A draft for discussion (December 2026), not adopted: the trails and signs on the ground are as <a href="../map.html">the trail map</a> shows them. The idea: blaze the forest as loops, cross trails and connectors, with signs like Wenakeening Woods\' new ones.'
+  ? 'A draft for discussion (December 2026), not adopted: the trails and signs on the ground are as <a href="../map.html">the trail map</a> shows them. The idea: blaze the forest as loops, cross trails and connectors, with signs like Wenakeening Woods\' new ones. To print: <a href="../upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>.'
   : 'Local only (with your Strava use). The public page is blaze_plan/index.html.';
 if (D.public) document.getElementById('heatlab').style.display = 'none';
-drawBase(); draw('forest');
+drawBase(); draw('forest'); farClass();
 </script>
 </body>
 </html>

@@ -97,11 +97,12 @@ there's no test suite yet (NOTES.md).
   build groups them into each trail's `bridges` (`bridges_on_trails`) for the map.
 - **`sign_logos.csv`**: which logos each sign carries (CR land), keyed by label;
   `crs.py` has the CRs.
-- **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 33 x 46 in kiosk
+- **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 24 x 36 in kiosk
   poster (with a More information panel: the kiosk flyers, short) and an 11 x 17,
-  `upper_charles_map*.pdf` (NOTES item 15).
+  `upper_charles_map*.pdf` (NOTES item 15); and an 11 x 17 of the alternate blazing plan
+  (`upper_charles_map_plan_11x17.pdf`, from `blaze_plan/plan.json`: NOTES item 16).
 - **`blaze_plan/`**: an alternate plan for the forest's blazes and signs (NOTES item 16),
-  published unlinked; made by its own scripts from local Strava data (its README), not by
+  linked from About; made by its own scripts from local Strava data (its README), not by
   the build.
 - `uc_data/`: `osm_paths.json` (OSM download), `osm_base.json` (the PDF map's base layers,
   `uc_osm_base.py`), `towns.json` (town lines, `uc_towns.py`),

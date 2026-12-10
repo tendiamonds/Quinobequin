@@ -11,9 +11,12 @@ phone map with its QR code and the signs, temporary ones too; it goes at the top
 wherever it covers no trail or sign.
 
 build_map.py calls build(ints, trails, region, out_dir) after numbering, so the PDFs
-always match the map; it writes one per size in SIZES: a kiosk poster and a tabloid.
+always match the map; it writes one per size in SIZES: a kiosk poster and a tabloid, and a
+tabloid of the alternate blazing plan (blaze_plan/plan.json: its loops, cross trails and
+connectors as bands, its signposts with its numbers; the plan's own lines, fixed when it
+was made, on today's trails).
 Sizes differ only in the page and how big things are drawn (STYLE scaled by each size's
-text and line factors); the same drawing code makes both.
+text and line factors); the same drawing code makes them all.
 
 Fonts: Gill Sans (as on the Wenakeening map) from Windows' fonts where it's installed,
 else Helvetica.
@@ -38,13 +41,18 @@ MARGIN_M = 220          # map shown past the forest's outermost signs
 SITE = "tendiamonds.github.io/Quinobequin"
 
 # Each size: the page (inches, portrait) and how big text and lines are drawn, as a factor
-# of the poster's. The tabloid's map is a third the scale; its text about half the size.
-# flyers: More information, the kiosk flyers short, on the map (not on the tabloid: Jason).
+# of the poster's (factors of 1 were drawn for a 33 x 46 at 1:3,700). The poster is 24 x 36,
+# the printer's largest (Jason, 2026-12-10). The tabloid's text about half the size.
+# flyers: More information, the kiosk flyers short, on the map (not on the tabloids: Jason).
+# plan: the alternate blazing plan's routes and posts instead of today's blazes and signs.
 SIZES = [
-    {"name": "poster", "page": (33, 46), "file": "upper_charles_map.pdf", "text": 1.0, "line": 1.0,
+    {"name": "poster", "page": (24, 36), "file": "upper_charles_map.pdf", "text": 0.78, "line": 0.72,
      "flyers": True},
     {"name": "tabloid", "page": (11, 17), "file": "upper_charles_map_11x17.pdf", "text": 0.5, "line": 0.42},
+    {"name": "tabloid, the alternate plan", "page": (11, 17), "file": "upper_charles_map_plan_11x17.pdf",
+     "text": 0.5, "line": 0.42, "plan": "blaze_plan/plan.json"},
 ]
+POST = (0.09, 0.24, 0.17)        # the plan's signposts: the blades' dark green
 
 INK = (0.2, 0.18, 0.15)
 BAND = (0.86, 0.91, 0.72)       # the title band and legend's light green
@@ -715,6 +723,18 @@ def draw_map(page, view, data, size, fonts):
     taken = Taken(view.w, view.h, res=1.0 if kl >= 0.9 else 0.5)
     trails = data["trails"]
     sh = page.new_shape()
+    for kind, color, other, p in data.get("plan") or []:
+        if not visible(view, p):
+            continue
+        wb = W("blaze_band") * (0.7 if kind == "cut" else 1)
+        taken.take_line(p, wb + 0.6 * kl)
+        if color == (1, 1, 1):
+            line(sh, p, wb + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+        line(sh, p, wb, color, cap=0)
+        if kind == "connector":
+            line(sh, p, wb, other, dashes="[%g %g] 0" % (7 * kl, 7 * kl), cap=0)
+        elif sum(color) < 0.5:          # black: a white core, so the trail's dots still show
+            line(sh, p, wb * 0.5, (1, 1, 1), cap=0)
     for t in trails:
         for color, p in t["bands"]:
             if visible(view, p):
@@ -852,7 +872,7 @@ def draw_map(page, view, data, size, fonts):
             mid = p[len(p) // 2]
             if any(math.hypot(mid[0] - q[0], mid[1] - q[1]) < repeat for q in placed):
                 continue
-            off = (W("blaze_band") if t["bands"] else W("trail_dot")) / 2 + 2.8 * kl
+            off = (W("blaze_band") if t["bands"] or data.get("plan") else W("trail_dot")) / 2 + 2.8 * kl
             # (where it won't fit, a little smaller, round a bend)
             if (lab.text_along(p, name, "ital", T("trail_label"), LABEL, off) or
                     lab.text_along(p, name, "ital", T("trail_label") * 0.85, LABEL, off, max_turn=0.4, total_turn=1.6)):
@@ -938,8 +958,30 @@ def draw_map(page, view, data, size, fonts):
     return taken
 
 
-def map_data(ints, trails, region, view):
-    """What the map draws, in page points for view"""
+def plan_bands(plan, view):
+    """The plan's routes as bands under the trails: (kind, color, other color, page line)"""
+    out = []
+    for r in plan["forest"]["routes"]:
+        for ln in r["lines"]:
+            pts = view.pts([(q[1], q[0]) for q in ln])
+            if r["kind"] == "connector":
+                a, b = [rgb(e["color"]) if e.get("color") else (0.45, 0.45, 0.45) for e in r["ends"]]
+                out.append(("connector", a, b, pts))
+            else:
+                out.append((r["kind"], rgb(r["color"]), None, pts))
+    return out
+
+
+def plan_posts(plan, ints):
+    """The plan's signposts, drawn as signs are, with the plan's numbers (ringed at a way in)"""
+    entries = {f["properties"].get("label") for f in ints["features"] if f["properties"].get("entry")}
+    return [{"label": p.get("id") or "", "lon": p["ll"][1], "lat": p["ll"][0], "entrance": p["label"] in entries, "color": POST}
+            for p in plan["forest"]["posts"]]
+
+
+def map_data(ints, trails, region, view, plan=None):
+    """What the map draws, in page points for view (with plan, the alternate plan's
+    blazes and posts instead of today's)"""
     blazes = region.get("blazes", {})
     out_trails, bridges = [], []
     for f in trails["features"]:
@@ -983,7 +1025,12 @@ def map_data(ints, trails, region, view):
                 g = f["geometry"]
                 polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
                 open_space += [poly[0] for poly in polys]
+    if plan:
+        for t in out_trails:
+            t["bands"] = []
+        signs, posted = plan_posts(plan, ints), []
     return {"trails": out_trails, "bridges": bridges, "signs": signs, "parking": parking, "posted": posted, "base": base,
+            "plan": plan_bands(plan, view) if plan else None, "plan_routes": plan["forest"]["routes"] if plan else None,
             "open_space": open_space, "towns": region.get("towns", []),
             "summits": find_summits(region.get("summits", []), region.get("dem")),
             "contours": contours(view, region.get("dem"))}
@@ -1042,15 +1089,26 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
     blz = [(k, v) for k, v in region.get("blazes", {}).items() if rgb(v["color"]) in used and v.get("style") == "blazes"]
     zones = region.get("zones", {})
     items = [("head", "Trails")]
-    items += [("trail", None, "Trail")]
-    items += [("blaze", rgb(v["color"]), v["name"]) for k, v in blz]
+    if data.get("plan_routes"):
+        rs = data["plan_routes"]
+        items += [("trail", None, "Trail, unblazed")]
+        items += [("blaze", rgb(r["color"]), r["name"]) for r in rs if r["kind"] in ("loop", "trail")]
+        items += [("cut", None, "Cross trail: back to the same loop")]
+        items += [("conn", None, "Connector: the color of the loop ahead")]
+    else:
+        items += [("trail", None, "Trail")]
+        items += [("blaze", rgb(v["color"]), v["name"]) for k, v in blz]
     items += [("rail", None, "Upper Charles Rail Trail"), ("road", None, "Trail along a road")]
     if any(t["kind"] == "closed" for t in data["trails"]):
         items += [("closed", None, "Closed (impassable)")]
     items += [("bridge", None, "Bridge or boardwalk")]
     items += [("head", "Signs")]
-    items += [("sign", rgb(zones[z]["color"]), "%s  %s" % (z, zones[z]["name"])) for z in FOREST_ZONES if z in zones]
-    items += [("entry", None, "Entrance sign")]
+    if data.get("plan_routes"):
+        items += [("post", None, "Signpost: its number, and a blade for each blazed trail"),
+                  ("postentry", None, "Signpost at a way in")]
+    else:
+        items += [("sign", rgb(zones[z]["color"]), "%s  %s" % (z, zones[z]["name"])) for z in FOREST_ZONES if z in zones]
+        items += [("entry", None, "Entrance sign")]
     if data["posted"]:
         items += [("posted", None, "Temporary sign up now (older number)")]
     items += [("parking", None, "Parking")]
@@ -1093,6 +1151,28 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
                 line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2 + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
             line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2, color, cap=0)
             line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
+        elif kind in ("cut", "conn"):
+            wb = STYLE["blaze_band"] * kl * 1.2 * (0.7 if kind == "cut" else 1)
+            if kind == "cut":
+                line(sh, [a, b], wb + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+                line(sh, [a, b], wb, (1, 1, 1), cap=0)
+            else:
+                line(sh, [a, b], wb, (0.84, 0.16, 0.16), cap=0)
+                line(sh, [a, b], wb, (0.12, 0.44, 0.85), dashes="[%g %g] 0" % (7 * kl, 7 * kl), cap=0)
+            line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
+        elif kind in ("post", "postentry"):
+            sz = STYLE["sign_text"] * kt * 1.2
+            lbl = "C7" if kind == "post" else "A1"
+            w = fonts.width(lbl, "bold", sz) + sz * 0.8
+            r = pymupdf.Rect(sx + sym / 2 - w / 2, my - sz * 0.675, sx + sym / 2 + w / 2, my + sz * 0.675)
+            if kind == "postentry":
+                sh.draw_rect(r + (-1.1 * kt, -1.1 * kt, 1.1 * kt, 1.1 * kt), radius=0.3)
+                sh.finish(color=None, fill=(0.1, 0.1, 0.1), width=0)
+            sh.draw_rect(r, radius=0.3)
+            sh.finish(color=(1, 1, 1), fill=POST, width=0.5 * kt)
+            sh.commit()
+            lab.text(r.x0 + sz * 0.4, my + sz * 0.34, lbl, "bold", sz, (1, 1, 1), halo=False)
+            sh = page.new_shape()
         elif kind == "rail":
             line(sh, [a, b], STYLE["rail_trail"] * kl * 1.2, (0, 0, 0), dashes="[%g %g] 0" % (11 * kl, 5 * kl), cap=0)
         elif kind == "road":
@@ -1434,7 +1514,11 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     foot_h = 0.6 * 72 * kt
     frame = pymupdf.Rect(m, m + band_h + 0.12 * 72 * kt, PW - m, PH - m - foot_h)
     view = View(forest_box(ints), frame.width, frame.height)
-    data = map_data(ints, trails, region, view)
+    plan = None
+    if size.get("plan"):
+        with open(os.path.join(PROJ, size["plan"]), encoding="utf-8") as fh:
+            plan = json.load(fh)
+    data = map_data(ints, trails, region, view, plan)
 
     # The map on a page of its own, the frame's size, placed into the frame (cut off there)
     mdoc = pymupdf.open()
@@ -1457,7 +1541,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     tw = small_caps_width(fonts, title, ts, ts * 0.06)
     tx = (PW - tw) / 2
     small_caps(lab, tx, m + band_h * 0.62, title, ts, BAND_DARK, ts * 0.06)
-    sub = "Holliston  \u00b7  Hopkinton  \u00b7  Milford"
+    sub = ("An alternate plan for blazes and signs: a draft" if plan else
+           "Holliston  \u00b7  Hopkinton  \u00b7  Milford")
     ss = 20 * kt
     sw = fonts.width(sub, "reg", ss, ss * 0.12)
     sx = (PW - sw) / 2
@@ -1509,6 +1594,10 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     temp = ("In the Adams Town Forest, temporary signs from an earlier plan are up now: a white tag"
             " beside a sign says what its temporary sign reads." if data["posted"] and not info else "")
     right = "The live map, with directions from where you are: %s" % SITE
+    if plan:
+        left = ("A draft for discussion (%s %d), not adopted: on the ground, the trails are blazed and signed as "
+                "the trail map shows them." % (today.strftime("%B"), today.year))
+        right = "The plan, with each signpost's blades: %s/blaze_plan/" % SITE
     credit = ("Scale 1:%s.  Base map \u00a9 OpenStreetMap contributors; contours from USGS 3DEP lidar; "
               "conservation land from MassGIS." % format(int(round(view.scale(), -2)), ","))
     fy = frame.y1 + foot_h * 0.5
@@ -1521,7 +1610,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
 
     lab.flush()
     path = os.path.join(out_dir, size["file"])
-    doc.set_metadata({"title": "Upper Charles Forest Trail Map", "subject": "Holliston, Hopkinton and Milford, MA",
+    doc.set_metadata({"title": "Upper Charles Forest Trail Map" + (": an alternate plan for blazes and signs (a draft)" if plan else ""),
+                      "subject": "Holliston, Hopkinton and Milford, MA",
                       "creator": "pdf_map.py (Quinobequin)"})
     try:
         doc.save(path, garbage=4, deflate=True)
@@ -1535,6 +1625,9 @@ def build(ints, trails, region, out_dir, sizes=None):
     fonts = Fonts()
     out = []
     for size in sizes or SIZES:
+        if size.get("plan") and not os.path.exists(os.path.join(PROJ, size["plan"])):
+            print("  WARNING: no %s, so no %s" % (size["plan"], size["file"]))
+            continue
         path, scale = build_one(ints, trails, region, out_dir, size, fonts)
         if not path:
             continue

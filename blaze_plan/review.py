@@ -46,7 +46,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
             node = net.nodes[n]
             (lo, la), = lonlat([node["xy"]])
             out.append({"ll": [round(float(la), 6), round(float(lo), 6)], "label": node.get("sign") or "junction",
-                        "blades": v["blades"]})
+                        "id": v.get("id"), "blades": v["blades"]})
         return out
     # loop options: each loop, and the two loops each cross-cut makes of it
     opts = {}
@@ -75,7 +75,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
                   "unblazed_km": round(hm["H"]["unblazed_m"] / 1000, 1)}}
     data["public"] = public
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_template.html"), encoding="utf-8").read()
-    html = html.replace("<!--ROBOTS-->", '<meta name="robots" content="noindex, nofollow">' if public else "")
+    html = html.replace("<!--ROBOTS-->", "")      # the About page links to it
     open(out, "w", encoding="utf-8").write(html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
     if plan_out:
         plan = {k: v for k, v in data.items() if k != "trails"}

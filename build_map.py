@@ -773,7 +773,7 @@ NAV_PLACEHOLDER
   <ul style="margin:8px 0 8px 20px">
     <li><a href="upper_charles_map_11x17.pdf">11 &times; 17 in</a> (tabloid, for a printer at
     home or the office)</li>
-    <li><a href="upper_charles_map.pdf">33 &times; 46 in poster</a> (for a kiosk or a print
+    <li><a href="upper_charles_map.pdf">24 &times; 36 in poster</a> (for a kiosk or a print
     shop&rsquo;s plotter)</li>
   </ul>
 
@@ -848,6 +848,16 @@ NAV_PLACEHOLDER
     <img src="sign_samples/N1.png" alt="Sample sign N1: Milford, NEMBA Land, with the NEMBA logo" style="width:200px">
     <img src="sign_samples/F4.png" alt="Sample sign F4: Holliston, Fairbanks, with The Trustees and DCR logos" style="width:200px">
   </div>
+
+  <h2>An Alternate Plan</h2>
+  <p>We&rsquo;re also weighing a different approach, a draft for discussion, not adopted. The
+  new signs at Wenakeening Woods name each blazed trail, with a disc in its blaze color and
+  arrows, and point the way to parking and the rail trail. The alternate plan does the same
+  for the forest, with its trails reblazed from scratch: a main loop in each part of the
+  forest, cross trails that shorten or lengthen a loop, and connectors whose blazes take the
+  color of the loop they lead to, with a numbered signpost wherever blazed trails meet.
+  <a href="blaze_plan/">See the alternate plan on a map</a>, with every signpost&rsquo;s
+  signs, or print it (<a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>).</p>
 
   <h2>Temporary Signs</h2>
   <p>Before the real signs go up, we&rsquo;ve put up temporary ones at intersections around
@@ -1270,7 +1280,8 @@ def main():
     print("Trails drawn as curves (lines move at most %.1f m)" % curve_trails(trails))
     blazes_to_meters(ints, trails)
     bridges_on_trails(trails)
-    # The printable maps, a kiosk poster and a tabloid (pdf_map.py; it needs pymupdf)
+    # The printable maps, a kiosk poster and two tabloids, one of them the alternate blazing
+    # plan (pdf_map.py; it needs pymupdf)
     try:
         import pdf_map
     except ImportError as e:

@@ -6,8 +6,9 @@ blade per blazed trail, its color and arrows, and blades to parking and the rail
 and sign plans for Miller Hill and Highland from their blazes and names as they are.
 NOTES.md item 16 has the decisions and what's open.
 
-- `index.html`: the map of it (published, unlinked, noindex): https://tendiamonds.github.io/Quinobequin/blaze_plan/
-- `plan.json`: the same plan as data: routes (name, kind, color, lines), posts (blades).
+- `index.html`: the map of it (published, linked from the About page): https://tendiamonds.github.io/Quinobequin/blaze_plan/
+- `plan.json`: the same plan as data: routes (name, kind, color, lines), posts (number, blades).
+  `pdf_map.py` draws it as an 11 x 17 too (`upper_charles_map_plan_11x17.pdf`, by the build).
 
 ## The vocabulary
 
@@ -19,6 +20,10 @@ NOTES.md item 16 has the decisions and what's open.
   ahead), so a connector's color changes with your direction. From an entrance, the loop's color.
 - Shapes could tell the kinds apart on the trees: loops rectangles, cross trails dots,
   connectors diamonds.
+- **Signposts** where blazed trails meet and at each way in, numbered by loop: its letter
+  (X for the Middle Loop until it's named), from its way in, clockwise round it, then the
+  posts on its cross trails and on connectors nearer it than any other loop
+  (`number_posts` in `forest.py`).
 
 ## Making it again
 
