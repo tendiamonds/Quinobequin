@@ -100,6 +100,9 @@ there's no test suite yet (NOTES.md).
 - **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 33 x 46 in kiosk
   poster (with a More information panel: the kiosk flyers, short) and an 11 x 17,
   `upper_charles_map*.pdf` (NOTES item 15).
+- **`blaze_plan/`**: an alternate plan for the forest's blazes and signs (NOTES item 16),
+  published unlinked; made by its own scripts from local Strava data (its README), not by
+  the build.
 - `uc_data/`: `osm_paths.json` (OSM download), `osm_base.json` (the PDF map's base layers,
   `uc_osm_base.py`), `towns.json` (town lines, `uc_towns.py`),
   `parcels.geojson` (assessors' parcels near the signs, for owners; MassGIS).

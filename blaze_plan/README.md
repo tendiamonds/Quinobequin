@@ -1,0 +1,43 @@
+# An alternate plan for blazes and signs
+
+A draft (December 2026), not adopted: the Upper Charles Forest blazed from a blank slate
+as loops, cross trails and connectors, with signs like Wenakeening Woods' new ones (a
+blade per blazed trail, its color and arrows, and blades to parking and the rail trail);
+and sign plans for Miller Hill and Highland from their blazes and names as they are.
+NOTES.md item 16 has the decisions and what's open.
+
+- `index.html`: the map of it (published, unlinked, noindex): https://tendiamonds.github.io/Quinobequin/blaze_plan/
+- `plan.json`: the same plan as data: routes (name, kind, color, lines), posts (blades).
+
+## The vocabulary
+
+- **Loops**: a main loop in each part of the forest, each its own color.
+- **Cross trails**: leave a loop and come back to the same loop (across it, or round the
+  outside). White where a loop has one; where it has more, each its own color, none the
+  color of a loop, cross trail or connector within 400 m.
+- **Connectors**: diamonds in the color of the loop they lead to (facing you, the loop
+  ahead), so a connector's color changes with your direction. From an entrance, the loop's color.
+- Shapes could tell the kinds apart on the trees: loops rectangles, cross trails dots,
+  connectors diamonds.
+
+## Making it again
+
+The inputs are local and never published: a Strava export (GPS tracks of how the trails
+are used) and what's made from it, kept in `strava_review/blaze/` (gitignored). In order:
+
+    python tracks.py EXPORT.zip ../trails_selected.geojson tracks.pkl   # the tracks near our trails
+    python heat.py .. tracks.pkl heat.pkl                    # the trails junction to junction; use of each
+    python design.py heat.pkl design.json preview.png        # loops, cross trails, connectors
+    python forest.py heat.pkl design.json forest.json        # names, colors, the forest's sign plan
+    python hm.py heat.pkl hm.json                            # Miller Hill and Highland's sign plans
+    python review.py heat.pkl forest.json hm.json design.json ../strava_review/blaze_plan.html
+    python review.py heat.pkl forest.json hm.json design.json index.html --public plan.json
+
+(numpy and scipy; `-X utf8` on Windows.) The design's rules are at the top of `design.py`
+(the areas, the Main Trail, the trails to blaze: `REQUIRED`) and `forest.py` (names,
+colors). The edges are numbered by `heat.py` from the trail data, so a change to the
+trails means running it all again from `heat.py`.
+
+Without `--public`, `review.py` makes the local review page, which also draws each trail
+as wide as it's used and says what share of the use the blazed trails carry: that's
+Strava data, and stays local.

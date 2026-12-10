@@ -434,6 +434,33 @@ date as things change; dates are when something was learned or decided.
     temporary-sign line then goes). Not on the tabloid (Jason): it keeps the footer line.
     Open: what plotter and paper (Jason is asking his printer whether the size needs
     adjusting).
+16. **An alternate plan: blazes and signs like Wenakeening's** (Jason, 2026-12-10; a draft,
+    not adopted: "may be a much better plan than my original"). Walking Wenakeening and
+    Miller Hill: their maps and blazing are better than the forest's, and Wenakeening's new
+    signs (cedar posts, dark green blades: a trail's name with a disc in its blaze color and
+    arrows, and blades to parking and the rail trail; photos kept local) wouldn't be
+    improved by numbered ones. So: the small areas get signs to match Wenakeening; the
+    forest's blazing is rethought from a blank slate ("the current blazing is nonsense");
+    then maybe the same signs there. The plan, `blaze_plan/` (published unlinked, noindex,
+    https://tendiamonds.github.io/Quinobequin/blaze_plan/; its README says how it's made):
+    loops picked from Jason's Strava tracks (the use of each trail, junction to junction;
+    the use itself stays local, `strava_review/blaze/`), then by hand. **Vocabulary**: a main
+    loop per area, its own color; cross trails leave a loop and come back to it (white where
+    a loop has one; where it has more, each its own color: Jason, "better if they weren't
+    all white"); connectors are diamonds in the color of the loop ahead, so the color changes
+    with your direction. **Decided** (Jason): nothing in the powerlines area or beyond (the
+    Powerlines trail and south of it); no loop in NEMBA's land, only the Main Trail round it,
+    from the junction south of N16 to the Rocky Woods Loop; more connectors and cross trails,
+    and these blazed: R21-R19-R20-R16-R14, R19-R13, Burial By-pass, A15-A8, B13-B14 (Krusher,
+    the trail between them), Challenger, Dennis Playground, A5-A6-A9-A7 (the Town Forest
+    Trail, then to A7 by A11). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
+    Rocky Woods, and a Middle Loop), 13 cross trails, 29 of 48 km blazed, 66 posts. Miller
+    Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
+    Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders
+    by place); black blazes (three cross trails; hard to see); the stretch the Adams and
+    Middle loops share; whether numbers stay, as small plates on the posts; and the
+    landowners', DCR's, The Trustees' and NEMBA's say. The numbered plan (and the zones) stay
+    as they are until this is decided.
 
 ## How the field work goes
 
