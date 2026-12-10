@@ -451,15 +451,20 @@ date as things change; dates are when something was learned or decided.
     from the junction south of N16 to the Rocky Woods Loop; more connectors and cross trails,
     and these blazed: R21-R19-R20-R16-R14, R19-R13, Burial By-pass, A15-A8, B13-B14 (Krusher,
     the trail between them), Challenger, Dennis Playground, A5-A6-A9-A7 (the Town Forest
-    Trail, then to A7 by A11). Also an 11 x 17 of it (`upper_charles_map_plan_11x17.pdf`,
+    Trail, then to A7 by A11), and 7-11 (R18-R13; Jason, 2026-12-10); and a connector from the Main Trail
+    to Fairbanks' black cross trail down One Ledges (R9, Nemba Way to N1, One Ledges to N18,
+    Three Ledges to F16: Jason, same day), blazed after the fill (`REQUIRED_LATE`: before
+    it, it took the black trail's place). Giggity was blazed already (the Rocky Woods Loop,
+    R8-R3, and a white cross trail, R3-R1). Also an 11 x 17 of it (`upper_charles_map_plan_11x17.pdf`,
     made by the build). About has a paragraph on it, linking both (Jason, 2026-12-10; so the
     page isn't noindex any more). **Post numbers** (Jason, same day: letter and number, the
     letter the loop's): numbered from the loop's way in, round it clockwise, then its cross
     trails' posts and the connectors' nearer it than any other loop; where loops meet, the
     first of C A B F R and the Middle Loop. A1, C1 and F1 are where they are today. The
     Middle Loop is X until it has a name (M is Miller Hill's). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
-    Rocky Woods, and a Middle Loop), 13 cross trails, 29 of 48 km blazed, 66 posts (A1-A16,
-    B1-B11, C1-C11, F1-F14, R1-R8, X1-X6). Miller
+    Rocky Woods, and a Middle Loop), 13 cross trails, 30 of 48 km blazed, 70 posts (A1-A16,
+    B1-B11, C1-C11, F1-F15, R1-R11, X1-X6). White blazes on the PDFs have a darker edge: on
+    paper, Right Turn Clyde and Farm Way (white cross trails) looked unblazed (Jason). Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders
     by place); black blazes (three cross trails; hard to see); the stretch the Adams and

@@ -53,6 +53,7 @@ SIZES = [
      "text": 0.5, "line": 0.42, "plan": "blaze_plan/plan.json"},
 ]
 POST = (0.09, 0.24, 0.17)        # the plan's signposts: the blades' dark green
+WHITE_EDGE, WHITE_EDGE_W = (0.38, 0.38, 0.38), 1.8   # a white blaze band's edge (when it was fainter, on paper a white trail looked unblazed: Jason)
 
 INK = (0.2, 0.18, 0.15)
 BAND = (0.86, 0.91, 0.72)       # the title band and legend's light green
@@ -729,7 +730,7 @@ def draw_map(page, view, data, size, fonts):
         wb = W("blaze_band") * (0.7 if kind == "cut" else 1)
         taken.take_line(p, wb + 0.6 * kl)
         if color == (1, 1, 1):
-            line(sh, p, wb + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+            line(sh, p, wb + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
         line(sh, p, wb, color, cap=0)
         if kind == "connector":
             line(sh, p, wb, other, dashes="[%g %g] 0" % (7 * kl, 7 * kl), cap=0)
@@ -740,7 +741,7 @@ def draw_map(page, view, data, size, fonts):
             if visible(view, p):
                 line(sh, p, W("blaze_band"), color, cap=0)
                 if color == (1, 1, 1):
-                    line(sh, p, W("blaze_band") + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+                    line(sh, p, W("blaze_band") + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
                     line(sh, p, W("blaze_band"), (1, 1, 1), cap=0)
     sh.commit()
     sh = page.new_shape()
@@ -1148,13 +1149,13 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
             line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
         elif kind == "blaze":
             if color == (1, 1, 1):
-                line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2 + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+                line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2 + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
             line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2, color, cap=0)
             line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
         elif kind in ("cut", "conn"):
             wb = STYLE["blaze_band"] * kl * 1.2 * (0.7 if kind == "cut" else 1)
             if kind == "cut":
-                line(sh, [a, b], wb + 0.8 * kl, (0.55, 0.55, 0.55), cap=0, opacity=0.7)
+                line(sh, [a, b], wb + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
                 line(sh, [a, b], wb, (1, 1, 1), cap=0)
             else:
                 line(sh, [a, b], wb, (0.84, 0.16, 0.16), cap=0)

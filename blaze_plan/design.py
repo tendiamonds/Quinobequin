@@ -17,7 +17,11 @@ MAIN_FROM = 305                              # the Main Trail, blazed from the j
 MAIN_TOWARD = 307                            # N16: the way it goes from there
 MAIN_TRAIL = "The Main Trail"
 REQUIRED = [["R21", "R19", "R20", "R16", "R14"], ["R19", "R13"], "Burial By-pass", ["A15", "A8"], ["B13", "B14"],
-            "Challenger", "Dennis Playground", ["A5", "A6", "A9", "A7"]]   # trails to blaze (Jason, 2026-12-10)
+            "Challenger", "Dennis Playground", ["A5", "A6", "A9", "A7"], "7-11"]   # trails to blaze (Jason, 2026-12-10)
+# and these after the fill (blazed first, they'd change what it finds: this one took the
+# place of the black cross trail it leads to): the Main Trail to Fairbanks' black cross
+# trail, down One Ledges (Jason, 2026-12-10)
+REQUIRED_LATE = [["R9", "N1", "N2", "N18", "F16"]]
 AREA_NAMES = {"A": "Adams", "B": "Beaver Brook", "C": "College Rock", "F": "Fairbanks", "N": "NEMBA", "R": "Rocky Woods"}
 LOOP_LEN = (1800, 6500, 3800)                # min, max, best (m)
 
@@ -219,14 +223,19 @@ def main(heat_path, out_path, png=None):
     lines = dict(loops, NM=frozenset(main_edges))
     conns = connectors(net, w, lines, forest | set(main_edges), entrances, cuts)
     from fill import fill, add_required, sign_path
-    required = [("%s" % ("-".join(x) if isinstance(x, list) else x),
+    def paths(lst):
+        return [("%s" % ("-".join(x) if isinstance(x, list) else x),
                  sign_path(net, x) if isinstance(x, list) else
                  [e["id"] for e in sorted(net.edges, key=lambda e: e["id"]) if e["name"] == x])
-                for x in REQUIRED]
+                for x in lst]
+    required, late = paths(REQUIRED), paths(REQUIRED_LATE)
     for what, p in required:
         forest |= set(p)
     add_required(net, w, loops, cuts, conns, main_edges, forest, required)
     fill(net, w, loops, cuts, conns, main_edges, forest, ring_xy)
+    for what, p in late:
+        forest |= set(p)
+    add_required(net, w, loops, cuts, conns, main_edges, forest, late)
     json.dump({"loops": {z: sorted(c) for z, c in loops.items()},
                "main": main_edges,
                "forest": sorted(forest | set(main_edges)),
