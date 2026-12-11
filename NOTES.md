@@ -478,7 +478,8 @@ date as things change; dates are when something was learned or decided.
     meets it (A2, C10; the rail trail's X2 and B2, said by their connectors' blades); Dunster
     Road's F1 is on the Fairbanks Loop. So A6 says Dunster Road (leaving the Adams Loop),
     A7 too (leaving the Middle Loop). None to Route 85's rail trail parking: "To Upper
-    Charles Rail Trail" says it. 20 such blades on 19 posts, from 83 on 66. (A first try,
+    Charles Rail Trail" says it. 20 such blades on 19 posts, from 83 on 66 (all blades:
+    157, from 222). (A first try,
     the nearest three where two loops meet, put them on A7-A10 and not A6.) The forest only; Miller
     Hill and Highland point to their nearest parking, as before. **Arrows** (Jason, same
     day: X4 had two "To Adams Loop" blades, and a loop through a post showed one way): a
