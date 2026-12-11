@@ -1,73 +1,126 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The alternate plan: owners and permissions | Upper Charles Forest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#2c3e50">
+<title>Owner Report: the Blazed Loops Plan | Upper Charles Forest</title>
 <style>
-  body { margin: 0; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1b2a33; background: #fafaf7; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 16px; margin: 26px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; color: #3d3320; }
-  table { border-collapse: collapse; width: 100%; background: #fff; }
-  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e3e3dd; }
-  th { font-size: 13px; color: #555; border-bottom: 2px solid #ccc; }
-  .note { color: #555; font-size: 13px; }
-  .ids { font-size: 13px; }
-  .tag { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 3px; color: #fff; vertical-align: middle; }
-  .pub { background: #2e7d32; } .priv { background: #8d4b00; }
-  a { color: #1e5fa8; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         color: #222; line-height: 1.5; }
+  a { color: #2980b9; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .subtitle { color: #666; margin-bottom: 24px; font-size: 14px; }
+  h2 { font-size: 18px; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #eee; }
+  nav.topnav { background: #2c3e50; padding: 10px 20px; display: flex; gap: 18px;
+               align-items: center; flex-wrap: wrap; }
+  @media (max-width: 420px) { nav.topnav { gap: 12px; padding: 10px 12px; } nav.topnav a { font-size: 13px; } }   /* one row on a phone */
+  nav.topnav a { color: #ecf0f1; font-size: 14px; font-weight: 500; }
+  nav.topnav a:hover { color: white; text-decoration: none; }
+  nav.topnav .brand { font-weight: 700; font-size: 15px; margin-right: 12px; }
+  table.report { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
+  .container h3 { font-size: 16px; margin: 22px 0 8px; color: #2c3e50; }
+  .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+  .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
+  .sample-id { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; margin-bottom: 4px; }
+  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
+           justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
+  .blade .t { flex: 1; text-align: center; }
+  .disc { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+          font: 700 13px/1 Arial, sans-serif; flex: none; }
+  .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
+  .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .plain { font: 700 15px/1 Arial, sans-serif; }
+  table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
+  table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
+  table.plans tr:first-child th { background: #f7f7f7; border-bottom: 2px solid #ddd; }
+  table.plans th { width: 22%; color: #555; font-weight: 600; }
+  table.plans tr:first-child th + th { width: 39%; color: #222; }
+  table.report th { text-align: left; padding: 8px 10px; background: #f7f7f7;
+                    border-bottom: 2px solid #ddd; font-size: 12px; color: #555;
+                    text-transform: uppercase; letter-spacing: 0.5px; }
+  table.report td { padding: 7px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+  table.report tr:hover { background: #fafafa; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px;
+         font-size: 11px; font-weight: 600; }
+  .tag-public { background: #d5f5e3; color: #1e8449; }
+  .tag-private { background: #fadbd8; color: #922b21; }
+  .tag-zone { color: white; padding: 2px 10px; border-radius: 10px;
+              font-size: 11px; font-weight: 600; }
+  .int-links { display: flex; flex-wrap: wrap; gap: 4px; }
+  .int-links a { display: inline-block; padding: 1px 6px; border-radius: 4px;
+                 font-size: 12px; font-weight: 600; background: #eee; color: #333; }
+  .int-links a:hover { background: #d5e8f7; text-decoration: none; }
+  .section-public { }
+  .section-private { margin-top: 32px; }
+
+
+  .note { color: #666; font-size: 12px; }
 </style>
 </head>
-<body><div class="wrap">
-<p class="note"><a href="./">&larr; The alternate plan</a> &middot; <a href="../owners.html">Today&rsquo;s plan: owner report</a></p>
-<h1>The alternate plan: owners and permissions</h1>
-<p>Whose land the alternate plan&rsquo;s 70 signposts would stand on, and whose land its
-30.4 km of blazed trail would cross. A draft for discussion, not adopted.</p>
-<p><strong>What needs permission.</strong> A signpost is a thing put up on someone&rsquo;s land,
-so each needs its owner&rsquo;s permission, and on land under a conservation restriction
-(CR), the holders&rsquo; as well; their logos would go on it, as on today&rsquo;s plan. Blazing
-is paint on trees along trails already there, a lighter ask, but still the owner&rsquo;s call,
-and the CR holders&rsquo; on CR land. Today&rsquo;s numbered plan has 138 signs in the
-forest, for comparison.</p>
-<p class="note">Owners from the assessors&rsquo; parcels (MassGIS); where a sign stands today,
-the CR land is as checked in the field. A post&rsquo;s parcel is the one it stands in (at a way
-in from a road, the one its trail goes into). Posts are numbered as on the plan&rsquo;s map
-(<a href="./">click a post there</a> for what it says).</p>
+<body>
+<nav class="topnav">
+<a href="../index.html" style="">Home</a>
+<a href="../map.html" style="">Map</a>
+<a href="../zones.html" style="">Zones</a>
+<a href="../owners.html" style="color:white;text-decoration:underline">Owners</a>
+<select aria-label="Maps" onchange="if (this.value) location.href = this.value" style="margin-left:auto;max-width:118px;flex:none;background:#2c3e50;color:#ecf0f1;border:1px solid #5d6d7e;border-radius:4px;font:500 13px sans-serif;padding:3px 2px;text-overflow:ellipsis"><option value="">Upper Charles</option><option value="../bluehills/map.html">Blue Hills</option><option value="../fells/map.html">Middlesex Fells</option><option value="../saratoga/map.html">Saratoga Woods</option><option value="../overview.html">Overview: all the maps</option></select>
+</nav>
 
-<h2>Conservation restrictions</h2>
-<p class="note">A CR doesn&rsquo;t change who owns the land; the holders enforce it.</p>
-<table><tr><th>Restriction</th><th>Held by</th><th>Signposts</th><th>Blazed</th></tr>
-<tr><td><strong>Adams Street Town Forest Additions CR</strong></td><td>The Trustees</td><td class="ids">A1 A2 A3 A12 A13<div class="note">5</div></td><td><strong>1.7 km</strong><div class="note">Adams Loop 1.0 km, Beaver Brook Loop 310 m, Adams Cross Trail 2 180 m, College Rock Loop to Beaver Brook Loop 160 m, Adams Street Parking to Adams Loop 100 m</div></td></tr>
-<tr><td><strong>Fairbanks CR</strong></td><td>The Trustees and DCR</td><td class="ids">A8 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15 R1 R2 R6 X5<div class="note">20</div></td><td><strong>6.5 km</strong><div class="note">Fairbanks Loop 2.5 km, Rocky Woods Loop 1.1 km, Fairbanks Cross Trail 4 700 m, Fairbanks Cross Trail 1 530 m, Fairbanks Loop to Middle Loop 510 m, Fairbanks Cross Trail 3 380 m, Fairbanks Cross Trail 5 160 m, Fairbanks Cross Trail 2 160 m, Adams Loop to Fairbanks Loop 150 m, Rocky Woods Cross Trail 1 140 m, The Main Trail 140 m, The Main Trail to Fairbanks Loop 50 m</div></td></tr>
-</table>
-<h2>Public land <span class="tag pub">60 signposts</span></h2>
-<table><tr><th>Owner</th><th>Town</th><th>Signposts</th><th>Blazed</th><th>Today&rsquo;s plan</th></tr>
-<tr><td><strong>Town of Holliston</strong></td><td>Holliston</td><td class="ids">A1 A2 A3 A4 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15 A16 B5 B6 B7 B8 B10 B11 C2 C3 C6 C7 C8 C9 C11 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15 R1 R2 R6 X4 X5<div class="note">48 posts</div></td><td><strong>19.8 km</strong><div class="note">Fairbanks Loop 2.6 km, Adams Loop 2.5 km, College Rock Loop 2.1 km, Middle Loop 1.8 km, Adams Cross Trail 2 1.5 km, Beaver Brook Loop 1.4 km, Rocky Woods Loop 1.1 km, College Rock Loop to Beaver Brook Loop 870 m, Fairbanks Loop to Middle Loop 720 m, Fairbanks Cross Trail 4 700 m, Adams Cross Trail 1 550 m, Fairbanks Cross Trail 1 530 m, Beaver Brook Cross Trail 1 490 m, Beaver Brook Cross Trail 2 490 m, College Rock Cross Trail 420 m, Fairbanks Cross Trail 3 380 m, Middle Loop to Adams Loop 220 m, Adams Loop to Beaver Brook Loop 210 m, Adams Loop to Middle Loop 170 m, Fairbanks Cross Trail 5 160 m, Fairbanks Cross Trail 2 160 m, Adams Loop to Fairbanks Loop 160 m, The Main Trail to Fairbanks Loop 150 m, Rocky Woods Cross Trail 1 140 m, The Main Trail 140 m, Adams Street Parking to Adams Loop 100 m, Adams Cross Trail 3 70 m</div></td><td class="note">68 signs</td></tr>
-<tr><td><strong>Town of Hopkinton</strong></td><td>Hopkinton</td><td class="ids">C1<div class="note">1 post</div></td><td><strong>290 m</strong><div class="note">College Rock Park Parking to College Rock Loop 230 m, College Rock Loop 60 m</div></td><td class="note">2 signs</td></tr>
-<tr><td><strong>Town of Milford</strong></td><td>Milford</td><td class="ids">B1 B2 B3 B4 B9 R4 R5 X1 X2 X3 X6<div class="note">11 posts</div></td><td><strong>4.3 km</strong><div class="note">Middle Loop 1.5 km, College Rock Loop to Beaver Brook Loop 810 m, Beaver Brook Loop 450 m, Rocky Woods Loop 340 m, Beaver Brook Loop to Middle Loop 300 m, Upper Charles Rail Trail to Middle Loop 290 m, The Main Trail 210 m, Rocky Woods Loop to Middle Loop 200 m, Upper Charles Rail Trail to Beaver Brook Loop 140 m, Beaver Brook Cross Trail 1 120 m</div></td><td class="note">21 signs</td></tr>
-</table>
-<h2>Private land <span class="tag priv">10 signposts</span></h2>
-<table><tr><th>Owner</th><th>Town</th><th>Signposts</th><th>Blazed</th><th>Today&rsquo;s plan</th></tr>
-<tr><td><strong>Bodio Robert F Trustee</strong></td><td>Milford</td><td class="ids">R3<div class="note">1 post</div></td><td><strong>370 m</strong><div class="note">Rocky Woods Loop 360 m</div></td><td class="note">1 sign</td></tr>
-<tr><td><strong>Clancy, Bryan J</strong></td><td>Holliston</td><td class="ids">A5<div class="note">1 post</div></td><td><strong>560 m</strong><div class="note">Adams Loop to Fairbanks Loop 300 m, Adams Cross Trail 3 140 m, Adams Loop 120 m</div></td><td class="note">2 signs</td></tr>
-<tr><td><strong>Craig, Stephen L & Robin</strong></td><td>Holliston</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>120 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 120 m</div></td><td class="note">none</td></tr>
-<tr><td><strong>Dewolf, Betsy</strong></td><td>Holliston</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>240 m</strong><div class="note">Adams Cross Trail 3 240 m</div></td><td class="note">1 sign</td></tr>
-<tr><td><strong>Engel, Stephen P</strong></td><td>Holliston</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>190 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 190 m</div></td><td class="note">1 sign</td></tr>
-<tr><td><strong>Greska Joseph C</strong></td><td>Milford</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>20 m</strong><div class="note">Fairbanks Loop 20 m</div></td><td class="note">none</td></tr>
-<tr><td><strong>Heineke, Janelle</strong></td><td>Holliston</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>60 m</strong><div class="note">Fairbanks Loop 60 m</div></td><td class="note">none</td></tr>
-<tr><td><strong>Heirs of Adams Mary H Adams Sally S</strong></td><td>Milford</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>10 m</strong><div class="note"></div></td><td class="note">none</td></tr>
-<tr><td><strong>Heirs of Jacob Shore</strong></td><td>Milford</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>180 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 180 m</div></td><td class="note">none</td></tr>
-<tr><td><strong>Heirs of R,c + P Connolly</strong></td><td>Milford</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>60 m</strong><div class="note">Upper Charles Rail Trail to Beaver Brook Loop 60 m</div></td><td class="note">none</td></tr>
-<tr><td><strong>Knowles, Lloyd M Trustee</strong></td><td>Holliston</td><td class="ids">C4 C5<div class="note">2 posts</div></td><td><strong>520 m</strong><div class="note">Beaver Brook Loop 380 m, College Rock Loop 140 m</div></td><td class="note">2 signs</td></tr>
-<tr><td><strong>Kramer, Brian</strong></td><td>Holliston</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>140 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 140 m</div></td><td class="note">1 sign</td></tr>
-<tr><td><strong>Messer, Madeline L &</strong></td><td>Holliston</td><td class="ids">C10<div class="note">1 post</div></td><td><strong>120 m</strong><div class="note">College Rock Loop 90 m, College Rock Park Parking to College Rock Loop 30 m</div></td><td class="note">1 sign</td></tr>
-<tr><td><strong>New England Mountain Bike Association Inc.</strong></td><td>Milford</td><td class="ids">R10<div class="note">1 post</div></td><td><strong>590 m</strong><div class="note">The Main Trail 300 m, The Main Trail to Fairbanks Loop 290 m</div></td><td class="note">17 signs</td></tr>
-<tr><td><strong>Nguyen, Kim-anh, Tannetta, Nicholas</strong></td><td>Holliston</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>20 m</strong><div class="note">Fairbanks Loop 20 m</div></td><td class="note">none</td></tr>
-<tr><td><strong>Rte 85 Realty Corp</strong></td><td>Milford</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>1.4 km</strong><div class="note">Fairbanks Loop 1.2 km, Fairbanks Cross Trail 4 190 m</div></td><td class="note">10 signs</td></tr>
-<tr><td><strong>Yaroshefski Andrew J</strong></td><td>Milford</td><td class="ids">R7 R8 R9 R11<div class="note">4 posts</div></td><td><strong>1.0 km</strong><div class="note">The Main Trail to Rocky Woods Loop 510 m, The Main Trail 250 m, Rocky Woods Cross Trail 2 120 m, Rocky Woods Loop 90 m</div></td><td class="note">7 signs</td></tr>
-<tr><td><strong>Yaroshefski Mary-ellen Trustee</strong></td><td>Milford</td><td class="ids">&ndash;<div class="note">none</div></td><td><strong>440 m</strong><div class="note">Rocky Woods Loop 320 m, The Main Trail 110 m</div></td><td class="note">4 signs</td></tr>
-</table>
+<div class="container">
+<h1>Owner Report: the Blazed Loops Plan</h1>
+<p class="subtitle">The <a href="./">Blazed Loops Plan</a> (an option for discussion): 67
+signposts across 9 owners, and 29.9 km of blazed trail. For the
+Numbered Zones Plan, see <a href="../owners.html">its owner report</a>; each owner here links to them there.</p>
+<p><strong>What needs permission.</strong> A signpost is a thing put up on someone&rsquo;s land,
+so each needs its owner&rsquo;s permission, and on land under a conservation restriction, the
+holders&rsquo; as well; their logos would go on it, as on the Numbered Zones Plan&rsquo;s signs.
+Blazing is paint on trees along trails already there, a lighter ask, but still the
+owner&rsquo;s call, and the holders&rsquo; on CR land.</p>
+<p class="note">Owners from the assessors&rsquo; parcels (MassGIS); where a sign stands today, the CR
+land is as checked in the field. A post&rsquo;s parcel is the one it stands in (at a way in from a
+road, the one its trail goes into). Click a post for it on the plan&rsquo;s map, with its signs.</p>
+
+<h2>Conservation Restrictions</h2>
+<p>A conservation restriction doesn&rsquo;t change who owns the land; the holders enforce it. Signposts on CR land would carry the holders&rsquo; logos.</p>
+<table class="report"><thead><tr><th>Restriction</th><th>Held by</th><th>Signposts</th><th>Blazed</th><th>Numbered Zones Plan</th></tr></thead><tbody>
+<tr id="adams-street-town-forest-additions-cr"><td><strong>Adams Street Town Forest Additions CR</strong><br><span style="font-size:12px;color:#666">85.6 acres added to the Adams Street Town Forest in 2013 (the former NSTAR parcels, Holliston Map 4 Block 2); the original Town Forest isn't under a CR.<br>Middlesex South Registry of Deeds, Book 62685, Page 340</span></td><td>The Trustees</td><td><span class="int-links"><a href="./?post=A1">A1</a> <a href="./?post=A2">A2</a> <a href="./?post=A3">A3</a> <a href="./?post=A12">A12</a> <a href="./?post=A13">A13</a></span></td><td><strong>1.7 km</strong><div class="note">Adams Loop 1.0 km, Beaver Brook Loop 310 m, Adams Cross Trail 3 180 m, College Rock Loop to Beaver Brook Loop 160 m, Adams Street Parking to Adams Loop 100 m</div></td><td><a href="../owners.html#adams-street-town-forest-additions-cr">8 signs</a></td></tr>
+<tr id="fairbanks-cr"><td><strong>Fairbanks CR</strong><br><span style="font-size:12px;color:#666">The 210-acre David Reed Fairbanks conservation area (Holliston Map 1 Block 2 Lot 35).<br>Middlesex South Registry of Deeds, Book 40805, Page 64</span></td><td>The Trustees and DCR</td><td><span class="int-links"><a href="./?post=A8">A8</a> <a href="./?post=F1">F1</a> <a href="./?post=F2">F2</a> <a href="./?post=F3">F3</a> <a href="./?post=F4">F4</a> <a href="./?post=F5">F5</a> <a href="./?post=F6">F6</a> <a href="./?post=F7">F7</a> <a href="./?post=F8">F8</a> <a href="./?post=F9">F9</a> <a href="./?post=F10">F10</a> <a href="./?post=F11">F11</a> <a href="./?post=F12">F12</a> <a href="./?post=F13">F13</a> <a href="./?post=F14">F14</a> <a href="./?post=F15">F15</a> <a href="./?post=R1">R1</a> <a href="./?post=R2">R2</a> <a href="./?post=R5">R5</a> <a href="./?post=X4">X4</a></span></td><td><strong>6.5 km</strong><div class="note">Fairbanks Loop 2.4 km, Rocky Woods Loop 1.1 km, Fairbanks Cross Trail 4 700 m, Fairbanks Cross Trail 1 520 m, Middle Loop to Fairbanks Loop 510 m, Fairbanks Cross Trail 3 380 m, Fairbanks Cross Trail 5 160 m, Fairbanks Cross Trail 2 160 m, Adams Loop to Fairbanks Loop 150 m, Rocky Woods Cross Trail 1 140 m, The Main Trail 140 m, The Main Trail to Fairbanks Loop 50 m</div></td><td><a href="../owners.html#fairbanks-cr">26 signs</a></td></tr>
+</tbody></table>
+<div class="section-public"><h2>Public Parcels <span class="tag tag-public">57 signposts</span></h2>
+<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Signposts</th><th>Blazed</th><th>Numbered Zones Plan</th></tr></thead><tbody>
+<tr id="town-of-holliston"><td><strong>Town of Holliston</strong><br><span class="tag tag-zone" style="background:#f2c200">College Rock</span> <span class="tag tag-zone" style="background:#f07800">Fairbanks</span> <span class="tag tag-zone" style="background:#d62828">Adams</span> <span class="tag tag-zone" style="background:#1e6fd9">Beaver Brook</span> <span class="tag tag-zone" style="background:#e6589f">Middle</span> <span class="tag tag-zone" style="background:#1f9e4a">Rocky Woods</span></td><td>Holliston</td><td><span class="int-links"><a href="./?post=A1">A1</a> <a href="./?post=A2">A2</a> <a href="./?post=A3">A3</a> <a href="./?post=A4">A4</a> <a href="./?post=A6">A6</a> <a href="./?post=A7">A7</a> <a href="./?post=A8">A8</a> <a href="./?post=A9">A9</a> <a href="./?post=A10">A10</a> <a href="./?post=A11">A11</a> <a href="./?post=A12">A12</a> <a href="./?post=A13">A13</a> <a href="./?post=A14">A14</a> <a href="./?post=A15">A15</a> <a href="./?post=B5">B5</a> <a href="./?post=B6">B6</a> <a href="./?post=B7">B7</a> <a href="./?post=B8">B8</a> <a href="./?post=B10">B10</a> <a href="./?post=B11">B11</a> <a href="./?post=C2">C2</a> <a href="./?post=C3">C3</a> <a href="./?post=C6">C6</a> <a href="./?post=C7">C7</a> <a href="./?post=C8">C8</a> <a href="./?post=C9">C9</a> <a href="./?post=C11">C11</a> <a href="./?post=F1">F1</a> <a href="./?post=F2">F2</a> <a href="./?post=F3">F3</a> <a href="./?post=F4">F4</a> <a href="./?post=F5">F5</a> <a href="./?post=F6">F6</a> <a href="./?post=F7">F7</a> <a href="./?post=F8">F8</a> <a href="./?post=F9">F9</a> <a href="./?post=F10">F10</a> <a href="./?post=F11">F11</a> <a href="./?post=F12">F12</a> <a href="./?post=F13">F13</a> <a href="./?post=F14">F14</a> <a href="./?post=F15">F15</a> <a href="./?post=R1">R1</a> <a href="./?post=R2">R2</a> <a href="./?post=R5">R5</a> <a href="./?post=X4">X4</a></span></td><td><strong>19.4 km</strong><div class="note">Fairbanks Loop 2.6 km, Adams Loop 2.5 km, College Rock Loop 2.1 km, Adams Cross Trail 3 1.5 km, Beaver Brook Loop 1.4 km, Rocky Woods Loop 1.1 km, Middle Loop 1.0 km, Adams Cross Trail 2 770 m, Middle Loop to Fairbanks Loop 720 m, Fairbanks Cross Trail 4 700 m, Beaver Brook Cross Trail 2 680 m, Adams Cross Trail 1 620 m, Fairbanks Cross Trail 1 520 m, College Rock Cross Trail 420 m, Beaver Brook Loop to College Rock Loop 400 m, Fairbanks Cross Trail 3 380 m, College Rock Loop to Beaver Brook Loop 380 m, Beaver Brook Cross Trail 1 370 m, Adams Loop to Beaver Brook Loop 210 m, Fairbanks Cross Trail 5 160 m, Fairbanks Cross Trail 2 160 m, Adams Loop to Fairbanks Loop 160 m, The Main Trail to Fairbanks Loop 150 m, Rocky Woods Cross Trail 1 140 m, The Main Trail 140 m, Adams Street Parking to Adams Loop 100 m, Adams Cross Trail 4 70 m</div></td><td><a href="../owners.html#town-of-holliston">68 signs</a></td></tr>
+<tr id="town-of-hopkinton"><td><strong>Town of Hopkinton</strong><br><span class="tag tag-zone" style="background:#f2c200">College Rock</span></td><td>Hopkinton</td><td><span class="int-links"><a href="./?post=C1">C1</a></span></td><td><strong>290 m</strong><div class="note">College Rock Park Parking to College Rock Loop 230 m, College Rock Loop 60 m</div></td><td><a href="../owners.html#town-of-hopkinton">2 signs</a></td></tr>
+<tr id="town-of-milford"><td><strong>Town of Milford</strong><br><span class="tag tag-zone" style="background:#1f9e4a">Rocky Woods</span> <span class="tag tag-zone" style="background:#1e6fd9">Beaver Brook</span> <span class="tag tag-zone" style="background:#e6589f">Middle</span></td><td>Milford</td><td><span class="int-links"><a href="./?post=B1">B1</a> <a href="./?post=B2">B2</a> <a href="./?post=B3">B3</a> <a href="./?post=B4">B4</a> <a href="./?post=B9">B9</a> <a href="./?post=R4">R4</a> <a href="./?post=X1">X1</a> <a href="./?post=X2">X2</a> <a href="./?post=X3">X3</a> <a href="./?post=X5">X5</a></span></td><td><strong>4.3 km</strong><div class="note">Middle Loop 1.5 km, College Rock Loop to Beaver Brook Loop 800 m, Beaver Brook Loop 450 m, Rocky Woods Loop 340 m, Middle Loop to Beaver Brook Loop 300 m, Upper Charles Rail Trail to Middle Loop 290 m, The Main Trail 210 m, Middle Loop to Rocky Woods Loop 200 m, Upper Charles Rail Trail to Beaver Brook Loop 140 m, Beaver Brook Cross Trail 2 100 m</div></td><td><a href="../owners.html#town-of-milford">21 signs</a></td></tr>
+</tbody></table></div>
+<div class="section-private"><h2>Private Parcels <span class="tag tag-private">10 signposts</span></h2>
+<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Signposts</th><th>Blazed</th><th>Numbered Zones Plan</th></tr></thead><tbody>
+<tr id="bodio-robert-f-trustee"><td><strong>Bodio Robert F Trustee</strong><br><span class="tag tag-zone" style="background:#1f9e4a">Rocky Woods</span></td><td>Milford</td><td><span class="int-links"><a href="./?post=R3">R3</a></span></td><td><strong>370 m</strong><div class="note">Rocky Woods Loop 360 m</div></td><td><a href="../owners.html#bodio-robert-f-trustee">1 sign</a></td></tr>
+<tr id="clancy-bryan-j"><td><strong>Clancy, Bryan J</strong><br><span class="tag tag-zone" style="background:#d62828">Adams</span></td><td>Holliston</td><td><span class="int-links"><a href="./?post=A5">A5</a></span></td><td><strong>560 m</strong><div class="note">Adams Loop to Fairbanks Loop 300 m, Adams Cross Trail 4 140 m, Adams Loop 120 m</div></td><td><a href="../owners.html#clancy-bryan-j">2 signs</a></td></tr>
+<tr id="craig-stephen-l-robin"><td><strong>Craig, Stephen L & Robin</strong><br></td><td>Holliston</td><td>&ndash;</td><td><strong>120 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 120 m</div></td><td>none</td></tr>
+<tr id="dewolf-betsy"><td><strong>Dewolf, Betsy</strong><br></td><td>Holliston</td><td>&ndash;</td><td><strong>240 m</strong><div class="note">Adams Cross Trail 4 240 m</div></td><td><a href="../owners.html#dewolf-betsy">1 sign</a></td></tr>
+<tr id="engel-stephen-p"><td><strong>Engel, Stephen P</strong><br></td><td>Holliston</td><td>&ndash;</td><td><strong>190 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 190 m</div></td><td><a href="../owners.html#engel-stephen-p">1 sign</a></td></tr>
+<tr id="greska-joseph-c"><td><strong>Greska Joseph C</strong><br></td><td>Milford</td><td>&ndash;</td><td><strong>20 m</strong><div class="note">Fairbanks Loop 20 m</div></td><td>none</td></tr>
+<tr id="heineke-janelle"><td><strong>Heineke, Janelle</strong><br></td><td>Holliston</td><td>&ndash;</td><td><strong>60 m</strong><div class="note">Fairbanks Loop 60 m</div></td><td>none</td></tr>
+<tr id="heirs-of-adams-mary-h-adams-sally-s"><td><strong>Heirs of Adams Mary H Adams Sally S</strong><br></td><td>Milford</td><td>&ndash;</td><td><strong>10 m</strong><div class="note"></div></td><td>none</td></tr>
+<tr id="heirs-of-jacob-shore"><td><strong>Heirs of Jacob Shore</strong><br></td><td>Milford</td><td>&ndash;</td><td><strong>180 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 180 m</div></td><td>none</td></tr>
+<tr id="heirs-of-r-c-p-connolly"><td><strong>Heirs of R,c + P Connolly</strong><br></td><td>Milford</td><td>&ndash;</td><td><strong>60 m</strong><div class="note">Upper Charles Rail Trail to Beaver Brook Loop 60 m</div></td><td>none</td></tr>
+<tr id="knowles-lloyd-m-trustee"><td><strong>Knowles, Lloyd M Trustee</strong><br><span class="tag tag-zone" style="background:#f2c200">College Rock</span></td><td>Holliston</td><td><span class="int-links"><a href="./?post=C4">C4</a> <a href="./?post=C5">C5</a></span></td><td><strong>480 m</strong><div class="note">Beaver Brook Loop 340 m, College Rock Loop 140 m</div></td><td><a href="../owners.html#knowles-lloyd-m-trustee">2 signs</a></td></tr>
+<tr id="kramer-brian"><td><strong>Kramer, Brian</strong><br></td><td>Holliston</td><td>&ndash;</td><td><strong>140 m</strong><div class="note">College Rock Loop to Beaver Brook Loop 140 m</div></td><td><a href="../owners.html#kramer-brian">1 sign</a></td></tr>
+<tr id="messer-madeline-l"><td><strong>Messer, Madeline L &</strong><br><span class="tag tag-zone" style="background:#f2c200">College Rock</span></td><td>Holliston</td><td><span class="int-links"><a href="./?post=C10">C10</a></span></td><td><strong>110 m</strong><div class="note">College Rock Loop 90 m, College Rock Park Parking to College Rock Loop 30 m</div></td><td><a href="../owners.html#messer-madeline-l">1 sign</a></td></tr>
+<tr id="new-england-mountain-bike-association-inc"><td><strong>New England Mountain Bike Association Inc.</strong><br><span class="tag tag-zone" style="background:#1f9e4a">Rocky Woods</span></td><td>Milford</td><td><span class="int-links"><a href="./?post=R9">R9</a></span></td><td><strong>590 m</strong><div class="note">The Main Trail 300 m, The Main Trail to Fairbanks Loop 290 m</div></td><td><a href="../owners.html#new-england-mountain-bike-association-inc">17 signs</a></td></tr>
+<tr id="nguyen-kim-anh-tannetta-nicholas"><td><strong>Nguyen, Kim-anh, Tannetta, Nicholas</strong><br></td><td>Holliston</td><td>&ndash;</td><td><strong>20 m</strong><div class="note">Fairbanks Loop 20 m</div></td><td>none</td></tr>
+<tr id="rte-85-realty-corp"><td><strong>Rte 85 Realty Corp</strong><br></td><td>Milford</td><td>&ndash;</td><td><strong>1.4 km</strong><div class="note">Fairbanks Loop 1.2 km, Fairbanks Cross Trail 4 190 m</div></td><td><a href="../owners.html#rte-85-realty-corp">10 signs</a></td></tr>
+<tr id="yaroshefski-andrew-j"><td><strong>Yaroshefski Andrew J</strong><br><span class="tag tag-zone" style="background:#1f9e4a">Rocky Woods</span></td><td>Milford</td><td><span class="int-links"><a href="./?post=R6">R6</a> <a href="./?post=R7">R7</a> <a href="./?post=R8">R8</a> <a href="./?post=R10">R10</a></span></td><td><strong>1.0 km</strong><div class="note">The Main Trail to Rocky Woods Loop 490 m, The Main Trail 250 m, Rocky Woods Cross Trail 2 120 m, Rocky Woods Loop 90 m</div></td><td><a href="../owners.html#yaroshefski-andrew-j">7 signs</a></td></tr>
+<tr id="yaroshefski-mary-ellen-trustee"><td><strong>Yaroshefski Mary-ellen Trustee</strong><br></td><td>Milford</td><td>&ndash;</td><td><strong>440 m</strong><div class="note">Rocky Woods Loop 320 m, The Main Trail 110 m</div></td><td><a href="../owners.html#yaroshefski-mary-ellen-trustee">4 signs</a></td></tr>
+</tbody></table></div>
 <p class="note">A few tens of meters of blazing on a parcel may be only where the parcel lines, which aren&rsquo;t exact, cross a trail near its edge.</p>
 </div></body></html>

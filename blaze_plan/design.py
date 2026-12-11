@@ -16,14 +16,31 @@ AREAS = ["C", "A", "B", "F", "R"]             # chosen in this order: most data 
 MAIN_FROM = 305                              # the Main Trail, blazed from the junction south of N16 (Jason)
 MAIN_TOWARD = 307                            # N16: the way it goes from there
 MAIN_TRAIL = "The Main Trail"
-REQUIRED = [["R21", "R19", "R20", "R16", "R14"], ["R19", "R13"], "Burial By-pass", ["A15", "A8"], ["B13", "B14"],
-            "Challenger", "Dennis Playground", ["A5", "A6", "A9", "A7"], "7-11"]   # trails to blaze (Jason, 2026-12-10)
+# Places are intersections' data numbers (permanent; sign labels move with every build)
+REQUIRED = [[140, 141, 142, 31, 8],         # trails to blaze (Jason, 2026-12-10): Middle Sister to the Rocky Woods Loop
+            [141, 6],                       # Three Sisters West
+            "Burial By-pass",
+            [45, 53],                       # Right Turn Clyde
+            [137, 136],                     # Krusher
+            "Challenger", "Dennis Playground",
+            [121, 206, 207, 122],           # Town Forest Trail to Holliston Highway
+            "7-11",
+            [46, 45, 124],                  # Deer Way and Holliston Highway inside the Adams Loop (Jason, 2026-12-11)
+            [113, 650],                     # Log Run's last 12 m to the College Rock Loop, where Battle Scar joins it
+                                            # (drawn on it till 2026-12-11): College Rock to Beaver Brook that way
+            "Battle Scar"]                  # and Battle Scar, as before
+# Loops set by hand, by the places round them, placed before the rest are chosen (Jason,
+# 2026-12-11): the Middle Loop shares only its Town Forest Trail stretch with the Adams
+# Loop, and keeps out of the Adams Loop's middle
+LOOPS_BY_HAND = {"A2": [209, 125, 114, 355, 145, 146, 209]}
 # and these after the fill (blazed first, they'd change what it finds: this one took the
 # place of the black cross trail it leads to): the Main Trail to Fairbanks' black cross
 # trail, down One Ledges (Jason, 2026-12-10)
-REQUIRED_LATE = [["R9", "N1", "N2", "N18", "F16"]]
+REQUIRED_LATE = [[111, 337, 325, 328, 131]]   # Nemba Way, One Ledges, Three Ledges
 AREA_NAMES = {"A": "Adams", "B": "Beaver Brook", "C": "College Rock", "F": "Fairbanks", "N": "NEMBA", "R": "Rocky Woods"}
 LOOP_LEN = (1800, 6500, 3800)                # min, max, best (m)
+MAIN_SHARE = 0.05                            # a main loop may share this much of its length with those before it
+EXTRA_SHARE = 0.15                           # a loop added where busy trails are left: this much
 
 
 def popularity(net):
@@ -166,12 +183,16 @@ def main(heat_path, out_path, png=None):
         round_ = (0.3 + compactness(net, cyc)) ** 0.5
         return use ** 1.5 * fit * (0.5 + 0.5 * near) * round_ * (1 + 0.15 * math.log1p(count)) * inz
 
-    loops = {}
-    taken = set()
+    from fill import sign_path
+    loops = {z: frozenset(sign_path(net, labs)) for z, labs in LOOPS_BY_HAND.items()}
+    by_hand = set().union(*loops.values()) if loops else set()
+    taken = set()                       # the main loops' sharing is with each other; a loop by hand is as asked
+    for z, cyc in loops.items():
+        print("%s loop (by hand): %.1f km, %d edges" % (z, net.length(cyc) / 1000, len(cyc)))
     for z in AREAS:
         best = None
         for cyc, count in cands.items():
-            if sum(net.edges[e]["len"] for e in cyc & taken) > 0.05 * net.length(cyc):
+            if sum(net.edges[e]["len"] for e in cyc & taken) > MAIN_SHARE * net.length(cyc):
                 continue
             s = score(cyc, count, z)
             if s > 0 and (best is None or s > best[0]):
@@ -185,6 +206,7 @@ def main(heat_path, out_path, png=None):
                 compactness(net, cyc), count, s))
         else:
             print("%s: no loop" % z)
+    taken |= by_hand
     # More loops where busy trails are left: the best loop sharing little with the rest
     for k in range(4):
         best = None
@@ -193,7 +215,7 @@ def main(heat_path, out_path, png=None):
             if not (LOOP_LEN[0] <= Lc <= 5000):
                 continue
             shared = sum(net.edges[e]["len"] for e in cyc & taken)
-            if shared > 0.15 * Lc:
+            if shared > EXTRA_SHARE * Lc:
                 continue
             new = cyc - taken
             use = sum(w[e] * net.edges[e]["len"] for e in new) / max(1, net.length(new))
@@ -211,6 +233,8 @@ def main(heat_path, out_path, png=None):
             zc[net.edges[e]["zone"][:1]] += net.edges[e]["len"]
         z = max(zc, key=zc.get)
         name = z + str(sum(1 for x in loops if x[0] == z) + 1)
+        while name in loops:
+            name = name[0] + str(int(name[1:]) + 1)
         loops[name] = cyc
         taken |= cyc
         print("%s loop (more): %.1f km, use %.2f, round %.2f" % (name, net.length(cyc) / 1000, use, compactness(net, cyc)))
@@ -224,7 +248,7 @@ def main(heat_path, out_path, png=None):
     conns = connectors(net, w, lines, forest | set(main_edges), entrances, cuts)
     from fill import fill, add_required, sign_path
     def paths(lst):
-        return [("%s" % ("-".join(x) if isinstance(x, list) else x),
+        return [("%s" % ("-".join(map(str, x)) if isinstance(x, list) else x),
                  sign_path(net, x) if isinstance(x, list) else
                  [e["id"] for e in sorted(net.edges, key=lambda e: e["id"]) if e["name"] == x])
                 for x in lst]

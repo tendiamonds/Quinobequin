@@ -12,7 +12,7 @@ HEX = {"white": "#ffffff", "blue": "#1e6fd9", "yellow": "#f2c200", "orange": "#f
 M_NAMES = {"orange": "Orange Trail", "orange_triangles": "Orange Triangle Trail", "blue": "Blue Trail",
            "blue_triangles": "Blue Triangle Trail", "white": "White Trail", "yellow_dots": "Yellow Dot Trail",
            "yellow": "Yellow Stripe Trail"}
-PARKING = {"H": [("Highland Town Forest Parking", 589), ("Highland Street Parking (H5)", 523)],
+PARKING = {"H": [("Highland Town Forest Parking", 589), ("Highland Street Parking", 523)],
            "M": [("Burnap Road Parking", 620)]}
 
 

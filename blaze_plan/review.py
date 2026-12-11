@@ -7,12 +7,18 @@ blaze_plan/index.html, and the plan's data as PLAN.json."""
 import json
 import os
 import sys
+from collections import defaultdict
 
 import numpy as np
 
 from net import Net, FOREST
 from heat import lonlat
 from design_more import loop_order
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from build_map import POSTED_SIGNS as POSTED   # noqa: E402  the temporary signs on the ground, by data number
+import plans                                   # noqa: E402  the two plans' names
+from land import Land                          # noqa: E402  whose land a post is on
 
 
 def ll(p):
@@ -39,21 +45,67 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
             o["ends"] = r["ends"]
         return o
 
-    def posts_json(posts):
-        out = []
+    land = Land()
+    num = lambda k: int(k) if str(k).lstrip("-").isdigit() else k
+
+    def neighbors(posts, routes):
+        """Each post's next posts along each blazed route: [{route, kind, color, to, m}]"""
+        node_post = {}
         for k, v in posts.items():
-            n = int(k) if k.lstrip("-").isdigit() else k
+            node_post[num(k)] = v.get("id") or str(k)
+            for m in v.get("with", []):
+                node_post[m] = node_post[num(k)]
+        out = defaultdict(list)
+        for r in routes:
+            adj = defaultdict(list)
+            for e in r["edges"]:
+                adj[net.edges[e]["u"]].append(e)
+                adj[net.edges[e]["v"]].append(e)
+            for n, pid in node_post.items():
+                for e in adj.get(n, []):
+                    cur, via, d, seen = net.other(e, n), e, net.L[e], {n}
+                    while cur not in node_post and cur not in seen:
+                        seen.add(cur)
+                        nxt = [x for x in adj[cur] if x != via]
+                        if not nxt:
+                            break
+                        via = nxt[0]
+                        d += net.L[via]
+                        cur = net.other(via, cur)
+                    to = node_post.get(cur)
+                    if to == pid:
+                        continue                 # between a post's own junctions
+                    row = {"route": r["name"], "kind": r["kind"], "color": r.get("color"), "to": to, "m": round(d)}
+                    if row not in out[pid]:
+                        out[pid].append(row)
+        return out
+
+    def posts_json(posts, routes):
+        out = []
+        nb = neighbors(posts, routes)
+        loop_of = {r.get("area"): r for r in routes if r["kind"] == "loop"}
+        letter = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "X": "A2"}
+        for k, v in posts.items():
+            n = num(k)
             node = net.nodes[n]
             (lo, la), = lonlat([node["xy"]])
-            out.append({"ll": [round(float(la), 6), round(float(lo), 6)], "label": node.get("sign") or "junction",
-                        "id": v.get("id"), "blades": v["blades"]})
+            pid = v.get("id")
+            area = loop_of.get(letter.get((pid or " ")[0])) if pid else None
+            # nothing of today's numbered plan but its temporary signs, there now (Jason, 2026-12-11)
+            o = {"ll": [round(float(la), 6), round(float(lo), 6)], "n": n, "entry": bool(node.get("entry")),
+                 "parking": bool(node.get("parking")), "posted": POSTED.get(n), "id": pid, "blades": v["blades"],
+                 "next": nb.get(pid or str(k), [])}
+            o.update(land.post(float(lo), float(la), n))
+            if area:
+                o["area"] = {"name": area["name"], "color": area["color"]}
+            out.append(o)
         return out
     # loop options: each loop, and the two loops each cross-cut makes of it
     opts = {}
     for z, eids in de["loops"].items():
         order, at, Ltot = loop_order(net, eids)
         o = []
-        for p in de["cuts"].get(z, []):
+        for p in [r["edges"] for r in fo["routes"] if r["kind"] == "cut" and r.get("area") == z]:   # as built
             walk = net.node_walk(p) or []
             if walk and walk[0] in at and walk[-1] in at:
                 arc = abs(at[walk[0]] - at[walk[-1]])
@@ -67,20 +119,24 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
         stats["use"] = round(100 * sum(net.heat[e] * net.edges[e]["len"] for e in blazed) /
                              sum(net.heat[e] * net.edges[e]["len"] for e in forest_edges))
     data = {"trails": trails,
-            "forest": {"routes": [route_json(r) for r in fo["routes"]], "posts": posts_json(fo["posts"]),
+            "forest": {"routes": [route_json(r) for r in fo["routes"]], "posts": posts_json(fo["posts"], fo["routes"]),
                        "options": opts, "stats": stats},
-            "M": {"routes": [route_json(r) for r in hm["M"]["routes"]], "posts": posts_json(hm["M"]["posts"]),
+            "M": {"routes": [route_json(r) for r in hm["M"]["routes"]], "posts": posts_json(hm["M"]["posts"], hm["M"]["routes"]),
                   "unblazed_km": round(hm["M"]["unblazed_m"] / 1000, 1)},
-            "H": {"routes": [route_json(r) for r in hm["H"]["routes"]], "posts": posts_json(hm["H"]["posts"]),
+            "H": {"routes": [route_json(r) for r in hm["H"]["routes"]], "posts": posts_json(hm["H"]["posts"], hm["H"]["routes"]),
                   "unblazed_km": round(hm["H"]["unblazed_m"] / 1000, 1)}}
     data["public"] = public
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_template.html"), encoding="utf-8").read()
     html = html.replace("<!--ROBOTS-->", "")      # the About page links to it
+    for k, v in (("%%LOOPS_STATUS%%", plans.status("LOOPS")), ("%%ZONES_STATUS%%", plans.status("ZONES")),
+                 ("%%LOOPS%%", plans.LOOPS), ("%%ZONES%%", plans.ZONES)):
+        html = html.replace(k, v)
     open(out, "w", encoding="utf-8").write(html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
     if plan_out:
         plan = {k: v for k, v in data.items() if k != "trails"}
-        plan["about"] = ("An alternate plan for the Upper Charles Forest's blazes and signs (a draft, December 2026), "
-                         "and sign plans for Miller Hill and Highland; see blaze_plan/README.md")
+        plan["about"] = ("The %s for the Upper Charles Forest's blazes and signs (December 2026; %s), "
+                         "and sign plans for Miller Hill and Highland; see blaze_plan/README.md" % (
+                             plans.LOOPS, plans.status("LOOPS")))
         json.dump(plan, open(plan_out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(out)
 

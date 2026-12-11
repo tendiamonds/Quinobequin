@@ -60,6 +60,7 @@ def arrows_for(rels):
 
 
 EXIT_M = 3000      # a loop's blade to a way out: only if it's this near, by the trails
+ONE_POST_M = 20    # junctions this close, joined by a blazed trail, have one post between them
 
 
 def plan(net, routes, dests, posts=None):
@@ -78,6 +79,21 @@ def plan(net, routes, dests, posts=None):
             keys = {r["key"] for eid in es for r in route_of[eid]}
             if len(keys) >= 2 or net.nodes[n].get("entry"):
                 posts.append(n)
+    # posts this close, joined by a blazed trail, are one: at the one on a loop (else with more
+    # blazed trails), its blades both junctions'
+    on_loop = lambda n: any(r["kind"] in ("loop", "trail") for eid in nodes_on[n] for r in route_of[eid])
+    members, taken = {}, set()
+    for n in sorted(posts, key=lambda n: (on_loop(n), len(nodes_on[n]), bool(net.nodes[n].get("entry"))), reverse=True):
+        if n in taken:
+            continue
+        members[n] = [n]
+        taken.add(n)
+        for eid in sorted(nodes_on[n]):
+            m = net.other(eid, n)
+            if m in posts and m not in taken and net.L[eid] <= ONE_POST_M and not net.nodes[m].get("entry"):
+                members[n].append(m)
+                taken.add(m)
+    posts = list(members)
     # wayfinding: shortest way by the trails to each destination
     way = {}
     for d in dests:
@@ -95,38 +111,42 @@ def plan(net, routes, dests, posts=None):
                 exits[x].add(name)
     out = {}
     for n in posts:
-        inc = [eid for eid, m in net.adj[n]]
+        group = set(members[n])
+        # the trails at the post: (trail, the junction it's at), but for those between the junctions
+        inc = [(eid, at) for at in members[n] for eid, m in net.adj[at] if m not in group]
         if not inc:
             continue
         # the post faces you coming in on a trail that ends or branches off here (a route with
         # only that one trail at the post), so the trails through it read both ways across
         # it; the busiest such, else the busiest
-        at = defaultdict(int)
-        for eid in inc:
+        count = defaultdict(int)
+        for eid, _ in inc:
             for r in route_of.get(eid, []):
-                at[r["key"]] += 1
-        stem = lambda eid: eid in blazed and all(at[r["key"]] == 1 for r in route_of[eid])
-        app = max(inc, key=lambda eid: (eid in blazed, stem(eid), net.heat[eid]))
+                count[r["key"]] += 1
+        stem = lambda ea: ea[0] in blazed and all(count[r["key"]] == 1 for r in route_of[ea[0]])
+        app, app_at = max(inc, key=lambda ea: (ea[0] in blazed, stem(ea), net.heat[ea[0]]))
         if net.nodes[n].get("entry"):
-            face = bearing_from(net, app, n)                  # at a way in: facing you as you walk in
+            face = bearing_from(net, app, app_at)                  # at a way in: facing you as you walk in
         else:
-            face = (bearing_from(net, app, n) + 180) % 360  # the way you're walking as you come in
+            face = (bearing_from(net, app, app_at) + 180) % 360  # the way you're walking as you come in
         blades = []
         by_route = defaultdict(list)
-        for eid in inc:
+        for eid, at in inc:
             for r in route_of.get(eid, []):
-                by_route[r["key"]].append((r, eid))
+                by_route[r["key"]].append((r, eid, at))
         for key, lst in by_route.items():
             r = lst[0][0]
-            if r["kind"] == "connector":
-                # a blade per place it leads: "to" whatever is at that end
-                for _, eid in lst:
-                    to = connector_end(net, r, eid, n)
-                    blades.append({"text": "To " + to["name"], "color": to.get("color"), "kind": "connector",
-                                   "rels": [bearing_from(net, eid, n) - face]})
+            if r["kind"] in ("connector", "spur"):
+                # a blade per place it leads: "to" whatever is at that end (a spur's in its
+                # loop's color both ways)
+                for _, eid, at in lst:
+                    to = connector_end(net, r, eid, at)
+                    blades.append({"text": "To " + to["name"], "kind": r["kind"],
+                                   "color": r["color"] if r["kind"] == "spur" else to.get("color"),
+                                   "rels": [bearing_from(net, eid, at) - face]})
             else:
                 blades.append({"text": r["name"], "color": r["color"], "kind": r["kind"],
-                               "rels": [bearing_from(net, eid, n) - face for _, eid in lst]})
+                               "rels": [bearing_from(net, eid, at) - face for _, eid, at in lst]})
         # one blade per place: two connectors to the same loop, both ways on one blade
         merged = {}
         for b in blades:
@@ -158,11 +178,13 @@ def plan(net, routes, dests, posts=None):
             b = way_blade(name)
             if b:
                 blades.append(b)
-        said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] == "connector"}
+        said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] in ("connector", "spur")}
         blades = [b for b in blades if not (b["kind"] == "way" and b["text"].replace("To ", "", 1) in said)]
-        order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "way": 3}
+        order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "spur": 2, "way": 3}
         blades.sort(key=lambda b: (order[b["kind"]], b["text"]))
         out[n] = {"face_from": app, "blades": blades}
+        if len(members[n]) > 1:
+            out[n]["with"] = members[n][1:]          # the junctions it stands for too
     return out
 
 

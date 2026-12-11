@@ -12,7 +12,7 @@ wherever it covers no trail or sign.
 
 build_map.py calls build(ints, trails, region, out_dir) after numbering, so the PDFs
 always match the map; it writes one per size in SIZES: a kiosk poster and a tabloid, and a
-tabloid of the alternate blazing plan (blaze_plan/plan.json: its loops, cross trails and
+tabloid of the Blazed Loops Plan (blaze_plan/plan.json: its loops, cross trails and
 connectors as bands, its signposts with its numbers; the plan's own lines, fixed when it
 was made, on today's trails).
 Sizes differ only in the page and how big things are drawn (STYLE scaled by each size's
@@ -44,12 +44,12 @@ SITE = "tendiamonds.github.io/Quinobequin"
 # of the poster's (factors of 1 were drawn for a 33 x 46 at 1:3,700). The poster is 24 x 36,
 # the printer's largest (Jason, 2026-12-10). The tabloid's text about half the size.
 # flyers: More information, the kiosk flyers short, on the map (not on the tabloids: Jason).
-# plan: the alternate blazing plan's routes and posts instead of today's blazes and signs.
+# plan: the Blazed Loops Plan's routes and posts instead of today's blazes and signs.
 SIZES = [
     {"name": "poster", "page": (24, 36), "file": "upper_charles_map.pdf", "text": 0.78, "line": 0.72,
      "flyers": True},
     {"name": "tabloid", "page": (11, 17), "file": "upper_charles_map_11x17.pdf", "text": 0.5, "line": 0.42},
-    {"name": "tabloid, the alternate plan", "page": (11, 17), "file": "upper_charles_map_plan_11x17.pdf",
+    {"name": "tabloid, the Blazed Loops Plan", "page": (11, 17), "file": "upper_charles_map_plan_11x17.pdf",
      "text": 0.5, "line": 0.42, "plan": "blaze_plan/plan.json"},
 ]
 POST = (0.09, 0.24, 0.17)        # the plan's signposts: the blades' dark green
@@ -729,11 +729,16 @@ def draw_map(page, view, data, size, fonts):
             continue
         wb = W("blaze_band") * (0.7 if kind == "cut" else 1)
         taken.take_line(p, wb + 0.6 * kl)
+        if kind == "spur":
+            line(sh, p, wb * 1.15, color, dashes="[0 %g] 0" % (wb * 1.7), cap=1)
+            continue
         if color == (1, 1, 1):
             line(sh, p, wb + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
         line(sh, p, wb, color, cap=0)
         if kind == "connector":
             line(sh, p, wb, other, dashes="[%g %g] 0" % (7 * kl, 7 * kl), cap=0)
+        elif kind == "spur":            # spurs: the loop's color as dots (drawn over the band's halo)
+            pass
         elif sum(color) < 0.5:          # black: a white core, so the trail's dots still show
             line(sh, p, wb * 0.5, (1, 1, 1), cap=0)
     for t in trails:
@@ -975,13 +980,12 @@ def plan_bands(plan, view):
 
 def plan_posts(plan, ints):
     """The plan's signposts, drawn as signs are, with the plan's numbers (ringed at a way in)"""
-    entries = {f["properties"].get("label") for f in ints["features"] if f["properties"].get("entry")}
-    return [{"label": p.get("id") or "", "lon": p["ll"][1], "lat": p["ll"][0], "entrance": p["label"] in entries, "color": POST}
+    return [{"label": p.get("id") or "", "lon": p["ll"][1], "lat": p["ll"][0], "entrance": bool(p.get("entry")), "color": POST}
             for p in plan["forest"]["posts"]]
 
 
 def map_data(ints, trails, region, view, plan=None):
-    """What the map draws, in page points for view (with plan, the alternate plan's
+    """What the map draws, in page points for view (with plan, the Blazed Loops Plan's
     blazes and posts instead of today's)"""
     blazes = region.get("blazes", {})
     out_trails, bridges = [], []
@@ -1094,8 +1098,10 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
         rs = data["plan_routes"]
         items += [("trail", None, "Trail, unblazed")]
         items += [("blaze", rgb(r["color"]), r["name"]) for r in rs if r["kind"] in ("loop", "trail")]
-        items += [("cut", None, "Cross trail: back to the same loop")]
-        items += [("conn", None, "Connector: the color of the loop ahead")]
+        items += [("cut", None, "Cross trail: within a loop's area")]
+        items += [("conn", None, "Connector: the color of the area ahead")]
+        if any(r["kind"] == "spur" for r in rs):
+            items += [("spur", None, "Spur: from a way in, its loop's color")]
     else:
         items += [("trail", None, "Trail")]
         items += [("blaze", rgb(v["color"]), v["name"]) for k, v in blz]
@@ -1160,6 +1166,10 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
             else:
                 line(sh, [a, b], wb, (0.84, 0.16, 0.16), cap=0)
                 line(sh, [a, b], wb, (0.12, 0.44, 0.85), dashes="[%g %g] 0" % (7 * kl, 7 * kl), cap=0)
+            line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
+        elif kind == "spur":
+            wb = STYLE["blaze_band"] * kl * 1.2
+            line(sh, [a, b], wb * 1.15, (0.84, 0.16, 0.16), dashes="[0 %g] 0" % (wb * 1.7), cap=1)
             line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
         elif kind in ("post", "postentry"):
             sz = STYLE["sign_text"] * kt * 1.2
@@ -1392,8 +1402,9 @@ def info_panel(page, lab, fonts, x0, y0, data, region, size):
     # The signs: the plan, and the temporary ones up now
     y = head(y, "The signs")
     y = para(y, "The Holliston Town Forest Committee, with the towns of Hopkinton and Milford and the "
-                "forest’s landowners, is putting numbered signs at the trail intersections. This map "
-                "shows their numbers.", sx, cw)
+                "forest’s landowners, is weighing two options for the forest’s signs. This map shows "
+                "one, numbered signs at the trail intersections; the other, reblazing the forest as "
+                "loops, is on the website.", sx, cw)
     if data["posted"]:
         y = para(y + fs * 0.4, "In the Adams Town Forest, temporary signs are up now, a test run. They use an "
                                "earlier numbering, so most don’t match this map. On it, a white tag beside a "
@@ -1413,7 +1424,7 @@ def info_panel(page, lab, fonts, x0, y0, data, region, size):
                 sh.draw_polyline([(a, r.y1 + sz * 0.12), (a, cy - cap * 0.35), (b, cy - cap * 0.35)])
             sh.finish(color=(0.45, 0.45, 0.45), width=0.6 * kl, closePath=False)
             sh.commit()
-        y = para(cy + cap * 0.3, "The permanent signs, when they go up, will match the map.", sx, cw)
+        y = para(cy + cap * 0.3, "If this numbering is chosen, the permanent signs will match the map.", sx, cw)
 
     ww = fonts.width("MORE INFORMATION", "bold", fs * 1.1, fs * 0.5)
     return pymupdf.Rect(x0, y0, x0 + w, max(y + pad, y0 + ww + pad * 4))
@@ -1542,7 +1553,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     tw = small_caps_width(fonts, title, ts, ts * 0.06)
     tx = (PW - tw) / 2
     small_caps(lab, tx, m + band_h * 0.62, title, ts, BAND_DARK, ts * 0.06)
-    sub = ("An alternate plan for blazes and signs: a draft" if plan else
+    import plans
+    sub = ("The %s: %s" % (plans.LOOPS, plans.status("LOOPS")) if plan else
            "Holliston  \u00b7  Hopkinton  \u00b7  Milford")
     ss = 20 * kt
     sw = fonts.width(sub, "reg", ss, ss * 0.12)
@@ -1590,15 +1602,16 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     # Footer
     fs = 10.5 * kt
     today = datetime.date.today()
-    left = ("Trails, blazes and signs as of %s %d, %d. The sign numbers are the plan: "
-            "not every sign is up yet." % (today.strftime("%B"), today.day, today.year))
+    import plans
+    left = ("Trails, blazes and signs as of %s %d, %d. The sign numbers are the %s's, one of two "
+            "options for the forest's signs." % (today.strftime("%B"), today.day, today.year, plans.ZONES))
     temp = ("In the Adams Town Forest, temporary signs from an earlier plan are up now: a white tag"
             " beside a sign says what its temporary sign reads." if data["posted"] and not info else "")
     right = "The live map, with directions from where you are: %s" % SITE
     if plan:
-        left = ("A draft for discussion (%s %d), not adopted: on the ground, the trails are blazed and signed as "
-                "the trail map shows them." % (today.strftime("%B"), today.year))
-        right = "The plan, with each signpost's blades: %s/blaze_plan/" % SITE
+        left = ("The %s (%s %d), %s. On the ground today, the trails are blazed and signed as "
+                "the trail map shows them." % (plans.LOOPS, today.strftime("%B"), today.year, plans.status("LOOPS")))
+        right = "The %s, with each signpost's blades: %s/blaze_plan/" % (plans.LOOPS, SITE)
     credit = ("Scale 1:%s.  Base map \u00a9 OpenStreetMap contributors; contours from USGS 3DEP lidar; "
               "conservation land from MassGIS." % format(int(round(view.scale(), -2)), ","))
     fy = frame.y1 + foot_h * 0.5
@@ -1611,7 +1624,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
 
     lab.flush()
     path = os.path.join(out_dir, size["file"])
-    doc.set_metadata({"title": "Upper Charles Forest Trail Map" + (": an alternate plan for blazes and signs (a draft)" if plan else ""),
+    import plans
+    doc.set_metadata({"title": "Upper Charles Forest Trail Map" + (": the %s" % plans.LOOPS if plan else ""),
                       "subject": "Holliston, Hopkinton and Milford, MA",
                       "creator": "pdf_map.py (Quinobequin)"})
     try:

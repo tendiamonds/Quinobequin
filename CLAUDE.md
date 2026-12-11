@@ -99,17 +99,33 @@ there's no test suite yet (NOTES.md).
   `crs.py` has the CRs.
 - **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 24 x 36 in kiosk
   poster (with a More information panel: the kiosk flyers, short) and an 11 x 17,
-  `upper_charles_map*.pdf` (NOTES item 15); and an 11 x 17 of the alternate blazing plan
+  `upper_charles_map*.pdf` (NOTES item 15); and an 11 x 17 of the Blazed Loops Plan
   (`upper_charles_map_plan_11x17.pdf`, from `blaze_plan/plan.json`: NOTES item 16).
-- **`blaze_plan/`**: an alternate plan for the forest's blazes and signs (NOTES item 16),
-  linked from About; made by its own scripts from local Strava data (its README), not by
-  the build.
+- **Two sign plans, by name** (`plans.py`): the **Numbered Zones Plan** (the map's numbered
+  signs and zones) and the **Blazed Loops Plan** (`blaze_plan/`). Pages say each by name
+  and refer to each other; About compares them. **Neither is adopted or being signed:
+  both are options for discussion** (Jason, 2026-12-11). What sets the zones apart: they
+  match the temporary signs, and their blazes are the ones on the ground, so they're on the
+  interactive map used in the field until the forest is reblazed. `plans.ON_MAP` says which
+  the interactive map shows and About puts first (now the zones): change it and rebuild.
+  Never "the alternate plan", "today's plan", "being signed" or "a proposal" on the site.
+  About has a card row and a section for each (Print the Map, the philosophy, Sign Design);
+  each has an owner report laid out alike, linked owner to owner; a Blazed Loops post's
+  panel is like the map's sign panel.
+- **`blaze_plan/`**: the Blazed Loops Plan (NOTES item 16), linked from About; made by its
+  own scripts from local Strava data (its README), not by the build. It mentions nothing
+  of the Numbered Zones Plan but its temporary signs, and the owners page's comparison;
+  its settings go by intersection data number, never sign labels.
 - `uc_data/`: `osm_paths.json` (OSM download), `osm_base.json` (the PDF map's base layers,
   `uc_osm_base.py`), `towns.json` (town lines, `uc_towns.py`),
   `parcels.geojson` (assessors' parcels near the signs, for owners; MassGIS).
 - Changing trails: the trail editor (`trail_editor.html`, exports both files) or a script;
   `import_gpx.py` for GPX; then **`add_junctions.py`** (`--dry` first) wherever trails meet
-  without an intersection; then build. Check for trails drawn on top of each other.
+  without an intersection; then build. Check for trails drawn on top of each other:
+  `doubled_ends.py` makes a local review page of trail ends that run on another trail's
+  line into a junction; `trim_trail_end.py` starts (or ends) one at the bend where it
+  really leaves the other (then `add_junctions.py`). After a trail change, the alternate
+  plan is made again from `heat.py` (blaze_plan/README.md).
 - Region extras in `build_map.py region()`: summits, place labels, blazes, other maps.
 - **`upper_charles.json`** (built, `write_shared`): our signs and trails for other sites
   (a NEMBA chapter's trail work app reads it). Its `v` is a promise: add fields freely,

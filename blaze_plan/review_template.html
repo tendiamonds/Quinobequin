@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Upper Charles Forest: an alternate plan for blazes and signs</title>
+<title>Upper Charles Forest: the %%LOOPS%%</title>
 <!--ROBOTS-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -49,11 +49,35 @@
     #side.collapsed > :not(h1) { display: none; }
   }
   .caret { display: none; font-size: 12px; color: #888; }
+  /* a trail in the lists: click to pick it out on the map */
+  tr.pick { cursor: pointer; }
+  tr.pick:hover td { background: #eef2ea; }
+  tr.pick.sel td { background: #dfe9d8; }
+  .ways button { font: inherit; font-size: 13px; padding: 3px 8px; margin: 0 4px 5px 0; border: 1px solid #888; background: #fff; border-radius: 3px; cursor: pointer; }
+  .ways button.on { background: #e65100; color: #fff; border-color: #e65100; }
+  #wayList div { cursor: pointer; padding: 2px 4px; }
+  #wayList div:hover { background: #eef2ea; }
+  .wpid { display: inline-block; min-width: 34px; font-weight: 700; }
+  /* a post's panel, as the trail map's sign panel */
+  .pp table { border-collapse: collapse; width: 100%; margin: 6px 0 4px; }
+  .pp td { padding: 5px 4px; border-bottom: 1px solid #e8e8e3; vertical-align: top; font-size: 13px; }
+  .pp td:first-child { color: #777; width: 78px; }
+  .pp .back { font-size: 13px; cursor: pointer; color: #1e5fa8; }
+  .tagp { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; vertical-align: middle; }
+  .tag-public { background: #d5f5e3; color: #1e8449; } .tag-private { background: #fadbd8; color: #922b21; }
+  .posted-badge { display: inline-block; border: 1.5px solid #333; border-radius: 3px; padding: 0 5px; font-weight: 700; background: #fff; }
+  .entry-tag { color: #2c3e50; font-weight: 700; margin-right: 8px; } .parking-tag { color: #1565c0; font-weight: 700; }
+  .pp .sub { color: #666; font-size: 12px; }
+  .pp h3 { font-size: 12px; color: #555; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .pp .trow { margin: 2px 0 2px 10px; font-size: 13px; }
+  .pp .tname { font-weight: 600; font-size: 13px; margin-top: 6px; }
+  .pp a.pill { display: inline-block; padding: 0 6px; border-radius: 3px; background: #173d2b; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none; }
+  .pp .dist { color: #666; margin-left: 6px; }
 </style>
 </head>
 <body>
 <div id="wrap"><div id="map"></div><div id="side">
-  <h1 id="sideHead" title="Show or hide the text">An alternate plan for blazes and signs <span class="caret">▾</span></h1>
+  <h1 id="sideHead" title="Show or hide the text">The %%LOOPS%% <span class="caret">▾</span></h1>
   <div class="note" id="sub"></div>
   <div class="tabs" style="margin-top:8px"><button data-v="forest" class="on">Upper Charles (blank slate)</button><button data-v="M">Miller Hill</button><button data-v="H">Highland</button></div>
   <label class="note" id="heatlab"><input type="checkbox" id="heat" checked> Other trails' width by your use</label>
@@ -63,7 +87,9 @@
 const D = /*DATA*/null;
 const map = L.map('map', {zoomControl: true});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', opacity: 0.45}).addTo(map);
-let layer = L.layerGroup().addTo(map), base = L.layerGroup().addTo(map);
+let layer = L.layerGroup().addTo(map), base = L.layerGroup().addTo(map), halo = L.layerGroup().addTo(map);
+let cur = 'forest', byRoute = [], postMarks = [], sel = null;   // the view; each route's lines; the picked route
+let wayOn = null;                                               // the way out whose signs are shown
 const ARROW = {ahead: '↑', left: '←', right: '→', back: '↓', 'ahead-left': '↖', 'ahead-right': '↗', 'back-left': '↙', 'back-right': '↘'};
 function ink(c) { return (!c || ['#ffffff', '#f2c200'].includes(c.toLowerCase())) ? '#1b2a33' : '#fff'; }
 function bladeHtml(b) {
@@ -80,10 +106,102 @@ function bladeHtml(b) {
   const r = arrows.filter(a => !a.includes('left')).map(mk).join('');
   return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
 }
-function postHtml(p) {
-  const today = p.label === 'junction' ? 'a junction with no sign today' : `today&rsquo;s sign ${p.label}`;
-  return `<div class="post"><div class="lab">${p.id ? `<span class="pid">${p.id}</span> ` : ''}<span class="note">(${today})</span></div>` +
-    p.blades.map(bladeHtml).join('') + `<div class="note">Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).</div></div>`;
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const jsq = s => esc(JSON.stringify(s));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const ft = m => Math.round(m * 3.28084).toLocaleString() + ' ft';
+// A post's panel, as the trail map's sign panel: what it is, whose land, its sign, its trails
+function postPanelHtml(i) {
+  const p = D[cur].posts[i];
+  const area = p.area ? ` <span class="tagp" style="background:${p.area.color};color:${ink(p.area.color)}">${esc(p.area.name)}</span>` : '';
+  const pub = p.public ? '<span class="tagp tag-public">Public</span>' : '<span class="tagp tag-private">Private</span>';
+  let h = `<div class="pp"><a class="back" onclick="backToPlan()">&larr; The %%LOOPS%%</a><table>` +
+    `<tr><td>Post</td><td><span class="pid">${esc(p.id || '')}</span>${area}</td></tr>` +
+    (p.posted ? `<tr><td>Sign now</td><td><span class="posted-badge">${esc(p.posted)}</span><div class="sub">The temporary sign here, from the %%ZONES%%</div></td></tr>` : '') +
+    (p.entry ? `<tr><td>Access</td><td><span class="entry-tag">&#9670; Way in</span>${p.parking ? '<span class="parking-tag">P Parking</span>' : ''}</td></tr>` : '') +
+    (p.owner ? `<tr><td>Owner</td><td><a href="owners.html#${slug(p.owner)}" onmouseover="hoverOwner(${jsq(p.owner)})" onmouseout="unhover()">${esc(p.owner)}</a> ${pub}</td></tr>` : '') +
+    (p.town ? `<tr><td>Town</td><td>${esc(p.town)}</td></tr>` : '') +
+    (p.cr ? `<tr><td>Protected</td><td><a href="owners.html#${slug(p.cr)}" onmouseover="hoverOwner(${jsq(p.cr)}, 'cr')" onmouseout="unhover()">${esc(p.cr)}</a>${p.cr_holders ? `<div class="sub">held by ${esc(p.cr_holders)}</div>` : ''}</td></tr>` : '') +
+    `</table><h3>Its sign</h3>` + p.blades.map(bladeHtml).join('') +
+    `<div class="note">Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).</div>`;
+  const by = new Map();
+  (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
+  if (by.size) {
+    h += '<h3>Trails</h3>';
+    for (const [name, rows] of by) {
+      h += `<div class="tname"><a onmouseover="hoverRoute(${jsq(name)})" onmouseout="unhover()" onclick="pickByName(${jsq(name)})" style="cursor:pointer;color:#2c3e50">${esc(name)}</a></div>`;
+      rows.sort((a, b) => a.m - b.m).forEach(x => {
+        const j = D[cur].posts.findIndex(q => q.id === x.to);
+        h += `<div class="trow">&rarr; ` + (x.to && j >= 0
+          ? `<a class="pill" onmouseover="hoverPost(${j})" onmouseout="unhover()" onclick="showPost(${j})">${esc(x.to)}</a>`
+          : '<span class="sub">its end</span>') + `<span class="dist">${ft(x.m)}</span></div>`;
+      });
+    }
+  }
+  return h + '</div>';
+}
+let selPost = null, hovered = [], hovLayer = null;
+function postStyle(i) {
+  if (i === selPost) return {radius: 10, color: '#f1c40f', weight: 4, opacity: 1, fillColor: '#fff', fillOpacity: 1};
+  if (wayOn) {
+    const on = D[cur].posts[i].blades.some(b => wayName(b) === wayOn);
+    return on ? {radius: 9, color: '#e65100', weight: 4, opacity: 1, fillColor: '#fff', fillOpacity: 1}
+              : {radius: 5, color: '#173d2b', weight: 1, opacity: 0.3, fillColor: '#fff', fillOpacity: 0.3};
+  }
+  return {radius: 6, color: '#173d2b', weight: 2, opacity: 1, fillColor: '#fff', fillOpacity: 1};
+}
+function restyle(i) { postMarks[i].setStyle(postStyle(i)); }
+function showPost(i) {
+  const prev = selPost;
+  selPost = i;
+  if (prev !== null && postMarks[prev]) restyle(prev);
+  restyle(i);
+  postMarks[i].bringToFront();
+  unhover();
+  document.getElementById('panel').innerHTML = postPanelHtml(i);
+  document.getElementById('side').scrollTop = 0;
+  const ll = postMarks[i].getLatLng();
+  if (!map.getBounds().pad(-0.1).contains(ll)) map.setView(ll, Math.max(map.getZoom(), 16), {animate: false});
+  if (D.public) history.replaceState(null, '', '?post=' + encodeURIComponent(D[cur].posts[i].id || ''));
+}
+function backToPlan() {
+  const prev = selPost;
+  selPost = null;
+  wayOn = null;
+  unhover();
+  panel(cur);
+  postMarks.forEach((m, i) => restyle(i));
+  if (D.public) history.replaceState(null, '', location.pathname);
+}
+// Hovering an owner, a CR, a post or a trail in the panel lights it up on the map
+function hoverOwner(name, field) {
+  unhover();
+  D[cur].posts.forEach((p, i) => {
+    if (p[field || 'owner'] === name && i !== selPost) {
+      postMarks[i].setStyle({radius: 10, color: '#111', weight: 4, opacity: 1, fillColor: '#f1c40f', fillOpacity: 1}).bringToFront();
+      hovered.push(i);
+    }
+  });
+}
+function hoverPost(i) {
+  unhover();
+  if (i !== selPost) { postMarks[i].setStyle({radius: 10, color: '#f1c40f', weight: 3, opacity: 1, fillColor: '#f1c40f', fillOpacity: 1}).bringToFront(); hovered.push(i); }
+}
+function hoverRoute(name) {
+  unhover();
+  const r = D[cur].routes.find(r => r.name === name);
+  if (!r) return;
+  hovLayer = L.layerGroup(r.lines.map(ln => L.polyline(ln, {color: '#00b8d4', weight: 9, opacity: 0.9, interactive: false}))).addTo(map);
+  postMarks.forEach(m => m.bringToFront());
+}
+function unhover() {
+  hovered.forEach(i => restyle(i));
+  hovered = [];
+  if (hovLayer) { hovLayer.remove(); hovLayer = null; }
+}
+function pickByName(name) {
+  const i = D[cur].routes.findIndex(r => r.name === name);
+  if (i >= 0) pick(i);
 }
 function drawBase() {
   base.clearLayers();
@@ -94,33 +212,99 @@ function drawBase() {
   }
 }
 function draw(v) {
-  layer.clearLayers();
+  layer.clearLayers(); halo.clearLayers();
+  cur = v; sel = null; postMarks = []; wayOn = null; selPost = null; hovered = [];
   const V = D[v], all = [];
-  for (const r of V.routes) {
+  byRoute = V.routes.map(() => []);
+  V.routes.forEach((r, i) => {
+    const add = pl => {
+      pl.base = pl.options.opacity;
+      pl.on('click', e => { L.DomEvent.stopPropagation(e); pick(i); });
+      byRoute[i].push(pl.addTo(layer));
+      return pl;
+    };
     for (const ln of r.lines) {
       all.push(...ln);
       if (r.kind === 'connector') {
         const a = (r.ends && r.ends[0].color) || '#444', b = (r.ends && r.ends[1].color) || '#444';
-        L.polyline(ln, {color: '#222', weight: 7, opacity: 0.6}).addTo(layer);
-        L.polyline(ln, {color: a, weight: 5}).addTo(layer);
-        L.polyline(ln, {color: b, weight: 5, dashArray: '10 10'}).bindTooltip(r.name).addTo(layer);
+        add(L.polyline(ln, {color: '#222', weight: 7, opacity: 0.6}));
+        add(L.polyline(ln, {color: a, weight: 5}));
+        add(L.polyline(ln, {color: b, weight: 5, dashArray: '10 10'}).bindTooltip(r.name));
       } else {
-        L.polyline(ln, {color: '#222', weight: 8, opacity: 0.6}).addTo(layer);
+        add(L.polyline(ln, {color: '#222', weight: 8, opacity: 0.6}));
         const dash = (r.blaze || '').includes('triangle') ? '3 6' : (r.blaze || '').includes('dot') ? '1 7' : null;
-        L.polyline(ln, {color: r.color, weight: r.kind === 'cut' ? 4 : 6, dashArray: dash, lineCap: 'round'})
-          .bindTooltip(`${r.name} (${r.km} km)`).addTo(layer);
+        add(L.polyline(ln, {color: r.color, weight: r.kind === 'cut' ? 4 : 6, dashArray: dash, lineCap: 'round'})
+          .bindTooltip(`${r.name} (${r.km} km)`));
       }
     }
-  }
-  for (const p of V.posts) {
-    const mk = L.circleMarker(p.ll, {radius: 6, color: '#173d2b', weight: 2, fillColor: '#fff', fillOpacity: 1})
-      .bindPopup(postHtml(p), {maxWidth: 320}).addTo(layer);
+  });
+  V.posts.forEach((p, i) => {
+    const mk = L.circleMarker(p.ll, {radius: 6, color: '#173d2b', weight: 2, fillColor: '#fff', fillOpacity: 1}).addTo(layer);
+    mk.on('click', e => { L.DomEvent.stopPropagation(e); showPost(i); });
     if (p.id) mk.bindTooltip(p.id, {permanent: true, direction: 'right', offset: [6, 0], className: 'pidtip'});
-  }
+    postMarks.push(mk);
+  });
   map.stop();                       // a tab picked mid-zoom: the new view, not the old one finishing
   if (all.length) map.fitBounds(L.latLngBounds(all), {padding: [20, 20], animate: false});
   panel(v);
 }
+// Pick out route i (again, or a click on the map: put them all back): the others fade, it's
+// drawn on top with a white edge, and the map shows all of it
+// The ways out the signs point to: the wayfinding blades', and spurs' blades to their way in
+function wayName(b) {
+  const t = b.text.replace(/^To /, '');
+  if (b.kind === 'way') return t;
+  if (b.kind === 'spur' && !/Loop$|Main Trail$/.test(t)) return t;
+  return null;
+}
+function waysOut(V) {
+  const seen = new Map();
+  V.posts.forEach(p => p.blades.forEach(b => { const w = wayName(b); if (w) seen.set(w, (seen.get(w) || 0) + 1); }));
+  return [...seen.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+// Show the signs to way out w (again: put them all back): its posts ringed, the rest faded, and listed
+function showWay(w) {
+  wayOn = wayOn === w ? null : w;
+  const V = D[cur], rows = [];
+  V.posts.forEach((p, i) => {
+    const bs = p.blades.filter(b => wayName(b) === wayOn);
+    restyle(i);
+    if (wayOn && bs.length) {
+      postMarks[i].bringToFront();
+      rows.push({i, id: p.id || '', txt: bs.map(b => b.arrows.map(a => ARROW[a]).join(' ') + (b.m ? ` ${b.m} m` : '') + (b.kind === 'spur' ? ' (its spur)' : '')).join('; ')});
+    }
+  });
+  document.querySelectorAll('.ways button').forEach(b => b.classList.toggle('on', b.dataset.w === wayOn));
+  rows.sort((a, b) => a.id.localeCompare(b.id, undefined, {numeric: true}));
+  document.getElementById('wayList').innerHTML = wayOn
+    ? `<div class="note" style="cursor:default">${rows.length} posts with a sign to ${wayOn} (arrows as you face each post; click one for its sign):</div>` +
+      rows.map(r => `<div data-i="${r.i}"><span class="wpid">${r.id}</span> ${r.txt}</div>`).join('')
+    : '';
+  if (wayOn && rows.length) map.fitBounds(L.latLngBounds(rows.map(r => V.posts[r.i].ll)).pad(0.15), {animate: false});
+}
+function pick(i) {
+  sel = sel === i ? null : i;
+  halo.clearLayers();
+  byRoute.forEach((pls, j) => pls.forEach(pl => pl.setStyle({opacity: sel === null || j === sel ? pl.base : pl.base * 0.2})));
+  document.querySelectorAll('#panel tr.pick').forEach(tr => tr.classList.toggle('sel', +tr.dataset.i === sel));
+  if (sel === null) return;
+  const r = D[cur].routes[sel];
+  for (const ln of r.lines) L.polyline(ln, {color: '#fff', weight: 15, opacity: 0.95, interactive: false}).addTo(halo);
+  byRoute[sel].forEach(pl => pl.bringToFront());
+  postMarks.forEach(mk => mk.bringToFront());
+  const b = L.latLngBounds(r.lines.flat());
+  if (!map.getBounds().contains(b)) map.fitBounds(b, {padding: [30, 30]});
+}
+map.on('click', () => { if (sel !== null) pick(sel); });
+document.getElementById('panel').addEventListener('click', e => {
+  const tr = e.target.closest('tr.pick');
+  if (tr) pick(+tr.dataset.i);
+  const wb = e.target.closest('.ways button');
+  if (wb) showWay(wb.dataset.w);
+  const wl = e.target.closest('#wayList div[data-i]');
+  if (wl) { const i = +wl.dataset.i; map.setView(postMarks[i].getLatLng(), Math.max(map.getZoom(), 16), {animate: false}); showPost(i); }
+});
+function row(V, r, cells) { return `<tr class="pick" data-i="${V.routes.indexOf(r)}" title="Show it on the map">${cells}</tr>`; }
 function km(x) { return x.toFixed(1) + ' km'; }
 function panel(v) {
   const V = D[v], P = document.getElementById('panel');
@@ -130,36 +314,41 @@ function panel(v) {
     h += `<h2>The idea</h2><div>Every blaze says what kind of trail you're on:</div>
       <table>
       <tr><td><span class="sw" style="background:#d62828"></span></td><td><b>Loops</b>: a main loop in each part of the forest, each its own color, solid blazes. Colors can repeat where loops are far apart.</td></tr>
-      <tr><td><span class="sw" style="background:#fff"></span></td><td><b>Cross trails</b>: leave a loop and come back to the same loop: across it (two shorter loops) or round the outside (a longer one). White where a loop has one; where it has more (Fairbanks), each its own color, none the color of a loop or cross trail near it, as at Wenakeening (a red loop, yellow and blue cross trails). A shape could tell them apart from loops on the trees: loops rectangles, cross trails dots, connectors diamonds.</td></tr>
-      <tr><td><span class="sw" style="background:linear-gradient(90deg,#d62828 50%,#1e6fd9 50%)"></span></td><td><b>Connectors</b>: diamonds in the color of the loop they lead to. Facing you, a tree's diamond is the color of the loop ahead, so the color changes with your direction ("follow the blue diamonds to the Beaver Brook Loop"). From an entrance, the loop's color.</td></tr>
+      <tr><td><span class="sw" style="background:#fff"></span></td><td><b>Cross trails</b>: more trails within a loop&rsquo;s area: across the loop (two shorter loops), round its outside (a longer one), or between its other blazed trails. White where a loop has one; where it has more (Fairbanks), each its own color, none the color of a loop or cross trail near it, as at Wenakeening (a red loop, yellow and blue cross trails). A shape could tell them apart from loops on the trees: loops rectangles, cross trails dots, connectors diamonds.</td></tr>
+      <tr><td><span class="sw" style="background:radial-gradient(circle,#d62828 2px,transparent 2.5px) 0 0/7px 8px"></span></td><td><b>Spurs</b>: from a way in (parking, the rail trail) to its loop, in the loop&rsquo;s color both ways, as dots. Cross trails would be dots too, but never in their loop&rsquo;s color, so a dot in the loop&rsquo;s own color is a spur.</td></tr>
+      <tr><td><span class="sw" style="background:linear-gradient(90deg,#d62828 50%,#1e6fd9 50%)"></span></td><td><b>Connectors</b>: join the areas the loops cover to one another, not necessarily at the loops themselves. Diamonds in the color of the area they lead to (its loop&rsquo;s color). Facing you, a tree's diamond is the color of the area ahead, so the color changes with your direction ("follow the blue diamonds to Beaver Brook").</td></tr>
       </table>
       <div class="note">Everything else stays open and on the map, unblazed. Signs: a post where blazed trails meet and at each way in, blades as at Wenakeening (click a post). Each post has a number: its loop&rsquo;s letter (X for the Middle Loop until it has a name), numbered from its way in, round the loop, then the posts off the loop (on its cross trails, and connectors nearer it than any other loop). Zoom in to see them.</div>
+      <h2>Ways out</h2><div class="note">The signs to each: pick one to see every post that points to it.</div>
+      <div class="ways">${waysOut(V).map(([w, n]) => `<button data-w="${w}">${w} (${n})</button>`).join('')}</div>
+      <div id="wayList"></div>
       <h2>In numbers</h2><div>${s.blazed_km} of ${s.km} km blazed${D.public ? '' : `; those trails carry ${s.use}% of your use`}. ${V.posts.length} posts.</div>
-      <h2>Loops</h2><table>`;
-    for (const r of V.routes.filter(r => r.kind === 'trail')) h += `<tr><td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}<div class="note">round NEMBA's land, from the junction south of N16 to the Rocky Woods Loop; NEMBA's trails inside stay unblazed</div></td><td class="km">${km(r.km)}</td></tr>`;
+      <h2>Loops</h2><div class="note">Click a trail in these lists, or on the map, to pick it out.</div><table>`;
+    for (const r of V.routes.filter(r => r.kind === 'trail')) h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}<div class="note">round NEMBA's land, from Cell Tower Trail to the Rocky Woods Loop; NEMBA's trails inside stay unblazed</div></td><td class="km">${km(r.km)}</td>`);
     for (const r of V.routes.filter(r => r.kind === 'loop')) {
       const o = V.options[r.area] || {splits: []};
       const sp = o.splits.map(x => `${x[0]} + ${x[1]}`).join('; ');
-      h += `<tr><td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}${sp ? `<div class="note">with a cross trail: ${sp} km</div>` : ''}</td><td class="km">${km(r.km)}</td></tr>`;
+      h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}${sp ? `<div class="note">with a cross trail: ${sp} km</div>` : ''}</td><td class="km">${km(r.km)}</td>`);
     }
     h += `</table><h2>Cross trails</h2><table>`;
-    for (const r of V.routes.filter(r => r.kind === 'cut')) h += `<tr><td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td></tr>`;
+    for (const r of V.routes.filter(r => r.kind === 'cut')) h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
+    h += `</table><h2>Spurs</h2><table>`;
+    for (const r of V.routes.filter(r => r.kind === 'spur')) h += row(V, r, `<td><span class="sw" style="background:radial-gradient(circle,${r.color} 2px,transparent 2.5px) 0 0/7px 8px"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
     h += `</table><h2>Connectors</h2><table>`;
     for (const r of V.routes.filter(r => r.kind === 'connector')) {
       const a = r.ends[0].color || '#555', b = r.ends[1].color || '#555';
-      h += `<tr><td><span class="sw" style="background:linear-gradient(90deg,${a} 50%,${b} 50%)"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td></tr>`;
+      h += row(V, r, `<td><span class="sw" style="background:linear-gradient(90deg,${a} 50%,${b} 50%)"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
     }
     h += `</table><h2>To think about</h2><ul class="note">
       <li>Loops were picked from GPS tracks of how the trails are used (the most-used trails, about 2-6 km, round rather than out and back, near a way in), then adjusted by hand: trails added that need blazes.</li>
-      <li>Post labels are the trail map's sign numbers today.</li>
       <li>Nothing past the power line (its trail, and south of it). No loop in NEMBA's land: only the Main Trail round it.</li>
       <li>Names are placeholders by place.</li>
       <li>Where a connector meets a loop at a junction with no cross trail, the loop's own blade does the work.</li>
       <li>Some loops share a short stretch (two colors on the trees there).</li></ul>`;
   } else {
     const nm = v === 'M' ? 'Miller Hill' : 'Highland';
-    h += `<h2>${nm}: signs to match Wenakeening</h2><table>`;
-    for (const r of V.routes) h += `<tr><td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}</td><td class="km">${km(r.km)}</td></tr>`;
+    h += `<h2>${nm}: signs to match Wenakeening</h2><div class="note">Click a trail to pick it out on the map.</div><table>`;
+    for (const r of V.routes) h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}</td><td class="km">${km(r.km)}</td>`);
     h += `</table><div style="margin-top:6px">${V.posts.length} posts, ${V.posts.reduce((a, p) => a + p.blades.length, 0)} blades. ${V.unblazed_km} km not on a named, blazed trail (grey).</div>`;
     if (v === 'M') h += `<ul class="note"><li>Blazes as the kiosk map has them (2024 re-marking); the trails have no names, so these are by blaze ("Blue Triangle Trail"). Names would read better on the blades.</li><li>Triangles and dots are drawn dotted here.</li></ul>`;
     else h += `<ul class="note"><li>Names from OpenStreetMap (White, Blue, Yellow Trails); blazes not yet checked on the ground.</li><li>Less than half of Highland is on a named trail: the Town Forest parcel's trails and the links need names and blazes first, then signs.</li></ul>`;
@@ -174,10 +363,16 @@ document.getElementById('heat').onchange = drawBase;
 function farClass() { document.getElementById('map').classList.toggle('far', map.getZoom() < 15); }
 map.on('zoomend', farClass);
 document.getElementById('sub').innerHTML = D.public
-  ? 'A draft for discussion (December 2026), not adopted: the trails and signs on the ground are as <a href="../map.html">the trail map</a> shows them. The idea: blaze the forest as loops, cross trails and connectors, with signs like Wenakeening Woods\' new ones. To print: <a href="../upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>. Whose land it&rsquo;s on: <a href="owners.html">owners and permissions</a>.'
+  ? 'For the forest&rsquo;s blazes and signs (December 2026): %%LOOPS_STATUS%%. The idea: blaze the forest as loops, cross trails and connectors, with signs like Wenakeening Woods\' new ones. The other option, the %%ZONES%%, is on <a href="../map.html">the trail map</a>, with the blazes on the ground today; <a href="../index.html">About</a> compares them. To print: <a href="../upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>. Whose land it&rsquo;s on: <a href="owners.html">owners and permissions</a>.'
   : 'Local only (with your Strava use). The public page is blaze_plan/index.html.';
 if (D.public) document.getElementById('heatlab').style.display = 'none';
 drawBase(); draw('forest'); farClass();
+// ?post=A7: open on that post (the owner report links each post so)
+{
+  const want = new URLSearchParams(location.search).get('post');
+  const i = want ? D.forest.posts.findIndex(p => p.id === want) : -1;
+  if (i >= 0) { map.setView(D.forest.posts[i].ll, 17, {animate: false}); showPost(i); }
+}
 // On a phone the text folds away to its heading, as the main map's legend does; the browser remembers which
 const SIDE_KEY = 'blazePlanSideCollapsed', phone = window.matchMedia('(max-width: 700px)');
 function setSideCollapsed(on) {

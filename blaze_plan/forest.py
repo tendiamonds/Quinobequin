@@ -1,10 +1,12 @@
 """The forest design (design.json) as routes with names and colors in the proposed
 vocabulary, and its sign plan. Usage: forest.py heat.pkl design.json OUT.json
 
-Vocabulary: a main loop per area, each its own color (solid rectangle blazes); cross-cuts
-white (they're always inside one loop, so white can't be mistaken); connectors in the
-color of where they lead (diamonds: facing you, the color of the loop ahead), so a
-connector's blazes change color with the way you're going.
+Vocabulary: a main loop per area, each its own color (solid rectangle blazes); cross
+trails, more trails within a loop's area (white where it has one); connectors, joining the
+areas to one another, not necessarily at the loops, in the color of the area they lead to
+(diamonds: facing you, the color of the area ahead), so a connector's blazes change color
+with the way you're going; spurs, from a way in to its loop, the loop's color both ways
+(dots).
 """
 import json
 import sys
@@ -16,12 +18,15 @@ LOOPS = {"C": ("College Rock Loop", "#f2c200", "yellow"), "A": ("Adams Loop", "#
          "B": ("Beaver Brook Loop", "#1e6fd9", "blue"), "F": ("Fairbanks Loop", "#f07800", "orange"),
          "R": ("Rocky Woods Loop", "#1f9e4a", "green"), "N": ("NEMBA Loop", "#8c3cc8", "purple"),
          "A2": ("Middle Loop", "#e6589f", "pink")}
-CUT_COLORS = [("white", "#ffffff"), ("yellow", "#f2c200"), ("blue", "#1e6fd9"), ("black", "#222222"),
+# No black (Jason, 2026-12-11: not a good blaze color); where that leaves too few, two share
+CUT_COLORS = [("white", "#ffffff"), ("yellow", "#f2c200"), ("blue", "#1e6fd9"),
               ("green", "#1f9e4a"), ("red", "#d62828"), ("pink", "#e6589f"), ("purple", "#8c3cc8"), ("orange", "#f07800")]
 NEAR_M = 400
-WAYS_IN = {"C1": "College Rock Park Parking", "A1": "Adams Street Parking", "F1": "Dunster Road Parking",
-           "B1": "Upper Charles Rail Trail", "C30": "Upper Charles Rail Trail", "C10": "Adams Street",
-           "Rail Trail Parking (Route 85)": "Rail Trail Parking (Route 85)"}
+# The ways in, by data number
+WAYS_IN = {41: "College Rock Park Parking", 361: "Adams Street Parking", 360: "Dunster Road Parking",
+           127: "Upper Charles Rail Trail", 362: "Upper Charles Rail Trail", 220: "Adams Street",
+           433: "Rail Trail Parking (Route 85)"}
+ADAMS_ST, COLLEGE_ROCK, DUNSTER = 361, 41, 360
 
 
 # Each signpost's number: its loop's letter and a number (Jason, 2026-12-10: like today's
@@ -85,8 +90,123 @@ def number_posts(net, posts, routes, d):
         print("  posts with no number: %s" % missing)
 
 
-def node_by_sign(net, label):
-    return next(k for k, n in net.nodes.items() if n.get("sign") == label or n.get("props", {}).get("lot") == label)
+def regroup_cuts(net, paths, loop_nodes):
+    """One loop's cross trails, the same trails regrouped so a named trail is in one of them:
+    its edges joined by name first, then two pieces ending at the same junction off the loop
+    (and nothing else ending there) joined into one. Each comes back as edges in walk order."""
+    if len(paths) < 2:
+        return paths
+    E = [e for p in paths for e in p]
+    chains = [{"edges": [e], "a": net.edges[e]["u"], "b": net.edges[e]["v"]} for e in E]
+
+    def end_name(c, n):
+        e = c["edges"][0] if c["a"] == n else c["edges"][-1]
+        return net.edges[e]["name"]
+
+    def join(c, d_, n):
+        """c and d_ end at n: one chain, c's other end first"""
+        ce = c["edges"] if c["b"] == n else c["edges"][::-1]
+        ca = c["a"] if c["b"] == n else c["b"]
+        de = d_["edges"] if d_["a"] == n else d_["edges"][::-1]
+        db = d_["b"] if d_["a"] == n else d_["a"]
+        return {"edges": ce + de, "a": ca, "b": db}
+
+    def merge(rule):
+        changed = True
+        while changed:
+            changed = False
+            ends = {}
+            for c in chains:
+                for n in (c["a"], c["b"]):
+                    ends.setdefault(n, []).append(c)
+            for n, cs in ends.items():
+                if n in loop_nodes:
+                    continue
+                pair = rule(n, cs)
+                if pair and pair[0] is not pair[1]:
+                    c, d_ = pair
+                    chains.remove(c)
+                    chains.remove(d_)
+                    chains.append(join(c, d_, n))
+                    changed = True
+                    break
+
+    def same_name(n, cs):
+        for i, c in enumerate(cs):
+            for d_ in cs[i + 1:]:
+                if end_name(c, n) and end_name(c, n) == end_name(d_, n):
+                    return c, d_
+        return None
+    merge(same_name)
+    merge(lambda n, cs: (cs[0], cs[1]) if len(cs) == 2 else None)
+    order = {e: i for i, e in enumerate(E)}
+    return [c["edges"] for c in sorted(chains, key=lambda c: min(order[e] for e in c["edges"]))]
+
+
+def extend_connectors(net, d, loop_nodes_of):
+    """A connector that ends on a cross trail, where its trail goes on along the cross trail
+    to the loop the connector leads to: the connector goes on to the loop, and the cross
+    trail gives up that stretch (none left: it's gone). Returns the cuts and connectors."""
+    cuts = {z: [list(p) for p in ps] for z, ps in d["cuts"].items()}
+    conns = [dict(c, edges=list(c["edges"])) for c in d["connectors"]]
+    on_loop = set().union(*(loop_nodes_of(z) for z in d["loops"]))
+    for c in conns:
+        for at_end in (0, -1):
+            walk = net.node_walk(c["edges"]) if c["edges"] else None
+            if not walk or walk[at_end] in on_loop:
+                continue
+            n = walk[at_end]
+            last = c["edges"][0] if at_end == 0 else c["edges"][-1]
+            name = net.edges[last]["name"]
+            if not name:
+                continue
+            for z, paths in cuts.items():
+                if z not in c["ends"]:
+                    continue
+                for p in paths:
+                    w = net.node_walk(p)
+                    if not w or n not in w:
+                        continue
+                    i = w.index(n)
+                    for side in (w[i:], w[:i + 1][::-1]):          # n on to one end of the cross trail
+                        stretch = [next(e for e in p if {net.edges[e]["u"], net.edges[e]["v"]} == {a, b})
+                                   for a, b in zip(side, side[1:])]
+                        if stretch and side[-1] in loop_nodes_of(z) and all(net.edges[e]["name"] == name for e in stretch):
+                            c["edges"] = (stretch[::-1] + c["edges"]) if at_end == 0 else (c["edges"] + stretch)
+                            p[:] = [e for e in p if e not in stretch]
+                            c["through"] = "%s (%d m)" % (name, round(sum(net.L[e] for e in stretch)))
+                            break
+                    if c.get("through"):
+                        break
+                cuts[z] = [q for q in paths if q]
+                if c.get("through"):
+                    break
+    for z in cuts:                                   # what's left of a cross trail, in walk order
+        cuts[z] = [walk_order(net, q) for q in cuts[z]]
+    return cuts, conns
+
+
+def walk_order(net, eids):
+    """Edges in the order of a walk along them"""
+    w = net.node_walk(eids)
+    if not w:
+        return eids
+    return [next(e for e in eids if {net.edges[e]["u"], net.edges[e]["v"]} == {a, b}) for a, b in zip(w, w[1:])]
+
+
+def cut_colors(pts, free):
+    """One loop's cross trails' colors, each from its free ones (none near it): the fewest
+    pairs sharing a color, those that do as far apart as can be, then the earliest colors
+    in CUT_COLORS (white first)"""
+    from itertools import combinations, product
+    from scipy.spatial import cKDTree
+    gap = {(i, j): cKDTree(pts[i]).query(pts[j])[0].min() for i, j in combinations(range(len(pts)), 2)}
+    rank = {h: k for k, (b, h) in enumerate(CUT_COLORS)}
+
+    def score(cs):
+        shared = [gap[i, j] for i, j in gap if cs[i] == cs[j]]
+        return (len(shared), -min(shared, default=9e9), sum(rank.get(h, 99) for h in cs))
+    return list(min(product(*free), key=score))
 
 
 def main(heat, design, out):
@@ -105,9 +225,16 @@ def main(heat, design, out):
         routes.append({"key": "trail:NM", "name": "The Main Trail", "kind": "trail", "color": "#8c3cc8",
                        "blaze": "purple", "edges": d["main"], "area": "NM"})
     # Cross trails: white where a loop has one; where it has more, each its own color, none
-    # the color of a loop or cross trail near it (within NEAR_M)
+    # the color of a loop, connector or other cross trail near it (within NEAR_M). Where there
+    # are more than the colors free near them, the fewest share, and those that do are the
+    # farthest apart (Jason, 2026-12-11: two white Fairbanks cross trails 38 m apart)
     from scipy.spatial import cKDTree
     import numpy as np
+    # Named trails kept whole (Jason, 2026-12-11): a loop's cross trails regrouped by name,
+    # then connectors carried on through a cross trail where their trail goes on to the loop
+    loop_nodes_of = lambda z: {n for e in d["loops"].get(z, []) for n in (net.edges[e]["u"], net.edges[e]["v"])}
+    d = dict(d, cuts={z: regroup_cuts(net, p, loop_nodes_of(z)) for z, p in d["cuts"].items()})
+    d["cuts"], d["connectors"] = extend_connectors(net, d, loop_nodes_of)
     pts_of = lambda eids: np.vstack([net.edges[e]["xy"] for e in eids])
     colored = [(routes[i]["color"], cKDTree(pts_of(r["edges"]))) for i, r in enumerate(routes)]
     for c in d["connectors"]:                       # a connector's diamonds: its ends' loops' colors
@@ -115,28 +242,29 @@ def main(heat, design, out):
             col = LOOPS[end][1] if end in LOOPS else "#8c3cc8" if end == "NM" else None
             if col and c["edges"]:
                 colored.append((col, cKDTree(pts_of(c["edges"]))))
+    blaze_of = {h: b for b, h in CUT_COLORS}
     for z, paths in d["cuts"].items():
-        mine = []
-        for i, p in enumerate(paths):
-            base = LOOPS[z][0].replace(" Loop", "")
+        if not paths:
+            continue
+        pts = [pts_of(p) for p in paths]
+        free = []
+        for P in pts:
+            near = {c for c, tree in colored if tree.query(P, distance_upper_bound=NEAR_M)[0].min() < NEAR_M}
+            free.append([h for b, h in CUT_COLORS if h not in near] or ["#ffffff"])
+        colors = cut_colors(pts, free)
+        base = LOOPS[z][0].replace(" Loop", "")
+        for i, (p, P, hexc) in enumerate(zip(paths, pts, colors)):
             name = base + " Cross Trail" + (" %d" % (i + 1) if len(paths) > 1 else "")
-            pts = pts_of(p)
-            near = {c for c, tree in colored if tree.query(pts, distance_upper_bound=NEAR_M)[0].min() < NEAR_M}
-            if len(paths) == 1 and "#ffffff" not in near:
-                hexc, blaze = "#ffffff", "white"
-            else:
-                hexc, blaze = next(((h, b) for b, h in CUT_COLORS if h not in near and h not in mine),
-                                   next(((h, b) for b, h in CUT_COLORS if h not in near), ("#ffffff", "white")))
-            mine.append(hexc)
-            colored.append((hexc, cKDTree(pts)))
-            routes.append({"key": "cut:%s:%d" % (z, i), "name": name, "kind": "cut", "color": hexc, "blaze": blaze,
-                           "edges": p, "area": z})
+            colored.append((hexc, cKDTree(P)))
+            routes.append({"key": "cut:%s:%d" % (z, i), "name": name, "kind": "cut", "color": hexc,
+                           "blaze": blaze_of.get(hexc, "white"), "edges": p, "area": z})
     for c in d["connectors"]:
+        if not c["edges"]:
+            continue                                # loops that touch: no trail between them
         a, b = c["ends"]
         if a.startswith("in:"):
-            lab = a[3:]
-            n = node_by_sign(net, lab)
-            ea = {"name": WAYS_IN.get(lab, lab), "color": None, "nodes": [n]}
+            n = int(a[3:])
+            ea = {"name": WAYS_IN.get(n, str(n)), "color": None, "nodes": [n]}
             # the entrance end: the connector's node nearest the entrance
         else:
             ea = ends[a]
@@ -146,20 +274,29 @@ def main(heat, design, out):
             if walk and walk[0] != ea["nodes"][0] and walk[-1] != ea["nodes"][0]:
                 # the way in starts off the trails' end: count its first node as the entrance end
                 ea = dict(ea, nodes=[walk[0] if walk[-1] in eb["nodes"] else walk[-1]] + ea["nodes"])
+        if a.startswith("in:"):
+            # a spur (Jason, 2026-12-11): from a way in to its loop, the loop's color both
+            # ways, as dots
+            routes.append({"key": "spur:%s-%s:%d" % (a[3:], b, len(routes)), "name": "%s to %s" % (ea["name"], eb["name"]),
+                           "kind": "spur", "color": eb["color"],
+                           "blaze": (LOOPS[b][2] if b in LOOPS else "purple") + " dots", "edges": c["edges"], "ends": (ea, eb)})
+            continue
         routes.append({"key": "conn:%s-%s:%d" % (a, b, len(routes)), "name": "%s to %s" % (ea["name"], eb["name"]), "kind": "connector",
                        "color": None, "edges": c["edges"], "ends": (ea, eb)})
     rail_nodes = {n for e in net.edges if e["rail"] for n in (e["u"], e["v"])}
     # Wayfinding (Jason, 2026-12-10): a blade to a way out where you'd decide on it, where
     # the way there leaves each loop (signplan's "exits"); none to Route 85's rail trail
     # parking: its way is the rail trail's
-    by_sign = lambda *labs: [node_by_sign(net, lab) for lab in labs]
-    dests = [{"name": "Adams Street Parking", "nodes": by_sign("A1"), "exits": True, "kind": "parking"},
-             {"name": "College Rock Park Parking", "nodes": by_sign("C1"), "exits": True, "kind": "parking"},
-             {"name": "Dunster Road Parking", "nodes": by_sign("F1"), "exits": True, "kind": "parking"},
+    dests = [{"name": "Adams Street Parking", "nodes": [ADAMS_ST], "exits": True, "kind": "parking"},
+             {"name": "College Rock Park Parking", "nodes": [COLLEGE_ROCK], "exits": True, "kind": "parking"},
+             {"name": "Dunster Road Parking", "nodes": [DUNSTER], "exits": True, "kind": "parking"},
              {"name": "To Upper Charles Rail Trail", "nodes": sorted(rail_nodes, key=str), "exits": True,
               "kind": "rail"}]
     p = signplan.plan(net, routes, dests)
     number_posts(net, p, routes, d)
+    for c in d["connectors"]:
+        if c.get("through"):
+            print("  connector through a cross trail: %s" % c["through"])
     print("forest: %d routes, %d posts, %d blades" % (len(routes), len(p), sum(len(v["blades"]) for v in p.values())))
     for n, v in sorted(p.items(), key=lambda kv: str(net.nodes[kv[0]].get("sign") or kv[0]))[:12]:
         lab = net.nodes[n].get("sign") or ("J%s" % n)

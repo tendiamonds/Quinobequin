@@ -159,8 +159,7 @@ def connectors(net, w, loops, forest, entrances, cuts):
             continue
         p = [e for e in net.path_edges(back, t) if e not in on_loops and e not in cut_edges]
         if p:
-            lab = net.nodes[en].get("sign") or net.nodes[en].get("props", {}).get("lot") or str(en)
             dest = next((z for z, ns in nodes_of.items() if t in ns), "trails")
-            out.append(("in:" + lab, dest, p))
-            print("  from %s to %s: %.0f m" % (lab, dest, net.length(p)))
+            out.append(("in:%s" % en, dest, p))                  # the way in, by data number
+            print("  from %s to %s: %.0f m" % (en, dest, net.length(p)))
     return out

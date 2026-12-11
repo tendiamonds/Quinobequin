@@ -27,6 +27,23 @@
   nav.topnav a:hover { color: white; text-decoration: none; }
   nav.topnav .brand { font-weight: 700; font-size: 15px; margin-right: 12px; }
   table.report { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
+  .container h3 { font-size: 16px; margin: 22px 0 8px; color: #2c3e50; }
+  .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+  .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
+  .sample-id { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; margin-bottom: 4px; }
+  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
+           justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
+  .blade .t { flex: 1; text-align: center; }
+  .disc { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+          font: 700 13px/1 Arial, sans-serif; flex: none; }
+  .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
+  .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .plain { font: 700 15px/1 Arial, sans-serif; }
+  table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
+  table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
+  table.plans tr:first-child th { background: #f7f7f7; border-bottom: 2px solid #ddd; }
+  table.plans th { width: 22%; color: #555; font-weight: 600; }
+  table.plans tr:first-child th + th { width: 39%; color: #222; }
   table.report th { text-align: left; padding: 8px 10px; background: #f7f7f7;
                     border-bottom: 2px solid #ddd; font-size: 12px; color: #555;
                     text-transform: uppercase; letter-spacing: 0.5px; }
@@ -54,6 +71,8 @@
           transition: box-shadow 0.15s; }
   .card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
+  .cards-label { max-width: 860px; margin: 18px auto 8px; padding: 0 20px; font-weight: 700; color: #2c3e50; font-size: 15px; }
+  .cards-label span { font-weight: 400; color: #777; font-size: 13px; }
   .card p { color: #555; font-size: 13px; margin-bottom: 12px; }
   .card a.btn { display: inline-block; padding: 6px 16px; border-radius: 4px;
                 background: #2980b9; color: white; font-size: 13px; font-weight: 600; }
@@ -95,7 +114,7 @@
     <div class="stat"><div class="num">65%</div><div class="lbl">Public Land</div></div>
   </div>
 </div>
-<div class="cards">
+<div class="cards-label">The Numbered Zones Plan <span>(on the interactive map)</span></div><div class="cards">
   <div class="card">
     <h3>Interactive Map</h3>
     <p>Explore all trails and numbered intersections. Click any marker to see
@@ -113,6 +132,26 @@
     <p>All public and private landowners and which intersections fall on their
     parcels.</p>
     <a class="btn" href="owners.html">View Owners</a>
+  </div>
+</div>
+<div class="cards-label">The Blazed Loops Plan <span>(an option for discussion)</span></div><div class="cards">
+  <div class="card">
+    <h3>Plan Map</h3>
+    <p>The loops, cross trails, connectors and spurs. Click any signpost to see its signs,
+    owner, and the trails to the next posts.</p>
+    <a class="btn" href="blaze_plan/">Open the Plan</a>
+  </div>
+  <div class="card">
+    <h3>The Loops</h3>
+    <p>A loop in each part of the forest, each its own color, and how the blazes and
+    signposts work.</p>
+    <a class="btn" href="#loops-plan">View the Loops</a>
+  </div>
+  <div class="card">
+    <h3>Owner Report</h3>
+    <p>All public and private landowners and which signposts and blazes fall on their
+    parcels.</p>
+    <a class="btn" href="blaze_plan/owners.html">View Owners</a>
   </div>
 </div>
 <div class="about">
@@ -152,7 +191,32 @@
     install.</p>
   </div>
 
-  <h2>Print the Map</h2>
+  <h2>Two Sign Plans</h2>
+  <p>We&rsquo;re weighing two options for the forest&rsquo;s signs. Both are for discussion;
+  neither is adopted.</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li>The <strong>Numbered Zones Plan</strong>: a numbered sign at every intersection, in zones lettered by
+    place. It matches the temporary signs in the Adams Town Forest, and its blazes are the
+    ones on the ground today, so it&rsquo;s the one on this site&rsquo;s interactive map, which
+    you use in the field. It stays on the map until the forest is reblazed.</li>
+    <li>The <strong>Blazed Loops Plan</strong>: like the new signs at Wenakeening Woods. The forest reblazed as
+    a few color-coded loops, with a signpost wherever blazed trails meet naming each trail,
+    with its color and arrows, and pointing the way to parking and the rail trail.</li>
+  </ul>
+  <table class="plans">
+  <tr><th></th><th>Numbered Zones Plan</th><th>Blazed Loops Plan</th></tr>
+  <tr><th>Finding your way</th><td>The number on the nearest sign: where you are on the map</td><td>Follow a loop&rsquo;s color; the signposts say which trail goes where</td></tr>
+  <tr><th>On the ground now</th><td>Its blazes, and temporary signs in the Adams Town Forest</td><td>Nothing yet: it would mean reblazing the forest</td></tr>
+  <tr><th>Signs in the forest</th><td>138 intersection signs</td><td>67 signposts, each with a blade for each blazed trail there (153 blades)</td></tr>
+  <tr><th>Blazes</th><td>As they are on the ground today</td><td>The forest reblazed from scratch: 6 loops, with cross trails, connectors and spurs (29.7 km)</td></tr>
+  <tr><th>On a map</th><td><a href="map.html">The trail map</a>, with every sign; <a href="zones.html">the zones</a></td><td><a href="blaze_plan/">The plan&rsquo;s map</a>, with every signpost; <a href="blaze_plan/">the loops</a></td></tr>
+  <tr><th>To print</th><td><a href="upper_charles_map_11x17.pdf">11 &times; 17 in</a>, <a href="upper_charles_map.pdf">24 &times; 36 in poster</a></td><td><a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a></td></tr>
+  <tr><th>Owners</th><td><a href="owners.html">Owner report</a></td><td><a href="blaze_plan/owners.html">Owner report</a></td></tr>
+  <tr><th>More</th><td><a href="#zones-plan">The Numbered Zones Plan, below</a></td><td><a href="#loops-plan">The Blazed Loops Plan, below</a></td></tr>
+  </table>
+  <h2 id="zones-plan">The Numbered Zones Plan</h2>
+  <p class="subtitle">An option for discussion. It matches the temporary signs, and it&rsquo;s the one on the interactive map you use in the field: its blazes are the ones on the ground today.</p>
+  <h3>Print the Map</h3>
   <p>The forest&rsquo;s trails, blazes and signs as a map to print, made fresh with every change
   to the map:</p>
   <ul style="margin:8px 0 8px 20px">
@@ -162,7 +226,7 @@
     shop&rsquo;s plotter)</li>
   </ul>
 
-  <h2>Zoning Philosophy</h2>
+  <h3>Zoning Philosophy</h3>
   <p>The full area is divided into 6 regions spanning across three towns. The regions are
   broken up by how they feel connected in the woods &mdash; they are loosely based on actual
   parcels in the area, but not a 1-to-1 matchup. The regions do not adhere to town boundaries
@@ -204,8 +268,8 @@
     </tbody>
   </table>
 
-  <h2>Sign Design</h2>
-  <p>Each intersection will have a sign with the following elements:</p>
+  <h3>Sign Design</h3>
+  <p>Each intersection would have a sign with the following elements:</p>
   <ul style="margin:8px 0 8px 20px">
     <li>A letter-number combination that uniquely identifies the intersection (e.g. A1, C14).
     The letter corresponds to the zone; lower numbers are generally closer to parking areas.</li>
@@ -234,25 +298,13 @@
     <img src="sign_samples/F4.png" alt="Sample sign F4: Holliston, Fairbanks, with The Trustees and DCR logos" style="width:200px">
   </div>
 
-  <h2>An Alternate Plan</h2>
-  <p>We&rsquo;re also weighing a different approach, a draft for discussion, not adopted. The
-  new signs at Wenakeening Woods name each blazed trail, with a disc in its blaze color and
-  arrows, and point the way to parking and the rail trail. The alternate plan does the same
-  for the forest, with its trails reblazed from scratch: a main loop in each part of the
-  forest, cross trails that shorten or lengthen a loop, and connectors whose blazes take the
-  color of the loop they lead to, with a numbered signpost wherever blazed trails meet.
-  <a href="blaze_plan/">See the alternate plan on a map</a>, with every signpost&rsquo;s
-  signs, or print it (<a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>); and
-  see whose land its signposts and blazes would be on, and what permissions they&rsquo;d need
-  (<a href="blaze_plan/owners.html">owners and permissions</a>).</p>
-
-  <h2>Temporary Signs</h2>
-  <p>Before the real signs go up, we&rsquo;ve put up temporary ones at intersections around
+  <h3>Temporary Signs</h3>
+  <p>Before any real signs go up, we&rsquo;ve put up temporary ones at intersections around
   the Adams Street Town Forest, to try the idea out on the trail. They&rsquo;re numbered from
   an earlier version of the plan. We&rsquo;ve renumbered the zone since, as the plan took
   shape, so most of them read differently from the map: the sign reading
   <span class="posted-tag">A1</span>, for instance, stands at the intersection the
-  map calls A2. 5 stand at junctions the plan no longer gives a sign. The real signs, when they go up, will match the map.</p>
+  map calls A2. 5 stand at junctions the plan no longer gives a sign. If this plan is chosen, the real signs will match the map.</p>
   <p style="margin-top:10px">The map shows them, so you can find your way by either number:</p>
   <ul style="margin:8px 0 8px 20px">
     <li>Close in, a small white tag beside an intersection&rsquo;s dot shows what its temporary
@@ -263,6 +315,67 @@
   </ul>
   <p style="margin-top:10px">Each temporary sign, and the map&rsquo;s number for where it stands:</p>
   <div class="posted-list"><span class="posted-pair"><span class="posted-tag">A1</span> &rarr; <a href="map.html?int=A2">A2</a></span><span class="posted-pair"><span class="posted-tag">A2</span> &rarr; a junction with no sign planned</span><span class="posted-pair"><span class="posted-tag">A2a</span> &rarr; <a href="map.html?int=A3">A3</a></span><span class="posted-pair"><span class="posted-tag">A3</span> &rarr; <a href="map.html?int=A5">A5</a></span><span class="posted-pair"><span class="posted-tag">A4</span> &rarr; a junction with no sign planned</span><span class="posted-pair"><span class="posted-tag">A5</span> &rarr; <a href="map.html?int=A6">A6</a></span><span class="posted-pair"><span class="posted-tag">A6</span> &rarr; <a href="map.html?int=A9">A9</a></span><span class="posted-pair"><span class="posted-tag">A7</span> &rarr; <a href="map.html?int=A11">A11</a></span><span class="posted-pair"><span class="posted-tag">A8</span> &rarr; a junction with no sign planned</span><span class="posted-pair"><span class="posted-tag">A9</span> &rarr; <a href="map.html?int=A7">A7</a></span><span class="posted-pair"><span class="posted-tag">A10</span> &rarr; a junction with no sign planned</span><span class="posted-pair"><span class="posted-tag">A11</span> &rarr; <a href="map.html?int=A4">A4</a></span><span class="posted-pair"><span class="posted-tag">A12</span> &rarr; a junction with no sign planned</span><span class="posted-pair"><span class="posted-tag">A13</span> &rarr; <a href="map.html?int=A8">A8</a></span><span class="posted-pair"><span class="posted-tag">A14</span> &rarr; <a href="map.html?int=A16">A16</a></span><span class="posted-pair"><span class="posted-tag">A15</span> &rarr; <a href="map.html?int=A17">A17</a></span><span class="posted-pair"><span class="posted-tag">A16</span> &rarr; <a href="map.html?int=A15">A15</a></span><span class="posted-pair"><span class="posted-tag">A17</span> &rarr; <a href="map.html?int=A13">A13</a></span><span class="posted-pair"><span class="posted-tag">A18</span> &rarr; <a href="map.html?int=A14">A14</a></span><span class="posted-pair"><span class="posted-tag">A19</span> &rarr; <a href="map.html?int=A19">A19</a></span><span class="posted-pair"><span class="posted-tag">A20</span> &rarr; <a href="map.html?int=A18">A18</a></span><span class="posted-pair"><span class="posted-tag">A21</span> &rarr; <a href="map.html?int=A20">A20</a></span><span class="posted-pair"><span class="posted-tag">A22</span> &rarr; <a href="map.html?int=A21">A21</a></span><span class="posted-pair"><span class="posted-tag">A23</span> &rarr; <a href="map.html?int=A22">A22</a></span></div>
+
+
+  <h2 id="loops-plan">The Blazed Loops Plan</h2>
+  <p class="subtitle">An option for discussion. It would mean reblazing the forest; until then, the interactive map shows the Numbered Zones Plan, whose blazes are on the ground.</p>
+  <h3>Print the Map</h3>
+  <p>The Blazed Loops Plan as a map to print, made fresh with every change to it:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li><a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a> (tabloid, for a printer at
+    home or the office)</li>
+  </ul>
+
+  <h3>Blazing Philosophy</h3>
+  <p>The forest reblazed from scratch, so that every blaze says what kind of trail you&rsquo;re on,
+  and a few loops make it easy to understand where you are and to find and remember your way:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li><strong>Loops</strong>: a main loop in each part of the forest, each its own color, solid
+    blazes. The loops were picked from GPS tracks of how the trails are used (the most-used
+    trails, about 2 to 6 km round, near a way in), then adjusted by hand.</li>
+    <li><strong>Cross trails</strong> (14): more trails within a loop&rsquo;s area, across it or
+    round its outside. White where a loop has one; where it has more, each its own color, none
+    the color of a loop near it.</li>
+    <li><strong>Connectors</strong>: join the areas the loops cover to one another, in diamonds the
+    color of the area ahead, so they change color with the way you&rsquo;re going (&ldquo;follow the
+    blue diamonds to Beaver Brook&rdquo;).</li>
+    <li><strong>Spurs</strong>: from a way in (parking, the rail trail) to its loop, in the
+    loop&rsquo;s color both ways, as dots.</li>
+  </ul>
+  <p>Everything else stays open and on the map, unblazed. Nothing past the power line; in
+  NEMBA&rsquo;s land, only the Main Trail round it. <a href="blaze_plan/">See it on a map</a>, and
+  click any trail to pick it out.</p>
+  <table class="zone-table">
+    <thead><tr><th>Posts</th><th>Loop</th><th>Length</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag tag-zone" style="background:#e6589f;color:#fff">X</span></td><td>Middle Loop</td><td>2.5 km</td></tr>
+      <tr><td><span class="tag tag-zone" style="background:#f2c200;color:#1b2a33">C</span></td><td>College Rock Loop</td><td>2.4 km</td></tr>
+      <tr><td><span class="tag tag-zone" style="background:#d62828;color:#fff">A</span></td><td>Adams Loop</td><td>2.6 km</td></tr>
+      <tr><td><span class="tag tag-zone" style="background:#1e6fd9;color:#fff">B</span></td><td>Beaver Brook Loop</td><td>2.2 km</td></tr>
+      <tr><td><span class="tag tag-zone" style="background:#f07800;color:#fff">F</span></td><td>Fairbanks Loop</td><td>3.9 km</td></tr>
+      <tr><td><span class="tag tag-zone" style="background:#1f9e4a;color:#fff">R</span></td><td>Rocky Woods Loop</td><td>2.2 km</td></tr>
+      <tr><td><span class="tag tag-zone" style="background:#8c3cc8;color:#fff">&nbsp;</span></td><td>The Main Trail</td><td>1.0 km</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Sign Design</h3>
+  <p>A signpost wherever blazed trails meet, and at each way in, with:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li>Its number: the letter of its loop and a number (e.g. A2, F9), numbered from the
+    loop&rsquo;s way in and round it.</li>
+    <li>A blade for each blazed trail there: its name, a disc in its blaze color (a diamond for a
+    connector), and an arrow each way it goes.</li>
+    <li>Blades to parking and the rail trail, where you&rsquo;d decide to head for one: where the
+    way there leaves a loop.</li>
+    <li>The logos of the organizations that hold a conservation restriction on the land it stands
+    on, if any.</li>
+  </ul>
+  <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs of just
+  this kind: each blazed trail named on a blade, with its color and arrows, and the way to
+  parking and the rail trail. Miller Hill and Highland could have the same, from their blazes
+  as they are (<a href="blaze_plan/">their plans are on the map</a> too).</p>
+  <p style="margin-top:16px">Sample signposts (click any post on <a href="blaze_plan/">the map</a> for its own):</p>
+  <div class="sample-posts"><div class="sample-post"><div class="sample-id">A2</div><div class="blade"><span class="disc" style="background:#d62828;color:#fff;">&larr;</span><span class="t">Adams Loop</span><span class="disc" style="background:#d62828;color:#fff;">&uarr;</span></div><div class="blade"><span class="t">To Adams Street Parking</span><span class="disc" style="background:#d62828;color:#fff;">&darr;</span></div></div><div class="sample-post"><div class="sample-id">C6</div><div class="blade"><span class="disc" style="background:#f2c200;color:#1b2a33;">&larr;</span><span class="t">College Rock Loop</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&rarr;</span></div><div class="blade"><span class="disc" style="background:#1f9e4a;color:#fff;">&larr;</span><span class="t">Beaver Brook Cross Trail 1</span></div><div class="blade"><span class="t">To Beaver Brook Loop</span><span class="diamond" style="background:#1e6fd9;border:1px solid #fff"><span style="color:#fff">&darr;</span></span></div></div><div class="sample-post"><div class="sample-id">F9</div><div class="blade"><span class="t">Fairbanks Loop</span><span class="disc" style="background:#f07800;color:#fff;">&uarr;</span><span class="disc" style="background:#f07800;color:#fff;">&darr;</span></div><div class="blade"><span class="t">Rocky Woods Loop</span><span class="disc" style="background:#1f9e4a;color:#fff;">&uarr;</span><span class="disc" style="background:#1f9e4a;color:#fff;">&rarr;</span></div><div class="blade"><span class="t">Adams Street Parking</span><span class="plain">&darr;</span></div><div class="blade"><span class="t">Dunster Road Parking</span><span class="plain">&darr;</span></div></div></div>
 
   <h2>Entry Kiosks</h2>
   <p>Kiosks at major entry points will have a full map of the area, a description of the

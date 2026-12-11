@@ -44,7 +44,7 @@
         "degree": 3,
         "cluster_size": 1,
         "zone": "R",
-        "sign": "R13"
+        "sign": "R14"
       },
       "geometry": {
         "type": "Point",
@@ -61,7 +61,7 @@
         "degree": 3,
         "cluster_size": 1,
         "zone": "R",
-        "sign": "R14"
+        "sign": "R13"
       },
       "geometry": {
         "type": "Point",
@@ -305,7 +305,7 @@
         "degree": 3,
         "cluster_size": 1,
         "zone": "C",
-        "sign": "C26"
+        "sign": "C25"
       },
       "geometry": {
         "type": "Point",
@@ -836,7 +836,7 @@
         "degree": 5,
         "cluster_size": 1,
         "zone": "C",
-        "sign": "C9"
+        "sign": "C10"
       },
       "geometry": {
         "type": "Point",
@@ -853,7 +853,7 @@
         "degree": 4,
         "cluster_size": 1,
         "zone": "C",
-        "sign": "C12"
+        "sign": "C13"
       },
       "geometry": {
         "type": "Point",
@@ -1946,7 +1946,7 @@
         "degree": 3,
         "cluster_size": 1,
         "zone": "C",
-        "sign": "C10",
+        "sign": "C9",
         "entry": true,
         "connects": "Adams Street through Ridgetop Farm (public right of way)",
         "drive_to": [
@@ -2024,7 +2024,7 @@
         "degree": 3,
         "cluster_size": 1,
         "zone": "C",
-        "sign": "C13"
+        "sign": "C12"
       },
       "geometry": {
         "type": "Point",
@@ -2594,7 +2594,7 @@
         "number": 353,
         "degree": 3,
         "zone": "C",
-        "sign": "C25"
+        "sign": "C26"
       },
       "geometry": {
         "type": "Point",
@@ -7160,6 +7160,276 @@
         "coordinates": [
           -71.4379819,
           42.1822361
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 648,
+        "degree": 3,
+        "zone": "C",
+        "no_sign": true,
+        "junction": true,
+        "code": "J349"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4957854,
+          42.1863228
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 649,
+        "degree": 3,
+        "zone": "R",
+        "no_sign": true,
+        "junction": true,
+        "code": "J350"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.5028348,
+          42.170613
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 650,
+        "degree": 3,
+        "zone": "C",
+        "no_sign": true,
+        "junction": true,
+        "code": "J351"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4981709,
+          42.18502
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 651,
+        "degree": 3,
+        "zone": "C",
+        "no_sign": true,
+        "junction": true,
+        "code": "J352"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.5027243,
+          42.1833314
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 652,
+        "degree": 3,
+        "zone": "F",
+        "no_sign": true,
+        "junction": true,
+        "code": "J353"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.49145,
+          42.163547
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 653,
+        "degree": 3,
+        "zone": "F",
+        "no_sign": true,
+        "junction": true,
+        "code": "J354"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4967646,
+          42.1684266
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 654,
+        "degree": 3,
+        "zone": "F",
+        "no_sign": true,
+        "junction": true,
+        "code": "J355"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4903985,
+          42.1622543
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 655,
+        "degree": 3,
+        "zone": "N",
+        "no_sign": true,
+        "junction": true,
+        "code": "J356"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.502183,
+          42.1677702
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 656,
+        "degree": 3,
+        "zone": "N",
+        "no_sign": true,
+        "junction": true,
+        "code": "J357"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.5006328,
+          42.1686281
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 657,
+        "degree": 3,
+        "zone": "C",
+        "no_sign": true,
+        "junction": true,
+        "code": "J358"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.5019245,
+          42.1840657
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 658,
+        "degree": 3,
+        "zone": "F",
+        "no_sign": true,
+        "junction": true,
+        "code": "J359"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.491452,
+          42.167114
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 659,
+        "degree": 3,
+        "zone": "N",
+        "no_sign": true,
+        "junction": true,
+        "code": "J360"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.5028446,
+          42.1673187
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 660,
+        "degree": 3,
+        "zone": "N",
+        "no_sign": true,
+        "junction": true,
+        "code": "J361"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.50419,
+          42.16771
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 661,
+        "degree": 3,
+        "zone": "W",
+        "no_sign": true,
+        "junction": true,
+        "code": "J362"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4373634,
+          42.1768618
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 662,
+        "degree": 3,
+        "zone": "W",
+        "no_sign": true,
+        "junction": true,
+        "code": "J363"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -71.4381914,
+          42.1798522
         ]
       }
     }

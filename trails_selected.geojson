@@ -868,7 +868,7 @@
           [
             "narrow",
             0.0,
-            95.1
+            79.1
           ]
         ],
         "osm_ways": [
@@ -881,15 +881,12 @@
             293,
             6
           ]
-        ]
+        ],
+        "geometry_note": "starts at The Main Trail's bend east of R18, where they meet; the line along The Main Trail to R18 removed (Jason, 2026-12-11); ends where it leaves Three Sisters West, 11 m from R13, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.5030262,
-            42.1705872
-          ],
           [
             -71.5028348,
             42.170613
@@ -933,18 +930,6 @@
           [
             -71.5028447,
             42.1713769
-          ],
-          [
-            -71.5028642,
-            42.1714118
-          ],
-          [
-            -71.5028716,
-            42.1714429
-          ],
-          [
-            -71.5028642,
-            42.1714118
           ]
         ]
       }
@@ -1593,7 +1578,8 @@
         "osm_ways": [
           130568139,
           1380865697
-        ]
+        ],
+        "geometry_note": "ends where it leaves Log Run, 12 m from C23, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
@@ -1745,10 +1731,6 @@
           [
             -71.4981709,
             42.18502
-          ],
-          [
-            -71.498096,
-            42.185108
           ]
         ]
       }
@@ -4388,23 +4370,12 @@
         "osm_ways": [
           131422211,
           162563122
-        ]
+        ],
+        "geometry_note": "starts where it leaves Austin's Folley, 17 m from F8, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4921454,
-            42.1690689
-          ],
-          [
-            -71.492064,
-            42.169059
-          ],
-          [
-            -71.4921454,
-            42.1690689
-          ],
           [
             -71.4921721,
             42.1690929
@@ -4736,7 +4707,7 @@
           [
             "narrow",
             0.0,
-            528.1
+            519.3
           ]
         ],
         "osm_ways": [
@@ -4751,15 +4722,12 @@
             44,
             42
           ]
-        ]
+        ],
+        "geometry_note": "starts where it leaves Walker Trail, 8 m from C3, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.499297,
-            42.1930674
-          ],
           [
             -71.4991975,
             42.1930686
@@ -6985,6 +6953,10 @@
             42.1671559
           ],
           [
+            -71.491452,
+            42.167114
+          ],
+          [
             -71.4914799,
             42.1671062
           ],
@@ -8186,7 +8158,8 @@
           131413488,
           162497038,
           1380349744
-        ]
+        ],
+        "geometry_note": "ends where it leaves Milford Byway, 11 m from C25, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
@@ -8366,10 +8339,6 @@
           [
             -71.5027243,
             42.1833314
-          ],
-          [
-            -71.5025906,
-            42.1833424
           ]
         ]
       }
@@ -9570,12 +9539,13 @@
           [
             "narrow",
             0.0,
-            274.6
+            257.7
           ]
         ],
         "osm_ways": [
           162500137
-        ]
+        ],
+        "geometry_note": "ends where it leaves \"BB\", 20 m from J10, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
@@ -9659,18 +9629,6 @@
           [
             -71.49145,
             42.163547
-          ],
-          [
-            -71.491406,
-            42.163566
-          ],
-          [
-            -71.491308,
-            42.163663
-          ],
-          [
-            -71.491323,
-            42.1636482
           ]
         ]
       }
@@ -12152,7 +12110,8 @@
           130355594,
           133164273,
           309663079
-        ]
+        ],
+        "geometry_note": "ends where it leaves Three Ledges, 16 m from F16, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
@@ -12260,10 +12219,6 @@
           [
             -71.4967646,
             42.1684266
-          ],
-          [
-            -71.4966022,
-            42.1683438
           ]
         ]
       }
@@ -12279,7 +12234,7 @@
           [
             "narrow",
             0.0,
-            349.5
+            333.4
           ]
         ],
         "osm_ways": [
@@ -12288,23 +12243,12 @@
           162500134,
           1380319202,
           1380319204
-        ]
+        ],
+        "geometry_note": "starts where it leaves Connector D, 16 m from J323, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.501805,
-            42.1671093
-          ],
-          [
-            -71.5018615,
-            42.1671355
-          ],
-          [
-            -71.5019364,
-            42.1671411
-          ],
           [
             -71.50199,
             42.1671411
@@ -12340,6 +12284,10 @@
           [
             -71.502784,
             42.1673061
+          ],
+          [
+            -71.5028446,
+            42.1673187
           ],
           [
             -71.5028616,
@@ -14178,26 +14126,15 @@
         "source": "trailforks",
         "osm_ways": [
           306426103
-        ]
+        ],
+        "geometry_note": "ends at Beaver Brook Way's bend west of C17, where they meet; the line beside Beaver Brook Way to C17 removed (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
           [
-            -71.4955483,
-            42.18637645
-          ],
-          [
-            -71.4955708,
-            42.1863669
-          ],
-          [
-            -71.4956501,
-            42.1863757
-          ],
-          [
-            -71.4957921,
-            42.1863582
+            -71.4957854,
+            42.1863228
           ],
           [
             -71.4959297,
@@ -15197,7 +15134,7 @@
           [
             "narrow",
             0.0,
-            99.6
+            86.6
           ]
         ],
         "osm_ways": [
@@ -15205,15 +15142,12 @@
           133172405,
           160644599,
           228164370
-        ]
+        ],
+        "geometry_note": "starts where it leaves Quarry Loop 1, 13 m from J397, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4903784,
-            42.1623705
-          ],
           [
             -71.4903985,
             42.1622543
@@ -16297,15 +16231,12 @@
         "source": "trailforks",
         "osm_ways": [
           1380319233
-        ]
+        ],
+        "geometry_note": "starts where it leaves Eagle's Nest, 14 m from N11, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.5021648,
-            42.1676453
-          ],
           [
             -71.502183,
             42.1677702
@@ -17275,7 +17206,7 @@
           [
             "narrow",
             0.0,
-            525.4
+            514.4
           ]
         ],
         "osm_ways": [
@@ -17284,15 +17215,12 @@
           694305135,
           694305136,
           694305137
-        ]
+        ],
+        "geometry_note": "starts where it leaves Toejam, 10 m from F2, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.489476,
-            42.171081
-          ],
           [
             -71.4894882,
             42.1709931
@@ -18998,21 +18926,18 @@
           [
             "narrow",
             0.0,
-            74.2
+            63.0
           ]
         ],
         "osm_ways": [
           130355594,
           1380319236
-        ]
+        ],
+        "geometry_note": "starts where it leaves Nemba Way, 11 m from N4, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.5006487,
-            42.1685275
-          ],
           [
             -71.5006328,
             42.1686281
@@ -21033,15 +20958,12 @@
         "source": "trailforks",
         "osm_ways": [
           1380319208
-        ]
+        ],
+        "geometry_note": "starts where it leaves Mind the Gap, 9 m from N8, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4977384,
-            42.1681343
-          ],
           [
             -71.4976341,
             42.1681352
@@ -22365,7 +22287,8 @@
         ],
         "osm_ways": [
           955962029
-        ]
+        ],
+        "geometry_note": "ends where it leaves Challenger Exit, 15 m from C24, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
@@ -22865,18 +22788,6 @@
           [
             -71.5019551,
             42.1840546
-          ],
-          [
-            -71.501909,
-            42.1840424
-          ],
-          [
-            -71.50188,
-            42.1840348
-          ],
-          [
-            -71.5018456,
-            42.1839644
           ]
         ]
       }
@@ -22964,6 +22875,10 @@
             42.1841129
           ],
           [
+            -71.5019245,
+            42.1840657
+          ],
+          [
             -71.501909,
             42.1840424
           ],
@@ -22981,34 +22896,18 @@
         "name": "",
         "pdf_name": "",
         "source": "gpx 2026-10-11",
-        "geometry_note": "first 17 m shares Fairbanks Trail's line out of F12",
+        "geometry_note": "first 17 m shares Fairbanks Trail's line out of F12; starts where it leaves Fairbanks Trail, 17 m from F11, not drawn on it to there (Jason, 2026-12-11)",
         "widths": [
           [
             "narrow",
             0.0,
-            108.9
+            91.8
           ]
         ]
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4914282,
-            42.1669972
-          ],
-          [
-            -71.49139,
-            42.167
-          ],
-          [
-            -71.49142,
-            42.16704
-          ],
-          [
-            -71.49145,
-            42.16707
-          ],
           [
             -71.49145,
             42.16711
@@ -23451,19 +23350,12 @@
         "source": "osm, added in the editor 2026-10-21",
         "osm_ways": [
           165387001
-        ]
+        ],
+        "geometry_note": "starts where it leaves NEMBA Connector, 12 m from J434, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.5029824,
-            42.1673478
-          ],
-          [
-            -71.5029014,
-            42.1673096
-          ],
           [
             -71.5028562,
             42.1672882
@@ -23556,15 +23448,12 @@
         "osm_ways": [
           133235171,
           160930439
-        ]
+        ],
+        "geometry_note": "starts where it leaves Dirty Little Secret, 11 m from J358, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.5041662,
-            42.1675694
-          ],
           [
             -71.5041948,
             42.1676659
@@ -23576,6 +23465,10 @@
           [
             -71.5042457,
             42.1675704
+          ],
+          [
+            -71.5042447,
+            42.1675634
           ],
           [
             -71.5042377,
@@ -23921,6 +23814,10 @@
           [
             -71.5018908,
             42.167149
+          ],
+          [
+            -71.5020387,
+            42.1671949
           ],
           [
             -71.5021537,
@@ -29876,6 +29773,10 @@
             42.179796
           ],
           [
+            -71.4381914,
+            42.1798522
+          ],
+          [
             -71.438291,
             42.180064
           ],
@@ -30342,15 +30243,12 @@
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           239371677
-        ]
+        ],
+        "geometry_note": "starts where it leaves osm_808132683, 13 m from W17, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4373727,
-            42.1767438
-          ],
           [
             -71.4373634,
             42.1768618
@@ -32083,19 +31981,12 @@
         "source": "osm track, added 2026-11-25 (zone W, Wenakeening Woods; well used on the Strava heatmap)",
         "osm_ways": [
           276490499
-        ]
+        ],
+        "geometry_note": "starts where it leaves Cross Street, 13 m from J641, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [
-            -71.4384979,
-            42.1840002
-          ],
-          [
-            -71.4385285,
-            42.1840543
-          ],
           [
             -71.4384979,
             42.1840002
@@ -32208,7 +32099,8 @@
       "properties": {
         "id": "trace_w6_east",
         "name": "",
-        "source": "from Jason's GPS track of 2026-12-06 (Strava), J347 to W7 (it was traced from the Strava heatmap 2026-11-25, then retraced on the heat's ridge 2026-12-07); not in OSM"
+        "source": "from Jason's GPS track of 2026-12-06 (Strava), J347 to W7 (it was traced from the Strava heatmap 2026-11-25, then retraced on the heat's ridge 2026-12-07); not in OSM",
+        "geometry_note": "ends where it leaves Outer Loop, 14 m from W7, not drawn on it to there (Jason, 2026-12-11)"
       },
       "geometry": {
         "type": "LineString",
@@ -32280,10 +32172,6 @@
           [
             -71.438161,
             42.17986
-          ],
-          [
-            -71.438066,
-            42.179751
           ]
         ]
       }

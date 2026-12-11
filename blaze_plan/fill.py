@@ -71,8 +71,10 @@ def fill(net, w, loops, cuts, conns, main_edges, forest, ring_xy, n_max=10, min_
 
 
 def sign_path(net, labels):
-    """The trails from sign to sign along labels, each leg the shortest way"""
+    """The trails from place to place along labels (intersections' data numbers, or sign
+    labels), each leg the shortest way"""
     by = {n.get("sign"): k for k, n in net.nodes.items() if n.get("sign")}
+    by.update({k: k for k in net.nodes})
     out = []
     for a, b in zip(labels, labels[1:]):
         direct = [e for e in net.edges if {e["u"], e["v"]} == {by[a], by[b]}]

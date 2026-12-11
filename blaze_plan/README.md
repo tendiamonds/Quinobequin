@@ -1,27 +1,35 @@
-# An alternate plan for blazes and signs
+# The Blazed Loops Plan: blazes and signs
 
-A draft (December 2026), not adopted: the Upper Charles Forest blazed from a blank slate
-as loops, cross trails and connectors, with signs like Wenakeening Woods' new ones (a
-blade per blazed trail, its color and arrows, and blades to parking and the rail trail
-where the way there leaves each loop); and sign plans for Miller Hill and Highland from their blazes and names as they are.
+An option for discussion (December 2026; the other is the Numbered Zones Plan, `../plans.py`):
+the Upper Charles Forest blazed from a blank slate as loops, cross trails and connectors,
+with signs like Wenakeening Woods' new ones (a blade per blazed trail, its color and
+arrows, and blades to parking and the rail trail where the way there leaves each loop);
+and sign plans for Miller Hill and Highland from their blazes and names as they are.
 NOTES.md item 16 has the decisions and what's open.
 
 - `index.html`: the map of it (published, linked from the About page): https://tendiamonds.github.io/Quinobequin/blaze_plan/
-- `owners.html`: whose land its signposts stand on and its blazes cross, the CRs, and
-  today's plan beside it (`owners.py`, after `review.py`).
+- `owners.html`: its owner report, laid out like the Numbered Zones Plan's (`owners.py`,
+  after `review.py`): the CRs, then public and private owners, with their posts (linked to
+  the map, `?post=A7`), the blazing on their land, and the same owner in the other report.
+- `land.py`: whose land a post or a point on a trail is on (owner, town, CR); `review.py`
+  puts each post's in `plan.json`, for its panel, both owner reports and About.
 - `plan.json`: the same plan as data: routes (name, kind, color, lines), posts (number, blades).
   `pdf_map.py` draws it as an 11 x 17 too (`upper_charles_map_plan_11x17.pdf`, by the build).
 
 ## The vocabulary
 
 - **Loops**: a main loop in each part of the forest, each its own color.
-- **Cross trails**: leave a loop and come back to the same loop (across it, or round the
-  outside). White where a loop has one; where it has more, each its own color, none the
-  color of a loop, cross trail or connector within 400 m.
-- **Connectors**: diamonds in the color of the loop they lead to (facing you, the loop
-  ahead), so a connector's color changes with your direction. From an entrance, the loop's color.
-- Shapes could tell the kinds apart on the trees: loops rectangles, cross trails dots,
-  connectors diamonds.
+- **Cross trails**: more trails within a loop's area (across the loop, round its outside,
+  or between its other blazed trails). White where a loop has one; where it has more,
+  each its own color, none the color of a loop, cross trail or connector within 400 m.
+- **Connectors**: join the areas the loops cover to one another, not necessarily at the
+  loops themselves. Diamonds in the color of the area they lead to (its loop's color;
+  facing you, the area ahead), so a connector's color changes with your direction.
+- **Spurs**: from a way in (parking, the rail trail) to its loop: the loop's color both
+  ways, as dots. Cross trails would be dots too, but never their loop's color, so a dot in
+  the loop's own color is a spur.
+- Shapes could tell the kinds apart on the trees: loops rectangles, cross trails and
+  spurs dots, connectors diamonds.
 - **Signposts** where blazed trails meet and at each way in, numbered by loop: its letter
   (X for the Middle Loop until it's named), from its way in, clockwise round it, then the
   posts on its cross trails and on connectors nearer it than any other loop
@@ -40,6 +48,7 @@ are used) and what's made from it, kept in `strava_review/blaze/` (gitignored). 
     python review.py heat.pkl forest.json hm.json design.json ../strava_review/blaze_plan.html
     python review.py heat.pkl forest.json hm.json design.json index.html --public plan.json
     python owners.py                                         # owners.html, from plan.json
+    python boundary.py .. OUT.json                           # what-if: blazes on public land only
 
 (numpy and scipy; `-X utf8` on Windows.) The design's rules are at the top of `design.py`
 (the areas, the Main Trail, the trails to blaze: `REQUIRED`) and `forest.py` (names,

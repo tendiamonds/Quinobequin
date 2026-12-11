@@ -432,8 +432,25 @@ date as things change; dates are when something was learned or decided.
     sign): the map on your phone (a QR code to the live map: the kiosk is at an entrance) and
     the signs (the plan; zone A's temporary ones, the white tags with an example; the footer's
     temporary-sign line then goes). Not on the tabloid (Jason): it keeps the footer line.
-16. **An alternate plan: blazes and signs like Wenakeening's** (Jason, 2026-12-10; a draft,
-    not adopted: "may be a much better plan than my original"). Walking Wenakeening and
+16. **The Blazed Loops Plan: blazes and signs like Wenakeening's** (Jason, 2026-12-10; a
+    draft, not adopted: "may be a much better plan than my original"; named 2026-12-11, and
+    the numbered plan the Numbered Zones Plan: "be prepared to make this the plan, and the
+    Numbered Zones Plan the alternate, as I like this sooo much more". The names and which
+    is current are in `plans.py`; About has a "Two Sign Plans" section comparing them, and
+    the Blazed Loops Plan's owners page keeps its comparison with the zones' signs). Then
+    made an equal option (same day): its owner report laid out like the zones' (`land.py`,
+    `owners.py`), each owner and CR linked to the same row in the other report, which has a
+    column for it too; a post's panel like the map's sign panel (area, temporary sign, way
+    in, owner and CR, hovering lights up the owner's posts, its sign, its trails with the
+    next posts; `?post=A7`); About with a card row and a section for each plan (the zones'
+    Print the Map, Zoning Philosophy, Sign Design and Temporary Signs; the loops' Print the
+    Map, Blazing Philosophy with a table of loops, Sign Design with sample signposts), the
+    current first, and the comparison table's rows alike. **Neither is being signed**
+    (Jason, same day): both are options for discussion. What sets the zones apart: they
+    match the temporary signs, and their blazes are the ones on the ground, so they're on the
+    interactive map used in the field until the forest is reblazed. `plans.ON_MAP` (was
+    CURRENT) says which the map shows and About puts first; the poster's panel says the
+    committee "is weighing two options", and "if this numbering is chosen". Walking Wenakeening and
     Miller Hill: their maps and blazing are better than the forest's, and Wenakeening's new
     signs (cedar posts, dark green blades: a trail's name with a disc in its blaze color and
     arrows, and blades to parking and the rail trail; photos kept local) wouldn't be
@@ -452,7 +469,7 @@ date as things change; dates are when something was learned or decided.
     and these blazed: R21-R19-R20-R16-R14, R19-R13, Burial By-pass, A15-A8, B13-B14 (Krusher,
     the trail between them), Challenger, Dennis Playground, A5-A6-A9-A7 (the Town Forest
     Trail, then to A7 by A11), and 7-11 (R18-R13; Jason, 2026-12-10); and a connector from the Main Trail
-    to Fairbanks' black cross trail down One Ledges (R9, Nemba Way to N1, One Ledges to N18,
+    to Fairbanks' black cross trail (Cross Trail 4; blue since 2026-12-11) down One Ledges (R9, Nemba Way to N1, One Ledges to N18,
     Three Ledges to F16: Jason, same day), blazed after the fill (`REQUIRED_LATE`: before
     it, it took the black trail's place). Giggity was blazed already (the Rocky Woods Loop,
     R8-R3, and a white cross trail, R3-R1). Also an 11 x 17 of it (`upper_charles_map_plan_11x17.pdf`,
@@ -468,8 +485,8 @@ date as things change; dates are when something was learned or decided.
     trails' posts and the connectors' nearer it than any other loop; where loops meet, the
     first of C A B F R and the Middle Loop. A1, C1 and F1 are where they are today. The
     Middle Loop is X until it has a name (M is Miller Hill's). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
-    Rocky Woods, and a Middle Loop), 13 cross trails, 30 of 48 km blazed, 70 posts (A1-A16,
-    B1-B11, C1-C11, F1-F15, R1-R11, X1-X6). White blazes on the PDFs have a darker edge: on
+    Rocky Woods, and a Middle Loop), 14 cross trails, 30 of 48 km blazed, 67 posts (A1-A15,
+    B1-B11, C1-C11, F1-F15, R1-R10, X1-X5; since the changes of 2026-12-11). White blazes on the PDFs have a darker edge: on
     paper, Right Turn Clyde and Farm Way (white cross trails) looked unblazed (Jason).
     **Wayfinding** (Jason, 2026-12-10: too many blades to the entrances, and they should be
     where you'd decide: A6, not A7): on each loop and the Main Trail, a blade to each way
@@ -486,11 +503,101 @@ date as things change; dates are when something was learned or decided.
     blade shows every way its trail goes from the post, the way you came too; one blade per
     place a connector leads (X4: To Adams Loop → ↓); the post faces you coming in on a trail
     that ends or branches off there, so the trail through it reads both ways; two ways in
-    one direction (a Y) get diagonals (B6: ↖ ↗). Miller Hill and Highland's too. Miller
+    one direction (a Y) get diagonals (B6: ↖ ↗). Miller Hill and Highland's too.
+    **Cross trail colors** (Jason, 2026-12-11: two white Fairbanks cross trails, 38 m
+    apart): each loop's cross trails are colored together (`cut_colors` in forest.py), the
+    fewest sharing and those that do farthest apart, then the earliest in CUT_COLORS. None
+    share now: Fairbanks white, yellow, purple, blue, black (1-5); Adams yellow, white,
+    blue (1-3; were white, black, yellow; since the Middle Loop change, Adams has four:
+    white, yellow, black, blue). The page's lists pick a trail out on the map.
+    **Named trails kept whole** (Jason, same day: Beaver Brook's two cross trails each had
+    part of Krusher): a loop's cross trails are regrouped (`regroup_cuts` in forest.py),
+    the same trails, joined by name first; then a connector that ends on a cross trail, where
+    its trail goes on along the cross trail to the loop it leads to, goes on to the loop
+    (`extend_connectors`; Jason: "allowing connectors to extend through cross trails"). So
+    Log Run (C6-B8), Battle Scar (C6-B4), Right Turn Clyde (X4-A14) and Holliston Highway
+    (from A15 to A4) are each one connector. Beaver Brook has one cross trail, white, all of
+    Krusher (B7-B10, ending on the Battle Scar connector); Adams Cross Trail 1 is the 140 m
+    of Firepit, Campfire Trail and Do You Feel Lucky between A15 and A16, both ends on
+    connectors (both since changed: the Middle Loop by hand, below). Same trails blazed,
+    same posts and numbers. Connectors with no trail (where
+    loops touch) are left out; the page listed them as 0 m. Middle Sister stays split (a
+    connector each side of the Rocky Woods Loop); loops that follow part of a trail and turn
+    off it (Holliston Highway, Milford Byway, Knee Jerk, Giggity, Top Down) are left as
+    they are. **Wording** (Jason, same day): connectors join the areas the loops cover to
+    one another, not necessarily at the loops; cross trails are more trails within a loop's
+    area. So the page, README, About and the PDF's legend say.
+    **Private land, held in reserve** (Jason, 2026-12-11: "keep that in our pocket for when
+    we find out what the private landowners say"). Nine posts are on private land, NEMBA's
+    R10 aside: A5 and C4 within 7 m of town land (the parcel lines aren't that exact); C5,
+    C10, R11 25-60 m from it; R3, R7, R8, R9 deep in it (Rocky Woods Cross Trail 2 and the
+    7-11 connector make them: unblazing those drops all four, and 7-11 with them). Or as at
+    Wenakeening, where the trails go onto private land unblazed, with a sign at the line
+    ("private land from here, be respectful"; Jason will photograph it): `blaze_plan/boundary.py`
+    (and `boundary_page.py`, a local map). Then 4.6 of 29.8 km unblazed (the Fairbanks
+    Loop's south 1.4 km, Rte 85 Realty; Rocky Woods' west 0.85 km and the Main Trail's 0.4;
+    the College Rock and Beaver Brook side by C4 and C5, 0.6; most of Adams Cross Trail 3),
+    the 9 posts dropped and 23 boundary posts added (84, against 70; maybe 15-18 with the
+    mostly private cross trails dropped and the parcel lines checked). An overlay, not a
+    redesign: done for real, the loops would be laid out knowing where the gaps are. (Those
+    counts are from before the Middle Loop change; with it, 59 kept + 23 = 82, against 68.)
+    **The Middle Loop by hand** (Jason, 2026-12-11: it should share only A8-A9 with the Adams
+    Loop): `LOOPS_BY_HAND` in design.py, set before the other loops are chosen, its ring by
+    data number (plan A8 A9 X3 X2 X5 X4), 2.5 km (was 3.3). The
+    main loops' 5% sharing limit (`MAIN_SHARE`) doesn't count a loop by hand: counted, the
+    Adams Loop gave up A8-A9 for a worse one, and a second Fairbanks loop appeared. What was
+    inside the Adams Loop is Adams's now: Cross Trail 1 all of Holliston Highway inside it
+    (A4-A15-A10, white), Cross Trail 2 Deer Way and all of Right Turn Clyde (A7-A15-A14,
+    yellow; `REQUIRED` has it); Burial By-pass is Cross Trail 3 (black: four
+    cross trails, four colors free there), Town Forest Trail Cross Trail 4 (blue). Firepit,
+    Campfire Trail and Do You Feel Lucky are unblazed (they were a 140 m piece between
+    connectors), so two posts go; the old X4 is A15. Other loops bent by not sharing: tried
+    `MAIN_SHARE` at 10% and 20%; only Beaver Brook changes (it would drop North Star,
+    Uberberm and part of Top Down for Battle Scar and Gulley, 171 m shared with College Rock:
+    2.0 km, more used, less round). Not done, and not wanted (Jason, same day: the Beaver
+    Brook and College Rock loops meeting is fine, their posts' areas don't overlap).
+    **North Star at C17** (Jason, same day): it meets Beaver Brook Way at the bend about
+    20 m west of C17, not beside it to C17; its line there was doubled. Now it ends at the
+    bend, at a new unsigned junction (number 648; `geometry_note` on tf_94); no sign label
+    moved. The plan's C4 is that junction now (it was C17); the Beaver Brook and College Rock
+    loops share Beaver Brook Way C5-C4, 78 m. **Nothing of the numbered plan** (Jason,
+    2026-12-11): the alternate plan mentions nothing of today's numbered plan but its
+    temporary signs. Its settings (`REQUIRED`, `REQUIRED_LATE`, `LOOPS_BY_HAND`, the ways in,
+    the ways out) are by intersection data number, not today's labels (which every build
+    renumbers); the plan came out identical. A post's sign no longer says "today's sign
+    C3", only, where one stands, "a temporary sign, A1, stands here now" (`POSTED_SIGNS`);
+    the page's note on today's labels is gone, the Main Trail runs "from Cell Tower Trail",
+    and Highland's parking is "Highland Street Parking" (was "(H5)"). The owners page still
+    sets today's plan beside it (a question for Jason). **No black blazes** (Jason, same
+    day): out of `CUT_COLORS`. Burial By-pass is green; Fairbanks Cross Trails 1 and 2 share
+    white, 196 m apart (five cross trails, four colors free); Fairbanks 4 yellow, 5 blue;
+    Rocky Woods 1 blue, 2 white.
+    **Doubled trail ends fixed** (Jason, same day: all 20 on the review page,
+    `doubled_ends.py`): each trail end drawn on another trail's line into a junction now
+    ends where it leaves it (`geometry_note` on each). 13 got a junction there; 7 were
+    trimmed less than 10 m from a sign (C3, F2, F8, N8, R13, and junctions 323, 641), so the
+    build still joins them at the sign (its 10 m snap) and only the lines changed. The
+    numbered plan renumbered four pairs (R13/R14, C9/C10, C12/C13, C25/C26; none posted).
+    In the alternate plan, Battle Scar now meets Log Run 12 m short of the College Rock Loop
+    (junction 650), so `REQUIRED` has that 12 m and Battle Scar: Log Run is one connector
+    (C6-B8), Battle Scar Beaver Brook Cross Trail 1 (green), Krusher Cross Trail 2 (white).
+    **One post for two close junctions** (same day): junctions 20 m or less apart, joined by
+    a blazed trail, have one post (`ONE_POST_M` in signplan.py), at the one on a loop, with
+    both junctions' blades: C6 (with Battle Scar's junction 12 m off) and R4 (both sides of
+    Middle Sister's crossing of the Rocky Woods Loop, 16 m). R numbers after R4 moved down
+    one; 67 posts. **7-11 at R18**, the same (Jason, same day):
+    it leaves The Main Trail at the bend 16 m east of R18, not at R18; it starts there now
+    (junction 649; no label moved). The plan's post is there, R8; R8 and R9 swapped numbers.
+    **Spurs** (Jason, same day): the trails from a way in to its loop are a kind of their
+    own, not connectors: the loop's color both ways, as dots (cross trails would be dots
+    too, but never their loop's color). Four: Adams Street Parking (A1-A2), College Rock
+    Park (C1-C10), and the rail trail to the Middle Loop (X1-X2) and to Beaver Brook
+    (B1-B2). Their blades have the loop's disc both ways; the page lists them, the PDF draws
+    them as dots in the loop's color.
+    Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders
-    by place); black blazes (three cross trails; hard to see); the stretch the Adams and
-    Middle loops share; whether numbers stay, as small plates on the posts; and the
+    by place); whether numbers stay, as small plates on the posts; and the
     landowners', DCR's, The Trustees' and NEMBA's say. The numbered plan (and the zones) stay
     as they are until this is decided.
 

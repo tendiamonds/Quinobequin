@@ -20,6 +20,7 @@ from collections import OrderedDict, defaultdict
 
 from reports import build_reports_page
 from crs import CRS, holders_text, sign_checks, sign_crs
+import plans
 from trailmap import build_map_page, build_trail_int_map, curve_trails, dist_m, maps_menu_html
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
@@ -586,6 +587,23 @@ PAGE_CSS = COMMON_CSS + """
   nav.topnav a:hover { color: white; text-decoration: none; }
   nav.topnav .brand { font-weight: 700; font-size: 15px; margin-right: 12px; }
   table.report { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
+  .container h3 { font-size: 16px; margin: 22px 0 8px; color: #2c3e50; }
+  .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+  .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
+  .sample-id { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; margin-bottom: 4px; }
+  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
+           justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
+  .blade .t { flex: 1; text-align: center; }
+  .disc { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+          font: 700 13px/1 Arial, sans-serif; flex: none; }
+  .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
+  .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .plain { font: 700 15px/1 Arial, sans-serif; }
+  table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
+  table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
+  table.plans tr:first-child th { background: #f7f7f7; border-bottom: 2px solid #ddd; }
+  table.plans th { width: 22%; color: #555; font-weight: 600; }
+  table.plans tr:first-child th + th { width: 39%; color: #222; }
   table.report th { text-align: left; padding: 8px 10px; background: #f7f7f7;
                     border-bottom: 2px solid #ddd; font-size: 12px; color: #555;
                     text-transform: uppercase; letter-spacing: 0.5px; }
@@ -606,7 +624,8 @@ PAGE_CSS = COMMON_CSS + """
 """
 
 
-def nav_html(active):
+def nav_html(active, root=""):
+    """The site's top bar; root: the way from the page to the site's root ("" or "../")"""
     items = [
         ("index.html", "Home"),
         ("map.html", "Map"),
@@ -616,8 +635,8 @@ def nav_html(active):
     parts = ['<nav class="topnav">']
     for href, label in items:
         style = "color:white;text-decoration:underline" if label.lower() == active else ""
-        parts.append('<a href="%s" style="%s">%s</a>' % (href, style, label))
-    parts.append(maps_menu_html("uc", ""))
+        parts.append('<a href="%s%s" style="%s">%s</a>' % (root, href, style, label))
+    parts.append(maps_menu_html("uc", root))
     parts.append("</nav>")
     return "\n".join(parts)
 
@@ -645,6 +664,168 @@ def zone_link(zone):
 # ---------------------------------------------------------------------------
 # Page builders
 # ---------------------------------------------------------------------------
+
+def blade_html(b):
+    """One blade of a Blazed Loops Plan signpost, as its map draws it"""
+    arrow = {"ahead": "&uarr;", "left": "&larr;", "right": "&rarr;", "back": "&darr;", "ahead-left": "&nwarr;",
+             "ahead-right": "&nearr;", "back-left": "&swarr;", "back-right": "&searr;"}
+    ink = lambda c: "#1b2a33" if (c or "").lower() in ("#ffffff", "#f2c200") else "#fff"
+
+    def mark(a):
+        if b["kind"] == "way":
+            return '<span class="plain">%s</span>' % arrow[a]
+        if b["kind"] == "connector":
+            return ('<span class="diamond" style="background:%s;border:1px solid #fff"><span style="color:%s">%s</span></span>'
+                    % (b.get("color") or "#777", ink(b.get("color")), arrow[a]))
+        return ('<span class="disc" style="background:%s;color:%s;%s">%s</span>'
+                % (b["color"], ink(b["color"]), "border:1px solid #999" if b["color"] == "#ffffff" else "", arrow[a]))
+    left = "".join(mark(a) for a in b["arrows"] if "left" in a)
+    right = "".join(mark(a) for a in b["arrows"] if "left" not in a)
+    return '<div class="blade">%s<span class="t">%s</span>%s</div>' % (left, b["text"], right)
+
+
+def loops_plan():
+    try:
+        return json.load(open(os.path.join(PROJ, "blaze_plan", "plan.json"), encoding="utf-8"))["forest"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def loops_section_html():
+    """About's section on the Blazed Loops Plan, to match the Numbered Zones Plan's"""
+    f = loops_plan()
+    L = plans.LOOPS
+    head = '  <h2 id="loops-plan">The %s</h2>\n  <p class="subtitle">%s</p>\n' % (
+        L, "An option for discussion. It would mean reblazing the forest; until then, the interactive map shows the %s, whose blazes are on the ground." % plans.ZONES)
+    if not f:
+        return head + "  <p>(Not built.)</p>"
+    posts = {p["id"]: p for p in f["posts"]}
+    letters = {}
+    for p in f["posts"]:
+        if p.get("area"):
+            letters.setdefault(p["area"]["name"], p["id"][0])
+    rows = []
+    for r in f["routes"]:
+        if r["kind"] in ("loop", "trail"):
+            sw = '<span class="tag tag-zone" style="background:%s;color:%s">%s</span>' % (
+                r["color"], "#1b2a33" if r["color"].lower() in ("#ffffff", "#f2c200") else "#fff", letters.get(r["name"], "&nbsp;"))
+            rows.append('      <tr><td>%s</td><td>%s</td><td>%.1f km</td></tr>' % (sw, r["name"], r["km"]))
+    samples = [i for i in ("A2", "C6", "F9") if i in posts]
+    sample_html = "".join('<div class="sample-post"><div class="sample-id">%s</div>%s</div>' % (
+        i, "".join(blade_html(b) for b in posts[i]["blades"])) for i in samples)
+    n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut")
+    return head + """  <h3>Print the Map</h3>
+  <p>The %s as a map to print, made fresh with every change to it:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li><a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a> (tabloid, for a printer at
+    home or the office)</li>
+  </ul>
+
+  <h3>Blazing Philosophy</h3>
+  <p>The forest reblazed from scratch, so that every blaze says what kind of trail you&rsquo;re on,
+  and a few loops make it easy to understand where you are and to find and remember your way:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li><strong>Loops</strong>: a main loop in each part of the forest, each its own color, solid
+    blazes. The loops were picked from GPS tracks of how the trails are used (the most-used
+    trails, about 2 to 6 km round, near a way in), then adjusted by hand.</li>
+    <li><strong>Cross trails</strong> (%d): more trails within a loop&rsquo;s area, across it or
+    round its outside. White where a loop has one; where it has more, each its own color, none
+    the color of a loop near it.</li>
+    <li><strong>Connectors</strong>: join the areas the loops cover to one another, in diamonds the
+    color of the area ahead, so they change color with the way you&rsquo;re going (&ldquo;follow the
+    blue diamonds to Beaver Brook&rdquo;).</li>
+    <li><strong>Spurs</strong>: from a way in (parking, the rail trail) to its loop, in the
+    loop&rsquo;s color both ways, as dots.</li>
+  </ul>
+  <p>Everything else stays open and on the map, unblazed. Nothing past the power line; in
+  NEMBA&rsquo;s land, only the Main Trail round it. <a href="blaze_plan/">See it on a map</a>, and
+  click any trail to pick it out.</p>
+  <table class="zone-table">
+    <thead><tr><th>Posts</th><th>Loop</th><th>Length</th></tr></thead>
+    <tbody>
+%s
+    </tbody>
+  </table>
+
+  <h3>Sign Design</h3>
+  <p>A signpost wherever blazed trails meet, and at each way in, with:</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li>Its number: the letter of its loop and a number (e.g. A2, F9), numbered from the
+    loop&rsquo;s way in and round it.</li>
+    <li>A blade for each blazed trail there: its name, a disc in its blaze color (a diamond for a
+    connector), and an arrow each way it goes.</li>
+    <li>Blades to parking and the rail trail, where you&rsquo;d decide to head for one: where the
+    way there leaves a loop.</li>
+    <li>The logos of the organizations that hold a conservation restriction on the land it stands
+    on, if any.</li>
+  </ul>
+  <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs of just
+  this kind: each blazed trail named on a blade, with its color and arrows, and the way to
+  parking and the rail trail. Miller Hill and Highland could have the same, from their blazes
+  as they are (<a href="blaze_plan/">their plans are on the map</a> too).</p>
+  <p style="margin-top:16px">Sample signposts (click any post on <a href="blaze_plan/">the map</a> for its own):</p>
+  <div class="sample-posts">%s</div>
+""" % (L, n_cuts, "\n".join(rows), sample_html)
+
+
+def two_plans_html(rows):
+    """About's section on the two sign plans (plans.py): what each is, side by side"""
+    zones_n = sum(1 for r in rows if r["zone"] in "ABCFNR")
+    loops = None
+    try:
+        loops = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blaze_plan", "plan.json"),
+                               encoding="utf-8"))["forest"]
+    except (OSError, ValueError, KeyError):
+        pass
+    Z, L = plans.ZONES, plans.LOOPS
+    if loops:
+        n_posts = len(loops["posts"])
+        n_blades = sum(len(p["blades"]) for p in loops["posts"])
+        n_loops = sum(1 for r in loops["routes"] if r["kind"] == "loop")
+        loops_signs = "%d signposts, each with a blade for each blazed trail there (%d blades)" % (n_posts, n_blades)
+        loops_blaze = "The forest reblazed from scratch: %d loops, with cross trails, connectors and spurs (%s km)" % (
+            n_loops, loops["stats"]["blazed_km"])
+    else:
+        loops_signs = loops_blaze = "(not built)"
+    row = lambda what, z, l: "<tr><th>%s</th><td>%s</td><td>%s</td></tr>" % (what, z, l)
+    return """  <h2>Two Sign Plans</h2>
+  <p>We&rsquo;re weighing two options for the forest&rsquo;s signs. Both are for discussion;
+  neither is adopted.</p>
+  <ul style="margin:8px 0 8px 20px">
+    <li>The <strong>%s</strong>: a numbered sign at every intersection, in zones lettered by
+    place. It matches the temporary signs in the Adams Town Forest, and its blazes are the
+    ones on the ground today, so it&rsquo;s the one on this site&rsquo;s interactive map, which
+    you use in the field. It stays on the map until the forest is reblazed.</li>
+    <li>The <strong>%s</strong>: like the new signs at Wenakeening Woods. The forest reblazed as
+    a few color-coded loops, with a signpost wherever blazed trails meet naming each trail,
+    with its color and arrows, and pointing the way to parking and the rail trail.</li>
+  </ul>
+  <table class="plans">
+  <tr><th></th><th>%s</th><th>%s</th></tr>
+  %s
+  %s
+  %s
+  %s
+  %s
+  %s
+  %s
+  %s
+  </table>""" % (
+        Z, L, Z, L,
+        row("Finding your way", "The number on the nearest sign: where you are on the map",
+            "Follow a loop&rsquo;s color; the signposts say which trail goes where"),
+        row("On the ground now", "Its blazes, and temporary signs in the Adams Town Forest",
+            "Nothing yet: it would mean reblazing the forest"),
+        row("Signs in the forest", "%d intersection signs" % zones_n, loops_signs),
+        row("Blazes", "As they are on the ground today", loops_blaze),
+        row("On a map", '<a href="map.html">The trail map</a>, with every sign; <a href="zones.html">the zones</a>',
+            '<a href="blaze_plan/">The plan&rsquo;s map</a>, with every signpost; <a href="blaze_plan/">the loops</a>'),
+        row("To print", '<a href="upper_charles_map_11x17.pdf">11 &times; 17 in</a>, '
+            '<a href="upper_charles_map.pdf">24 &times; 36 in poster</a>',
+            '<a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>'),
+        row("Owners", '<a href="owners.html">Owner report</a>', '<a href="blaze_plan/owners.html">Owner report</a>'),
+        row("More", '<a href="#zones-plan">The %s, below</a>' % Z, '<a href="#loops-plan">The %s, below</a>' % L))
+
 
 def build_landing(rows, posted=()):
     """index.html, the About page. posted: the temporary signs, [(what the sign reads,
@@ -675,6 +856,8 @@ def build_landing(rows, posted=()):
           transition: box-shadow 0.15s; }
   .card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
   .card h3 { font-size: 16px; margin-bottom: 6px; }
+  .cards-label { max-width: 860px; margin: 18px auto 8px; padding: 0 20px; font-weight: 700; color: #2c3e50; font-size: 15px; }
+  .cards-label span { font-weight: 400; color: #777; font-size: 13px; }
   .card p { color: #555; font-size: 13px; margin-bottom: 12px; }
   .card a.btn { display: inline-block; padding: 6px 16px; border-radius: 4px;
                 background: #2980b9; color: white; font-size: 13px; font-weight: 600; }
@@ -710,6 +893,7 @@ NAV_PLACEHOLDER
     <div class="stat"><div class="num">PUBLIC_PCT%</div><div class="lbl">Public Land</div></div>
   </div>
 </div>
+PLAN_CARDS
 <div class="cards">
   <div class="card">
     <h3>Interactive Map</h3>
@@ -730,6 +914,7 @@ NAV_PLACEHOLDER
     <a class="btn" href="owners.html">View Owners</a>
   </div>
 </div>
+ZONES_CARDS_END
 <div class="about">
   <h2>About This Project</h2>
   <p>The Holliston Town Forest Committee is developing a wayfinding sign system for
@@ -767,7 +952,9 @@ NAV_PLACEHOLDER
     install.</p>
   </div>
 
-  <h2>Print the Map</h2>
+TWO_PLANS
+ZONES_SECTION_START
+  <h3>Print the Map</h3>
   <p>The forest&rsquo;s trails, blazes and signs as a map to print, made fresh with every change
   to the map:</p>
   <ul style="margin:8px 0 8px 20px">
@@ -777,7 +964,7 @@ NAV_PLACEHOLDER
     shop&rsquo;s plotter)</li>
   </ul>
 
-  <h2>Zoning Philosophy</h2>
+  <h3>Zoning Philosophy</h3>
   <p>The full area is divided into 6 regions spanning across three towns. The regions are
   broken up by how they feel connected in the woods &mdash; they are loosely based on actual
   parcels in the area, but not a 1-to-1 matchup. The regions do not adhere to town boundaries
@@ -819,8 +1006,8 @@ NAV_PLACEHOLDER
     </tbody>
   </table>
 
-  <h2>Sign Design</h2>
-  <p>Each intersection will have a sign with the following elements:</p>
+  <h3>Sign Design</h3>
+  <p>Each intersection would have a sign with the following elements:</p>
   <ul style="margin:8px 0 8px 20px">
     <li>A letter-number combination that uniquely identifies the intersection (e.g. A1, C14).
     The letter corresponds to the zone; lower numbers are generally closer to parking areas.</li>
@@ -849,25 +1036,13 @@ NAV_PLACEHOLDER
     <img src="sign_samples/F4.png" alt="Sample sign F4: Holliston, Fairbanks, with The Trustees and DCR logos" style="width:200px">
   </div>
 
-  <h2>An Alternate Plan</h2>
-  <p>We&rsquo;re also weighing a different approach, a draft for discussion, not adopted. The
-  new signs at Wenakeening Woods name each blazed trail, with a disc in its blaze color and
-  arrows, and point the way to parking and the rail trail. The alternate plan does the same
-  for the forest, with its trails reblazed from scratch: a main loop in each part of the
-  forest, cross trails that shorten or lengthen a loop, and connectors whose blazes take the
-  color of the loop they lead to, with a numbered signpost wherever blazed trails meet.
-  <a href="blaze_plan/">See the alternate plan on a map</a>, with every signpost&rsquo;s
-  signs, or print it (<a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>); and
-  see whose land its signposts and blazes would be on, and what permissions they&rsquo;d need
-  (<a href="blaze_plan/owners.html">owners and permissions</a>).</p>
-
-  <h2>Temporary Signs</h2>
-  <p>Before the real signs go up, we&rsquo;ve put up temporary ones at intersections around
+  <h3>Temporary Signs</h3>
+  <p>Before any real signs go up, we&rsquo;ve put up temporary ones at intersections around
   the Adams Street Town Forest, to try the idea out on the trail. They&rsquo;re numbered from
   an earlier version of the plan. We&rsquo;ve renumbered the zone since, as the plan took
   shape, so most of them read differently from the map: the sign reading
   <span class="posted-tag">TEMP_EX_SIGN</span>, for instance, stands at the intersection the
-  map calls TEMP_EX_MAP. TEMP_AT_JUNCTIONS The real signs, when they go up, will match the map.</p>
+  map calls TEMP_EX_MAP. TEMP_AT_JUNCTIONS If this plan is chosen, the real signs will match the map.</p>
   <p style="margin-top:10px">The map shows them, so you can find your way by either number:</p>
   <ul style="margin:8px 0 8px 20px">
     <li>Close in, a small white tag beside an intersection&rsquo;s dot shows what its temporary
@@ -879,6 +1054,7 @@ NAV_PLACEHOLDER
   <p style="margin-top:10px">Each temporary sign, and the map&rsquo;s number for where it stands:</p>
   <div class="posted-list">TEMP_SIGNS</div>
 
+ZONES_SECTION_END
   <h2>Entry Kiosks</h2>
   <p>Kiosks at major entry points will have a full map of the area, a description of the
   signage system, and descriptions and logos for all towns and organizations represented.
@@ -918,6 +1094,40 @@ NAV_PLACEHOLDER
 </html>"""
 
     pct = int(round(100 * public_count / total)) if total else 0
+    i, j = html.index("ZONES_SECTION_START\n"), html.index("ZONES_SECTION_END\n")
+    zones_sec = ('  <h2 id="zones-plan">The %s</h2>\n  <p class="subtitle">%s</p>\n' % (
+        plans.ZONES, "An option for discussion. It matches the temporary signs, and it&rsquo;s the one on the interactive map you use in the field: its blazes are the ones on the ground today.") + html[i + len("ZONES_SECTION_START\n"):j])
+    html = html[:i] + "PLAN_SECTIONS\n" + html[j + len("ZONES_SECTION_END\n"):]
+    secs = [zones_sec, loops_section_html()]
+    html = html.replace("PLAN_SECTIONS", "\n".join(secs if plans.is_current("ZONES") else secs[::-1]))
+    html = html.replace("TWO_PLANS", two_plans_html(rows))
+    i, j = html.index("PLAN_CARDS\n"), html.index("ZONES_CARDS_END\n")
+    label = lambda which: '<div class="cards-label">The %s <span>(%s)</span></div>' % (
+        plans.name(which), "on the interactive map" if plans.is_current(which) else plans.status(which))
+    zones_cards = label("ZONES") + html[i + len("PLAN_CARDS\n"):j]
+    loops_cards = label("LOOPS") + """<div class="cards">
+  <div class="card">
+    <h3>Plan Map</h3>
+    <p>The loops, cross trails, connectors and spurs. Click any signpost to see its signs,
+    owner, and the trails to the next posts.</p>
+    <a class="btn" href="blaze_plan/">Open the Plan</a>
+  </div>
+  <div class="card">
+    <h3>The Loops</h3>
+    <p>A loop in each part of the forest, each its own color, and how the blazes and
+    signposts work.</p>
+    <a class="btn" href="#loops-plan">View the Loops</a>
+  </div>
+  <div class="card">
+    <h3>Owner Report</h3>
+    <p>All public and private landowners and which signposts and blazes fall on their
+    parcels.</p>
+    <a class="btn" href="blaze_plan/owners.html">View Owners</a>
+  </div>
+</div>
+"""
+    cards = [zones_cards, loops_cards]
+    html = html[:i] + "".join(cards if plans.is_current("ZONES") else cards[::-1]) + html[j + len("ZONES_CARDS_END\n"):]
     html = html.replace("NAV_PLACEHOLDER", nav_html("home"))
     html = html.replace("TOTAL_COUNT", str(total))
     html = html.replace("OWNER_COUNT", str(len(owners)))
@@ -1011,6 +1221,19 @@ def build_owners_page(rows):
 
     total_pub = sum(len(g["labels"]) for g in public)
     total_priv = sum(len(g["labels"]) for g in private)
+    # the Blazed Loops Plan's posts on the same land, for its column (blaze_plan/plan.json)
+    loops_by = defaultdict(int)
+    try:
+        for p in json.load(open(os.path.join(PROJ, "blaze_plan", "plan.json"), encoding="utf-8"))["forest"]["posts"]:
+            loops_by[p.get("owner")] += 1
+            if p.get("cr"):
+                loops_by[p["cr"]] += 1
+    except (OSError, ValueError, KeyError):
+        pass
+
+    def loops_link(name):
+        n = loops_by.get(name, 0)
+        return ('<a href="blaze_plan/owners.html#%s">%d post%s</a>' % (slugify(name), n, "" if n == 1 else "s")) if n else "none"
 
     lines = ["""<!DOCTYPE html>
 <html>
@@ -1028,43 +1251,47 @@ def build_owners_page(rows):
 <body>""", nav_html("owners"), """
 <div class="container">
 <h1>Owner Report</h1>
-<p class="subtitle">TOTAL intersections across OWNER_CT owners.</p>
+<p class="subtitle">The """ + plans.ZONES + """ (""" + plans.status("ZONES") + """): TOTAL intersections across OWNER_CT owners. For the """ + plans.LOOPS + """,
+see <a href="blaze_plan/owners.html">its owner report</a>; each owner here links to them there.</p>
 """]
 
     # The CRs: land still owned as listed below, with the holders' logos on its signs
     lines.append('<h2>Conservation Restrictions</h2>')
     lines.append('<p>A conservation restriction doesn&rsquo;t change who owns the land; the holders '
                  'enforce it. Signs on CR land carry the holders&rsquo; logos.</p>')
-    lines.append('<table class="report"><thead><tr><th>Restriction</th><th>Held by</th><th>Intersections</th></tr></thead><tbody>')
+    lines.append('<table class="report"><thead><tr><th>Restriction</th><th>Held by</th><th>Intersections</th><th>%s</th></tr></thead><tbody>'
+                 % plans.LOOPS)
     for name, cr in CRS.items():
         labels = [r["label"] for r in rows if r["cr"] == name]
         lines.append('<tr id="%s"><td><strong>%s</strong><br><span style="font-size:12px;color:#666">%s.<br>%s</span></td>'
-                     '<td>%s</td><td>%s</td></tr>' % (slugify(name), name, cr["land"][0].upper() + cr["land"][1:], cr["recorded"],
-                                                      holders_text(name), int_links_html(labels)))
+                     '<td>%s</td><td>%s</td><td>%s</td></tr>' % (slugify(name), name, cr["land"][0].upper() + cr["land"][1:], cr["recorded"],
+                                                      holders_text(name), int_links_html(labels), loops_link(name)))
     lines.append("</tbody></table>")
 
     lines.append('<div class="section-public">')
     lines.append('<h2>Public Parcels <span class="tag tag-public">%d intersections</span></h2>' % total_pub)
-    lines.append('<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Intersections</th></tr></thead><tbody>')
+    lines.append('<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Intersections</th><th>%s</th></tr></thead><tbody>'
+                 % plans.LOOPS)
     for g in public:
         town = ", ".join(sorted(g["towns"]))
         slug = slugify(g["owner"])
         zones_in = sorted(set(l[0] for l in g["labels"]))
         zone_tags = " ".join(zone_link(z) for z in zones_in)
-        lines.append('<tr id="%s"><td><strong>%s</strong><br>%s</td><td>%s</td><td>%s</td></tr>'
-                     % (slug, g["owner"], zone_tags, town, int_links_html(g["labels"])))
+        lines.append('<tr id="%s"><td><strong>%s</strong><br>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>'
+                     % (slug, g["owner"], zone_tags, town, int_links_html(g["labels"]), loops_link(g["owner"])))
     lines.append("</tbody></table></div>")
 
     lines.append('<div class="section-private">')
     lines.append('<h2>Private Parcels <span class="tag tag-private">%d intersections</span></h2>' % total_priv)
-    lines.append('<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Intersections</th></tr></thead><tbody>')
+    lines.append('<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Intersections</th><th>%s</th></tr></thead><tbody>'
+                 % plans.LOOPS)
     for g in private:
         town = ", ".join(sorted(g["towns"]))
         slug = slugify(g["owner"])
         zones_in = sorted(set(l[0] for l in g["labels"]))
         zone_tags = " ".join(zone_link(z) for z in zones_in)
-        lines.append('<tr id="%s"><td><strong>%s</strong><br>%s</td><td>%s</td><td>%s</td></tr>'
-                     % (slug, g["owner"], zone_tags, town, int_links_html(g["labels"])))
+        lines.append('<tr id="%s"><td><strong>%s</strong><br>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>'
+                     % (slug, g["owner"], zone_tags, town, int_links_html(g["labels"]), loops_link(g["owner"])))
     lines.append("</tbody></table></div>")
 
     lines.append("</div></body></html>")
@@ -1282,8 +1509,8 @@ def main():
     print("Trails drawn as curves (lines move at most %.1f m)" % curve_trails(trails))
     blazes_to_meters(ints, trails)
     bridges_on_trails(trails)
-    # The printable maps, a kiosk poster and two tabloids, one of them the alternate blazing
-    # plan (pdf_map.py; it needs pymupdf)
+    # The printable maps, a kiosk poster and two tabloids, one of them the Blazed Loops
+    # Plan (pdf_map.py; it needs pymupdf)
     try:
         import pdf_map
     except ImportError as e:
