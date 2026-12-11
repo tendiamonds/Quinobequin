@@ -4,6 +4,10 @@ in its color, its arrows) and wayfinding blades (to parking, to the rail trail).
 routes: [{"key", "name", "kind": loop|cut|connector|trail, "color", "edges": [...],
           "ends": (route key or destination name at one end, at the other)  (connectors)}]
 dests: [{"name", "nodes": [...], "max_m"}]   (where wayfinding blades point)
+    With "exits", a destination's blades are only where you'd decide to head for it: on
+    each loop (and main trail), the post where the way there leaves it (its post nearest
+    the destination by the trails), if within EXIT_M. For its own loop, that's where its
+    way in meets the loop. Without, each post points to the nearest of each kind within max_m.
 """
 import math
 from collections import defaultdict
@@ -33,7 +37,29 @@ def turn(rel):
     return "right" if rel > 0 else "left"
 
 
-ARROW = {"ahead": "↑", "left": "←", "right": "→", "back": "↓"}
+ARROW = {"ahead": "↑", "left": "←", "right": "→", "back": "↓",
+         "ahead-left": "↖", "ahead-right": "↗", "back-left": "↙", "back-right": "↘"}
+ARROW_ORDER = ["left", "ahead-left", "back-left", "ahead", "back", "ahead-right", "right", "back-right"]
+# two ways in one direction: a diagonal each side of it
+SPLIT = {"ahead": ("ahead-left", "ahead-right"), "back": ("back-right", "back-left"),
+         "left": ("back-left", "ahead-left"), "right": ("ahead-right", "back-right")}
+
+
+def arrows_for(rels):
+    """A blade's arrows, from the turns (degrees, relative to facing) of its trail's ways"""
+    by = {}
+    for rel in rels:
+        by.setdefault(turn(rel), []).append(rel)
+    out = set()
+    for t, lst in by.items():
+        if len(lst) == 2:
+            out |= set(SPLIT[t])
+        else:
+            out.add(t)
+    return sorted(out, key=ARROW_ORDER.index)
+
+
+EXIT_M = 3000      # a loop's blade to a way out: only if it's this near, by the trails
 
 
 def plan(net, routes, dests, posts=None):
@@ -57,13 +83,30 @@ def plan(net, routes, dests, posts=None):
     for d in dests:
         dist, back = net.dijkstra(set(d["nodes"]), net.L)
         way[d["name"]] = (dist, back, d)
+    by_exits = any(d.get("exits") for d in dests)
+    exits = defaultdict(set)      # post: the ways out to point to there
+    for r in routes:
+        if not by_exits or r["kind"] not in ("loop", "trail"):
+            continue
+        on = {x for eid in r["edges"] for x in (net.edges[eid]["u"], net.edges[eid]["v"]) if x in posts}
+        for name, (dist, back, d) in way.items() if on else ():
+            x = min(on, key=lambda m: dist.get(m, 9e9))
+            if dist.get(x, 9e9) <= EXIT_M:
+                exits[x].add(name)
     out = {}
     for n in posts:
         inc = [eid for eid, m in net.adj[n]]
         if not inc:
             continue
-        # the post faces whoever comes in on the busiest trail
-        app = max(inc, key=lambda eid: (eid in blazed, net.heat[eid]))
+        # the post faces you coming in on a trail that ends or branches off here (a route with
+        # only that one trail at the post), so the trails through it read both ways across
+        # it; the busiest such, else the busiest
+        at = defaultdict(int)
+        for eid in inc:
+            for r in route_of.get(eid, []):
+                at[r["key"]] += 1
+        stem = lambda eid: eid in blazed and all(at[r["key"]] == 1 for r in route_of[eid])
+        app = max(inc, key=lambda eid: (eid in blazed, stem(eid), net.heat[eid]))
         if net.nodes[n].get("entry"):
             face = bearing_from(net, app, n)                  # at a way in: facing you as you walk in
         else:
@@ -76,32 +119,45 @@ def plan(net, routes, dests, posts=None):
         for key, lst in by_route.items():
             r = lst[0][0]
             if r["kind"] == "connector":
-                # one blade per way: "to" whatever is at that end
+                # a blade per place it leads: "to" whatever is at that end
                 for _, eid in lst:
                     to = connector_end(net, r, eid, n)
                     blades.append({"text": "To " + to["name"], "color": to.get("color"), "kind": "connector",
-                                   "arrows": [turn(bearing_from(net, eid, n) - face)]})
+                                   "rels": [bearing_from(net, eid, n) - face]})
             else:
-                arrows = {turn(bearing_from(net, eid, n) - face) for _, eid in lst}
-                if len(arrows) > 1:
-                    arrows.discard("back")                   # the way you came: no need to say
-                arrows = sorted(arrows, key=["left", "ahead", "right", "back"].index)
-                blades.append({"text": r["name"], "color": r["color"], "kind": r["kind"], "arrows": arrows})
-        near = sorted((dist.get(n, 9e9), name) for name, (dist, back, d) in way.items()
-                      if n not in d["nodes"] and dist.get(n, 9e9) <= d.get("max_m", 2500))
-        kinds = {}
-        for _, name in near:                             # the nearest of each kind (parking, rail trail)
-            kinds.setdefault(way[name][2].get("kind", "parking"), name)
-        for name in kinds.values():
+                blades.append({"text": r["name"], "color": r["color"], "kind": r["kind"],
+                               "rels": [bearing_from(net, eid, n) - face for _, eid in lst]})
+        # one blade per place: two connectors to the same loop, both ways on one blade
+        merged = {}
+        for b in blades:
+            key = (b["kind"], b["text"])
+            if key in merged:
+                merged[key]["rels"] += b["rels"]
+            else:
+                merged[key] = dict(b)
+        blades = list(merged.values())
+        for b in blades:
+            b["arrows"] = arrows_for(b.pop("rels"))
+        def way_blade(name):
             dist, back, d = way[name]
-            if net.nodes[n].get("entry"):
-                continue
-            # the first step from n on the way there: n's back pointer leads toward the destination
-            eid = back.get(n)
-            if eid is None:
-                continue
-            blades.append({"text": name, "color": None, "kind": "way", "arrows": [turn(bearing_from(net, eid, n) - face)],
-                           "m": round(dist[n])})
+            eid = back.get(n)        # the first step from n on the way there
+            if eid is None or n in d["nodes"]:
+                return None
+            return {"text": name, "color": None, "kind": "way", "arrows": [turn(bearing_from(net, eid, n) - face)],
+                    "m": round(dist[n])}
+        if by_exits:
+            near = [] if net.nodes[n].get("entry") else sorted(exits.get(n, ()), key=lambda nm: way[nm][0].get(n, 9e9))
+        else:
+            near = sorted((dist.get(n, 9e9), name) for name, (dist, back, d) in way.items()
+                          if n not in d["nodes"] and dist.get(n, 9e9) <= d.get("max_m", 2500))
+            kinds = {}
+            for _, name in near:                             # the nearest of each kind (parking, rail trail)
+                kinds.setdefault(way[name][2].get("kind", "parking"), name)
+            near = [] if net.nodes[n].get("entry") else list(kinds.values())
+        for name in near:
+            b = way_blade(name)
+            if b:
+                blades.append(b)
         said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] == "connector"}
         blades = [b for b in blades if not (b["kind"] == "way" and b["text"].replace("To ", "", 1) in said)]
         order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "way": 3}

@@ -2,8 +2,8 @@
 
 A draft (December 2026), not adopted: the Upper Charles Forest blazed from a blank slate
 as loops, cross trails and connectors, with signs like Wenakeening Woods' new ones (a
-blade per blazed trail, its color and arrows, and blades to parking and the rail trail);
-and sign plans for Miller Hill and Highland from their blazes and names as they are.
+blade per blazed trail, its color and arrows, and blades to parking and the rail trail
+where the way there leaves each loop); and sign plans for Miller Hill and Highland from their blazes and names as they are.
 NOTES.md item 16 has the decisions and what's open.
 
 - `index.html`: the map of it (published, linked from the About page): https://tendiamonds.github.io/Quinobequin/blaze_plan/

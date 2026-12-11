@@ -38,11 +38,22 @@
   .leaflet-tooltip.pidtip { background: #173d2b; color: #fff; border: 1px solid #fff; font: 700 11px/1 Arial, sans-serif; padding: 2px 4px; box-shadow: none; }
   .leaflet-tooltip.pidtip::before { display: none; }
   #map.far .leaflet-tooltip.pidtip { display: none; }
+  /* a phone: the map on top, the text below it, scrolling */
+  @media (max-width: 700px) {
+    #wrap { flex-direction: column; }
+    #side { width: auto; height: 38%; flex: none; border-left: 0; border-top: 1px solid #ccc; padding: 8px 12px; }
+    #side h1 { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; }
+    #side .caret { display: inline; }
+    #side.collapsed { height: auto; }
+    #side.collapsed h1 { margin: 0; }
+    #side.collapsed > :not(h1) { display: none; }
+  }
+  .caret { display: none; font-size: 12px; color: #888; }
 </style>
 </head>
 <body>
 <div id="wrap"><div id="map"></div><div id="side">
-  <h1>An alternate plan for blazes and signs</h1>
+  <h1 id="sideHead" title="Show or hide the text">An alternate plan for blazes and signs <span class="caret">▾</span></h1>
   <div class="note" id="sub"></div>
   <div class="tabs" style="margin-top:8px"><button data-v="forest" class="on">Upper Charles (blank slate)</button><button data-v="M">Miller Hill</button><button data-v="H">Highland</button></div>
   <label class="note" id="heatlab"><input type="checkbox" id="heat" checked> Other trails' width by your use</label>
@@ -53,26 +64,26 @@ const D = /*DATA*/null;
 const map = L.map('map', {zoomControl: true});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', opacity: 0.45}).addTo(map);
 let layer = L.layerGroup().addTo(map), base = L.layerGroup().addTo(map);
-const ARROW = {ahead: '↑', left: '←', right: '→', back: '↓'};
+const ARROW = {ahead: '↑', left: '←', right: '→', back: '↓', 'ahead-left': '↖', 'ahead-right': '↗', 'back-left': '↙', 'back-right': '↘'};
 function ink(c) { return (!c || ['#ffffff', '#f2c200'].includes(c.toLowerCase())) ? '#1b2a33' : '#fff'; }
 function bladeHtml(b) {
   const arrows = b.arrows;
   if (b.kind === 'way') {
-    const l = arrows.filter(a => a === 'left').map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
-    const r = arrows.filter(a => a !== 'left').map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
+    const l = arrows.filter(a => a.includes('left')).map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
+    const r = arrows.filter(a => !a.includes('left')).map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
     return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
   }
   const mk = a => b.kind === 'connector'
     ? `<span class="diamond" style="background:${b.color || '#777'};border:1px solid #fff"><span style="color:${ink(b.color)}">${ARROW[a]}</span></span>`
     : `<span class="disc" style="background:${b.color};color:${ink(b.color)};${b.color === '#ffffff' ? 'border:1px solid #999' : ''}">${ARROW[a]}</span>`;
-  const l = arrows.filter(a => a === 'left').map(mk).join('');
-  const r = arrows.filter(a => a !== 'left').map(mk).join('');
+  const l = arrows.filter(a => a.includes('left')).map(mk).join('');
+  const r = arrows.filter(a => !a.includes('left')).map(mk).join('');
   return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
 }
 function postHtml(p) {
   const today = p.label === 'junction' ? 'a junction with no sign today' : `today&rsquo;s sign ${p.label}`;
   return `<div class="post"><div class="lab">${p.id ? `<span class="pid">${p.id}</span> ` : ''}<span class="note">(${today})</span></div>` +
-    p.blades.map(bladeHtml).join('') + `<div class="note">Arrows as you face it, coming in on the busiest trail (at a way in: walking in).</div></div>`;
+    p.blades.map(bladeHtml).join('') + `<div class="note">Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).</div></div>`;
 }
 function drawBase() {
   base.clearLayers();
@@ -167,6 +178,18 @@ document.getElementById('sub').innerHTML = D.public
   : 'Local only (with your Strava use). The public page is blaze_plan/index.html.';
 if (D.public) document.getElementById('heatlab').style.display = 'none';
 drawBase(); draw('forest'); farClass();
+// On a phone the text folds away to its heading, as the main map's legend does; the browser remembers which
+const SIDE_KEY = 'blazePlanSideCollapsed', phone = window.matchMedia('(max-width: 700px)');
+function setSideCollapsed(on) {
+  document.getElementById('side').classList.toggle('collapsed', on);
+  document.querySelector('#sideHead .caret').textContent = on ? '▸' : '▾';
+  try { localStorage.setItem(SIDE_KEY, on ? '1' : ''); } catch (e) {}
+  map.invalidateSize();
+}
+document.getElementById('sideHead').onclick = () => {
+  if (phone.matches) setSideCollapsed(!document.getElementById('side').classList.contains('collapsed'));
+};
+try { if (localStorage.getItem(SIDE_KEY)) setSideCollapsed(true); } catch (e) {}
 </script>
 </body>
 </html>

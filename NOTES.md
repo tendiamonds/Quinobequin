@@ -470,7 +470,22 @@ date as things change; dates are when something was learned or decided.
     Middle Loop is X until it has a name (M is Miller Hill's). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
     Rocky Woods, and a Middle Loop), 13 cross trails, 30 of 48 km blazed, 70 posts (A1-A16,
     B1-B11, C1-C11, F1-F15, R1-R11, X1-X6). White blazes on the PDFs have a darker edge: on
-    paper, Right Turn Clyde and Farm Way (white cross trails) looked unblazed (Jason). Miller
+    paper, Right Turn Clyde and Farm Way (white cross trails) looked unblazed (Jason).
+    **Wayfinding** (Jason, 2026-12-10: too many blades to the entrances, and they should be
+    where you'd decide: A6, not A7): on each loop and the Main Trail, a blade to each way
+    out at the post where the way there leaves it (its post nearest it by the trails),
+    within 3 km (`EXIT_M` in signplan.py). For a way out's own loop, that's where its way in
+    meets it (A2, C10; the rail trail's X2 and B2, said by their connectors' blades); Dunster
+    Road's F1 is on the Fairbanks Loop. So A6 says Dunster Road (leaving the Adams Loop),
+    A7 too (leaving the Middle Loop). None to Route 85's rail trail parking: "To Upper
+    Charles Rail Trail" says it. 20 such blades on 19 posts, from 83 on 66. (A first try,
+    the nearest three where two loops meet, put them on A7-A10 and not A6.) The forest only; Miller
+    Hill and Highland point to their nearest parking, as before. **Arrows** (Jason, same
+    day: X4 had two "To Adams Loop" blades, and a loop through a post showed one way): a
+    blade shows every way its trail goes from the post, the way you came too; one blade per
+    place a connector leads (X4: To Adams Loop → ↓); the post faces you coming in on a trail
+    that ends or branches off there, so the trail through it reads both ways; two ways in
+    one direction (a Y) get diagonals (B6: ↖ ↗). Miller Hill and Highland's too. Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders
     by place); black blazes (three cross trails; hard to see); the stretch the Adams and

@@ -149,12 +149,15 @@ def main(heat, design, out):
         routes.append({"key": "conn:%s-%s:%d" % (a, b, len(routes)), "name": "%s to %s" % (ea["name"], eb["name"]), "kind": "connector",
                        "color": None, "edges": c["edges"], "ends": (ea, eb)})
     rail_nodes = {n for e in net.edges if e["rail"] for n in (e["u"], e["v"])}
-    dests = [{"name": "Adams Street Parking", "nodes": [node_by_sign(net, "A1")], "max_m": 2500, "kind": "parking"},
-             {"name": "College Rock Park Parking", "nodes": [node_by_sign(net, "C1")], "max_m": 2500, "kind": "parking"},
-             {"name": "Dunster Road Parking", "nodes": [node_by_sign(net, "F1")], "max_m": 2500, "kind": "parking"},
-             {"name": "Rail Trail Parking (Route 85)", "nodes": [node_by_sign(net, "Rail Trail Parking (Route 85)")],
-              "max_m": 2500, "kind": "parking"},
-             {"name": "To Upper Charles Rail Trail", "nodes": sorted(rail_nodes, key=str), "max_m": 900, "kind": "rail"}]
+    # Wayfinding (Jason, 2026-12-10): a blade to a way out where you'd decide on it, where
+    # the way there leaves each loop (signplan's "exits"); none to Route 85's rail trail
+    # parking: its way is the rail trail's
+    by_sign = lambda *labs: [node_by_sign(net, lab) for lab in labs]
+    dests = [{"name": "Adams Street Parking", "nodes": by_sign("A1"), "exits": True, "kind": "parking"},
+             {"name": "College Rock Park Parking", "nodes": by_sign("C1"), "exits": True, "kind": "parking"},
+             {"name": "Dunster Road Parking", "nodes": by_sign("F1"), "exits": True, "kind": "parking"},
+             {"name": "To Upper Charles Rail Trail", "nodes": sorted(rail_nodes, key=str), "exits": True,
+              "kind": "rail"}]
     p = signplan.plan(net, routes, dests)
     number_posts(net, p, routes, d)
     print("forest: %d routes, %d posts, %d blades" % (len(routes), len(p), sum(len(v["blades"]) for v in p.values())))
