@@ -31,9 +31,14 @@ NOTES.md item 16 has the decisions and what's open.
 - Shapes could tell the kinds apart on the trees: loops rectangles, cross trails and
   spurs dots, connectors diamonds.
 - **Signposts** where blazed trails meet and at each way in, numbered by loop: its letter
-  (X for the Middle Loop until it's named), from its way in, clockwise round it, then the
-  posts on its cross trails and on connectors nearer it than any other loop
-  (`number_posts` in `forest.py`).
+  (D for the Middle Loop: A B C D while it has no better name), from its way in (the next
+  number where its way in meets the loop), clockwise round it (`COUNTERCLOCKWISE`: the
+  other way), then the posts on its cross trails and on connectors nearer it than any
+  other loop (`number_posts` in `forest.py`). The number and town are on a small plate
+  (about 3.5 in square) under the blades, with a plate the same size for each logo under
+  it. Where a numbered post stands already (five do, each at a plan post), its signs
+  could go on it: arrows as you face it (its side, `post_dir`, or `FACING_BY_HAND`),
+  eight-way; `ARROWS_BY_HAND` sets one by hand.
 
 ## Making it again
 

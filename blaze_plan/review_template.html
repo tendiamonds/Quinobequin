@@ -65,6 +65,11 @@
   .pp .back { font-size: 13px; cursor: pointer; color: #1e5fa8; }
   .tagp { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; vertical-align: middle; }
   .tag-public { background: #d5f5e3; color: #1e8449; } .tag-private { background: #fadbd8; color: #922b21; }
+  .num-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
+  .num-plate .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-top: 4px; text-transform: uppercase; }
+  .logo-plate { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
+  .post-badge { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
+    background: #9c7a4f; color: #ffd54f; font: 800 11px/1 sans-serif; text-shadow: 0 0 1px #3e2a12, 0 0 1px #3e2a12; }
   .posted-badge { display: inline-block; border: 1.5px solid #333; border-radius: 3px; padding: 0 5px; font-weight: 700; background: #fff; }
   .entry-tag { color: #2c3e50; font-weight: 700; margin-right: 8px; } .parking-tag { color: #1565c0; font-weight: 700; }
   .pp .sub { color: #666; font-size: 12px; }
@@ -110,6 +115,8 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const jsq = s => esc(JSON.stringify(s));
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const ft = m => Math.round(m * 3.28084).toLocaleString() + ' ft';
+const SIDES = {N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest'};
+const sideName = s => SIDES[s] || s;
 // A post's panel, as the trail map's sign panel: what it is, whose land, its sign, its trails
 function postPanelHtml(i) {
   const p = D[cur].posts[i];
@@ -118,12 +125,14 @@ function postPanelHtml(i) {
   let h = `<div class="pp"><a class="back" onclick="backToPlan()">&larr; The %%LOOPS%%</a><table>` +
     `<tr><td>Post</td><td><span class="pid">${esc(p.id || '')}</span>${area}</td></tr>` +
     (p.posted ? `<tr><td>Sign now</td><td><span class="posted-badge">${esc(p.posted)}</span><div class="sub">The temporary sign here, from the %%ZONES%%</div></td></tr>` : '') +
+    (p.numbered ? `<tr><td>Post now</td><td><span class="post-badge">${p.numbered}</span><div class="sub">Numbered post ${p.numbered} stands here${p.side ? ', on the ' + sideName(p.side) + ' side' : ''}: the sign could go on it</div></td></tr>` : '') +
     (p.entry ? `<tr><td>Access</td><td><span class="entry-tag">&#9670; Way in</span>${p.parking ? '<span class="parking-tag">P Parking</span>' : ''}</td></tr>` : '') +
     (p.owner ? `<tr><td>Owner</td><td><a href="owners.html#${slug(p.owner)}" onmouseover="hoverOwner(${jsq(p.owner)})" onmouseout="unhover()">${esc(p.owner)}</a> ${pub}</td></tr>` : '') +
     (p.town ? `<tr><td>Town</td><td>${esc(p.town)}</td></tr>` : '') +
     (p.cr ? `<tr><td>Protected</td><td><a href="owners.html#${slug(p.cr)}" onmouseover="hoverOwner(${jsq(p.cr)}, 'cr')" onmouseout="unhover()">${esc(p.cr)}</a>${p.cr_holders ? `<div class="sub">held by ${esc(p.cr_holders)}</div>` : ''}</td></tr>` : '') +
-    `</table><h3>Its sign</h3>` + p.blades.map(bladeHtml).join('') +
-    `<div class="note">Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).</div>`;
+    `</table><h3>Its sign</h3>` + p.blades.map(bladeHtml).join('') + (p.id ? `<div class="num-plate">${esc(p.id)}${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}</div>` : '') +
+    (p.logos || []).map(l => `<div class="logo-plate">${esc(l)}</div>`).join('') +
+    `<div class="note">The number and town on a small plate under the blades, about 3&frac12; inches square${p.logos && p.logos.length ? '; under it, a plate of the same size for each logo (shown by name here)' : ''}. ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
   if (by.size) {
@@ -318,7 +327,7 @@ function panel(v) {
       <tr><td><span class="sw" style="background:radial-gradient(circle,#d62828 2px,transparent 2.5px) 0 0/7px 8px"></span></td><td><b>Spurs</b>: from a way in (parking, the rail trail) to its loop, in the loop&rsquo;s color both ways, as dots. Cross trails would be dots too, but never in their loop&rsquo;s color, so a dot in the loop&rsquo;s own color is a spur.</td></tr>
       <tr><td><span class="sw" style="background:linear-gradient(90deg,#d62828 50%,#1e6fd9 50%)"></span></td><td><b>Connectors</b>: join the areas the loops cover to one another, not necessarily at the loops themselves. Diamonds in the color of the area they lead to (its loop&rsquo;s color). Facing you, a tree's diamond is the color of the area ahead, so the color changes with your direction ("follow the blue diamonds to Beaver Brook").</td></tr>
       </table>
-      <div class="note">Everything else stays open and on the map, unblazed. Signs: a post where blazed trails meet and at each way in, blades as at Wenakeening (click a post). Each post has a number: its loop&rsquo;s letter (X for the Middle Loop until it has a name), numbered from its way in, round the loop, then the posts off the loop (on its cross trails, and connectors nearer it than any other loop). Zoom in to see them.</div>
+      <div class="note">Everything else stays open and on the map, unblazed. Signs: a post where blazed trails meet and at each way in, blades as at Wenakeening (click a post). Each post has a number: its loop&rsquo;s letter (D for the Middle Loop), numbered from its way in, round the loop, then the posts off the loop (on its cross trails, and connectors nearer it than any other loop). Zoom in to see them.</div>
       <h2>Ways out</h2><div class="note">The signs to each: pick one to see every post that points to it.</div>
       <div class="ways">${waysOut(V).map(([w, n]) => `<button data-w="${w}">${w} (${n})</button>`).join('')}</div>
       <div id="wayList"></div>

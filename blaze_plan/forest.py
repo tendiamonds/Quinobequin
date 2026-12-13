@@ -27,18 +27,27 @@ WAYS_IN = {41: "College Rock Park Parking", 361: "Adams Street Parking", 360: "D
            127: "Upper Charles Rail Trail", 362: "Upper Charles Rail Trail", 220: "Adams Street",
            433: "Rail Trail Parking (Route 85)"}
 ADAMS_ST, COLLEGE_ROCK, DUNSTER = 361, 41, 360
+# Arrows by hand (Jason, 2026-12-12), {post: {the next intersection that way: arrow}}, by
+# data number: at numbered post 5 (west of its junction), the blue cross trail is ahead
+ARROWS_BY_HAND = {239: {477: "ahead"}}
+# Which way you face reading a numbered post, by hand where it isn't toward its side
+# (post_dir): post 2 at A6 stands north of its junction, read facing south
+FACING_BY_HAND = {204: "S"}
 
 
 # Each signpost's number: its loop's letter and a number (Jason, 2026-12-10: like today's
-# zones). The Middle Loop's letter waits for its name (M is Miller Hill's).
-LETTERS = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "A2": "X"}
+# zones). The Middle Loop is D (Jason, 2026-12-12: A B C D while it has no better name).
+LETTERS = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "A2": "D"}
 LOOP_ORDER = ["C", "A", "B", "F", "R", "A2"]   # a post where loops meet takes the first of them
+# Numbered counterclockwise round the loop, not clockwise (Jason, 2026-12-12)
+COUNTERCLOCKWISE = {"F"}
 
 
 def number_posts(net, posts, routes, d):
     """Number the posts: a post on a loop takes that loop's letter (where two meet, the first
-    in LOOP_ORDER), numbered round the loop clockwise from the post nearest a way in (after
-    the posts at ways in off the loop, which come first, as today's entrances are 1); a post
+    in LOOP_ORDER), numbered round the loop clockwise (COUNTERCLOCKWISE: the other way) from
+    the post nearest its way in off the loop, which comes first, as today's entrances are 1
+    (with none, from the post nearest a way in); a post
     on a cross trail, its loop's; any other (connectors, the Main Trail, ways in), the
     nearest loop's by the trails. Those off the loop are numbered after the loop's own,
     nearest the loop first."""
@@ -74,14 +83,16 @@ def number_posts(net, posts, routes, d):
         order, at, Ltot = loop_order(net, d["loops"][z])
         ring = ring_xy(net, d["loops"][z])
         x, y = ring[:, 0], ring[:, 1]
-        if np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)) > 0:
-            order = order[::-1]                       # counterclockwise as walked: turn it round
-        mine = [n for n in order if on_loop.get(n) == z]
-        if mine:
-            start = min(range(len(mine)), key=lambda i: to_entry.get(mine[i], 9e9))
-            mine = mine[start:] + mine[:start]
+        if (np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)) > 0) != (z in COUNTERCLOCKWISE):
+            order = order[::-1]                       # the other way round as walked: turn it round
         off = [n for _, _, n in sorted(groups[z])]
         ways_in = [n for n in off if net.nodes[n].get("entry")]        # a way in off the loop: its 1, as today
+        mine = [n for n in order if on_loop.get(n) == z]
+        if mine:
+            # from the loop post nearest its 1 (Jason, 2026-12-12: C2 next to C1), else nearest a way in
+            dist = net.dijkstra({ways_in[0]}, net.L)[0] if ways_in else to_entry
+            start = min(range(len(mine)), key=lambda i: dist.get(mine[i], 9e9))
+            mine = mine[start:] + mine[:start]
         seq = ways_in + mine + [n for n in off if n not in ways_in]
         for i, n in enumerate(seq, 1):
             posts[n]["id"] = "%s%d" % (LETTERS[z], i)
@@ -292,7 +303,19 @@ def main(heat, design, out):
              {"name": "Dunster Road Parking", "nodes": [DUNSTER], "exits": True, "kind": "parking"},
              {"name": "To Upper Charles Rail Trail", "nodes": sorted(rail_nodes, key=str), "exits": True,
               "kind": "rail"}]
-    p = signplan.plan(net, routes, dests)
+    # The numbered posts (Jason, 2026-12-12): a plan post where one stands could carry its
+    # signs, read standing at the junction facing the post (its side: post_dir)
+    side = {"N": 0, "NE": 45, "E": 90, "SE": 135, "S": 180, "SW": 225, "W": 270, "NW": 315}
+    faces = {n: side[v["props"]["post_dir"]] for n, v in net.nodes.items()
+             if v.get("props", {}).get("post") and v["props"].get("post_dir") in side}
+    faces.update({n: side[s] for n, s in FACING_BY_HAND.items()})
+    # arrows by hand, where the ground knows better than the trail lines: {post: {the next
+    # intersection that way: arrow}}, by data number
+    hand = {n: {eid: arrow for eid, m in net.adj[n] for to, arrow in tos.items() if m == to}
+            for n, tos in ARROWS_BY_HAND.items()}
+    for n, tos in ARROWS_BY_HAND.items():
+        assert len(hand[n]) == len(tos), ("ARROWS_BY_HAND: no such trail", n, tos)
+    p = signplan.plan(net, routes, dests, faces=faces, hand=hand)
     number_posts(net, p, routes, d)
     for c in d["connectors"]:
         if c.get("through"):

@@ -45,25 +45,49 @@ SPLIT = {"ahead": ("ahead-left", "ahead-right"), "back": ("back-right", "back-le
          "left": ("back-left", "ahead-left"), "right": ("ahead-right", "back-right")}
 
 
-def arrows_for(rels):
-    """A blade's arrows, from the turns (degrees, relative to facing) of its trail's ways"""
-    by = {}
-    for rel in rels:
-        by.setdefault(turn(rel), []).append(rel)
-    out = set()
-    for t, lst in by.items():
-        if len(lst) == 2:
-            out |= set(SPLIT[t])
-        else:
-            out.add(t)
-    return sorted(out, key=ARROW_ORDER.index)
+EIGHT = ["ahead", "ahead-right", "right", "back-right", "back", "back-left", "left", "ahead-left"]
+
+
+def turn8(rel):
+    return EIGHT[int(round(((rel % 360) / 45.0))) % 8]
+
+
+def assign_arrows(blades, eight=False, hand=None):
+    """Each blade's arrows from its ways [(trail, degrees relative to facing)]. Where two
+    trails would get the same arrow on two blades, each of them gets the nearest of eight
+    (two trails behind you at a post: one straight back, one back-left). eight: all of
+    them the nearest of eight (a post standing in a corner of the junction). hand: {trail:
+    arrow}, set by hand"""
+    hand = hand or {}
+    claims = []                     # (blade index, trail, degrees, arrow): a single way's arrow
+    sets = [set() for _ in blades]
+    for i, b in enumerate(blades):
+        by = {}
+        for eid, rel in b["ways"]:
+            if eid in hand:
+                sets[i].add(hand[eid])
+                continue
+            by.setdefault(turn8(rel) if eight else turn(rel), []).append((eid, rel))
+        for t, lst in by.items():
+            if len(lst) == 2 and t in SPLIT:
+                sets[i] |= set(SPLIT[t])
+            else:
+                claims += [(i, eid, rel, t) for eid, rel in lst]
+    for i, eid, rel, t in claims:
+        rivals = [c for c in claims if c[3] == t and c[0] != i and c[1] != eid]
+        sets[i].add(turn8(rel) if rivals else t)
+    for b, s in zip(blades, sets):
+        b.pop("ways")
+        b["arrows"] = sorted(s, key=ARROW_ORDER.index)
 
 
 EXIT_M = 3000      # a loop's blade to a way out: only if it's this near, by the trails
 ONE_POST_M = 20    # junctions this close, joined by a blazed trail, have one post between them
 
 
-def plan(net, routes, dests, posts=None):
+def plan(net, routes, dests, posts=None, faces=None, hand=None):
+    """faces: {post: the way you face reading it (degrees)}, where a post stands already;
+    hand: {post: {trail: arrow}}, arrows set by hand"""
     route_of = defaultdict(list)
     for r in routes:
         for eid in r["edges"]:
@@ -129,6 +153,8 @@ def plan(net, routes, dests, posts=None):
             face = bearing_from(net, app, app_at)                  # at a way in: facing you as you walk in
         else:
             face = (bearing_from(net, app, app_at) + 180) % 360  # the way you're walking as you come in
+        if faces and n in faces:
+            face = faces[n]
         blades = []
         by_route = defaultdict(list)
         for eid, at in inc:
@@ -143,27 +169,25 @@ def plan(net, routes, dests, posts=None):
                     to = connector_end(net, r, eid, at)
                     blades.append({"text": "To " + to["name"], "kind": r["kind"],
                                    "color": r["color"] if r["kind"] == "spur" else to.get("color"),
-                                   "rels": [bearing_from(net, eid, at) - face]})
+                                   "ways": [(eid, bearing_from(net, eid, at) - face)]})
             else:
                 blades.append({"text": r["name"], "color": r["color"], "kind": r["kind"],
-                               "rels": [bearing_from(net, eid, at) - face for _, eid, at in lst]})
+                               "ways": [(eid, bearing_from(net, eid, at) - face) for _, eid, at in lst]})
         # one blade per place: two connectors to the same loop, both ways on one blade
         merged = {}
         for b in blades:
             key = (b["kind"], b["text"])
             if key in merged:
-                merged[key]["rels"] += b["rels"]
+                merged[key]["ways"] = merged[key]["ways"] + b["ways"]
             else:
                 merged[key] = dict(b)
         blades = list(merged.values())
-        for b in blades:
-            b["arrows"] = arrows_for(b.pop("rels"))
         def way_blade(name):
             dist, back, d = way[name]
             eid = back.get(n)        # the first step from n on the way there
             if eid is None or n in d["nodes"]:
                 return None
-            return {"text": name, "color": None, "kind": "way", "arrows": [turn(bearing_from(net, eid, n) - face)],
+            return {"text": name, "color": None, "kind": "way", "ways": [(eid, bearing_from(net, eid, n) - face)],
                     "m": round(dist[n])}
         if by_exits:
             near = [] if net.nodes[n].get("entry") else sorted(exits.get(n, ()), key=lambda nm: way[nm][0].get(n, 9e9))
@@ -180,6 +204,7 @@ def plan(net, routes, dests, posts=None):
                 blades.append(b)
         said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] in ("connector", "spur")}
         blades = [b for b in blades if not (b["kind"] == "way" and b["text"].replace("To ", "", 1) in said)]
+        assign_arrows(blades, eight=bool(faces and n in faces), hand=(hand or {}).get(n))
         order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "spur": 2, "way": 3}
         blades.sort(key=lambda b: (order[b["kind"]], b["text"]))
         out[n] = {"face_from": app, "blades": blades}

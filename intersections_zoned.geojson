@@ -2745,6 +2745,7 @@
         "degree": 3,
         "zone": "F",
         "post": 4,
+        "post_dir": "S",
         "no_sign": true
       },
       "geometry": {

@@ -273,6 +273,13 @@ date as things change; dates are when something was learned or decided.
     east of it M14 (`HAND_ORDER`; distance from M1 alone had them east, west, east). A
     nearest-next numbering for every zone was tried, but not taken: it moves most labels
     everywhere (18 of A's 22) and didn't give this order.
+    **To do: Wenakeening to match the Land Trust's map exactly** (Jason, 2026-12-12, from
+    his contact at the Upper Charles Conservation Land Trust): on their property, take off
+    the interactive map every trail that isn't on their map; anything not on it is left
+    off on purpose. Not started. Jason will photograph every sign on the property (maybe
+    2026-12-13). To work out then: which of W's trails and signs go (against their 2024
+    map in `zone_images/` and the photos), what of the Medway part (not their land) stays,
+    and W's renumbering.
     **Wenakeening walked** (2026-12-06, Jason's reports; labels as now), with two trail
     maps (both 2024, kept local in `zone_images/`): the Land Trust's ("Wenakeening Woods
     Trail Map", turned about 45 degrees) and Medway's ("Idylbrook Recreation Area to
@@ -486,7 +493,7 @@ date as things change; dates are when something was learned or decided.
     first of C A B F R and the Middle Loop. A1, C1 and F1 are where they are today. The
     Middle Loop is X until it has a name (M is Miller Hill's). Now: 6 loops (College Rock, Adams, Beaver Brook, Fairbanks,
     Rocky Woods, and a Middle Loop), 14 cross trails, 30 of 48 km blazed, 67 posts (A1-A15,
-    B1-B11, C1-C11, F1-F15, R1-R10, X1-X5; since the changes of 2026-12-11). White blazes on the PDFs have a darker edge: on
+    B1-B11, C1-C11, F1-F15, R1-R10, D1-D5 (X until 2026-12-12); since the changes of 2026-12-11). White blazes on the PDFs have a darker edge: on
     paper, Right Turn Clyde and Farm Way (white cross trails) looked unblazed (Jason).
     **Wayfinding** (Jason, 2026-12-10: too many blades to the entrances, and they should be
     where you'd decide: A6, not A7): on each loop and the Main Trail, a blade to each way
@@ -591,15 +598,47 @@ date as things change; dates are when something was learned or decided.
     **Spurs** (Jason, same day): the trails from a way in to its loop are a kind of their
     own, not connectors: the loop's color both ways, as dots (cross trails would be dots
     too, but never their loop's color). Four: Adams Street Parking (A1-A2), College Rock
-    Park (C1-C10), and the rail trail to the Middle Loop (X1-X2) and to Beaver Brook
+    Park (C1-C2), and the rail trail to the Middle Loop (D1-D2) and to Beaver Brook
     (B1-B2). Their blades have the loop's disc both ways; the page lists them, the PDF draws
     them as dots in the loop's color.
+    **The numbered posts** (Jason, 2026-12-12): each of the five stands where the plan has
+    a post (1 A15, 2 A6, 3 F2, 4 F6, 5 F12; labels as renumbered below), so the signs could go on them. A post stands on
+    one side of its junction (`post_dir`), so its arrows are read standing in the junction
+    facing it (`faces` in signplan.py, from forest.py), eight-way: post 3 is on F2's north
+    side, the white and purple cross trails both behind you, ↓ and ↙. Post 4 is on F6's
+    south side (Jason, same day: F5 on your left, F7 on your right). At F12 (post 5, west
+    of its junction) the blue cross trail is ahead, though its line leaves 50° to the left:
+    set by hand (`ARROWS_BY_HAND` in forest.py, post and next intersection by data
+    number), the loop ← →. Post 2 (north of A6) is read facing south, the connector to the
+    Fairbanks Loop and the Dunster Road Parking blade ↑ (`FACING_BY_HAND`). Anywhere, two trails that would get the same
+    arrow on two blades each get the nearest of eight (C8: Beaver Brook Cross Trail 1 ↙,
+    the loop ←). The post panel says which numbered post stands there.
+    **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
+    square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
+    day); Wenakeening's posts could have them too, if it's done there. The logos on
+    separate plates the same size under it (a 4x4's face is 3.5 in, too narrow for two
+    logos on one): one per CR holder, and NEMBA's on its land, so each logo is one design,
+    approved once (DCR approves any design with its logo). 26 posts: 20 The Trustees and
+    DCR (Fairbanks CR), 5 The Trustees (Adams Street additions), 1 NEMBA (`logos` in
+    plan.json, from the CR). About's Sign Design and samples, and the post panel, show it
+    (the logos by name). No town seal (Jason, same day: the plates are too small).
+    **The Middle Loop's letter is D** (Jason, same day: while it has no good name, A B C
+    D), not X: its posts are D1-D5 (were X1-X5; earlier notes say X).
+    **Numbering round the loops** (Jason, same day): a loop's numbers start at the loop
+    post nearest its 1 (its way in off the loop), so C2 is where College Rock Park's spur
+    meets the loop (was C10), and the numbers go on round from there (C3 was C11, C4 was
+    C2, ...); the Fairbanks Loop is numbered the other way round (`COUNTERCLOCKWISE` in
+    forest.py): F1 the same, F2 was F13 ... F13 was F2. Earlier notes have the old labels.
     Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders
-    by place); whether numbers stay, as small plates on the posts; and the
+    by place); and the
     landowners', DCR's, The Trustees' and NEMBA's say. The numbered plan (and the zones) stay
     as they are until this is decided.
+17. **About, reorganized as a tight comparison** (feedback to Jason, 2026-12-12; to iterate
+    on later): more of the two plans side by side in a table, left and right, condensed, so
+    you see a nice tight table; the longer explanations behind it, in a popout or a link.
+    Not started.
 
 ## How the field work goes
 

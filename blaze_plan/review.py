@@ -84,7 +84,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
         out = []
         nb = neighbors(posts, routes)
         loop_of = {r.get("area"): r for r in routes if r["kind"] == "loop"}
-        letter = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "X": "A2"}
+        letter = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "D": "A2"}
         for k, v in posts.items():
             n = num(k)
             node = net.nodes[n]
@@ -95,7 +95,15 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
             o = {"ll": [round(float(la), 6), round(float(lo), 6)], "n": n, "entry": bool(node.get("entry")),
                  "parking": bool(node.get("parking")), "posted": POSTED.get(n), "id": pid, "blades": v["blades"],
                  "next": nb.get(pid or str(k), [])}
+            props = node.get("props", {})
+            if props.get("post"):
+                # a numbered post stands here (on the junction's post_dir side): the signs could go on it
+                o["numbered"] = props["post"]
+                o["side"] = props.get("post_dir")
             o.update(land.post(float(lo), float(la), n))
+            # a logo plate under the number for each CR holder, and NEMBA's on its own land
+            o["logos"] = [h for h in (o.get("cr_holders") or "").split(" and ") if h] + (
+                ["NEMBA"] if "New England Mountain Bike" in (o.get("owner") or "") else [])
             if area:
                 o["area"] = {"name": area["name"], "color": area["color"]}
             out.append(o)

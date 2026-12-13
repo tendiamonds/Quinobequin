@@ -590,7 +590,9 @@ PAGE_CSS = COMMON_CSS + """
   .container h3 { font-size: 16px; margin: 22px 0 8px; color: #2c3e50; }
   .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
   .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
-  .sample-id { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; margin-bottom: 4px; }
+  .sample-id { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
+  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-top: 4px; text-transform: uppercase; }
+  .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
            justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
   .blade .t { flex: 1; text-align: center; }
@@ -711,8 +713,9 @@ def loops_section_html():
                 r["color"], "#1b2a33" if r["color"].lower() in ("#ffffff", "#f2c200") else "#fff", letters.get(r["name"], "&nbsp;"))
             rows.append('      <tr><td>%s</td><td>%s</td><td>%.1f km</td></tr>' % (sw, r["name"], r["km"]))
     samples = [i for i in ("A2", "C6", "F9") if i in posts]
-    sample_html = "".join('<div class="sample-post"><div class="sample-id">%s</div>%s</div>' % (
-        i, "".join(blade_html(b) for b in posts[i]["blades"])) for i in samples)
+    sample_html = "".join('<div class="sample-post">%s<div class="sample-id">%s<span class="town">%s</span></div>%s</div>' % (
+        "".join(blade_html(b) for b in posts[i]["blades"]), i, posts[i].get("town") or "",
+        "".join('<div class="sample-logo">%s</div>' % l for l in posts[i].get("logos", []))) for i in samples)
     n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut")
     return head + """  <h3>Print the Map</h3>
   <p>The %s as a map to print, made fresh with every change to it:</p>
@@ -750,18 +753,21 @@ def loops_section_html():
   <h3>Sign Design</h3>
   <p>A signpost wherever blazed trails meet, and at each way in, with:</p>
   <ul style="margin:8px 0 8px 20px">
-    <li>Its number: the letter of its loop and a number (e.g. A2, F9), numbered from the
-    loop&rsquo;s way in and round it.</li>
+    <li>Its number and the town&rsquo;s name, on a small plate (about 3&frac12; inches square)
+    under the blades, so it sits quietly on the 4&times;4 post: the letter of its loop and a
+    number (e.g. A2, F9), numbered from the loop&rsquo;s way in and round it.</li>
     <li>A blade for each blazed trail there: its name, a disc in its blaze color (a diamond for a
     connector), and an arrow each way it goes.</li>
     <li>Blades to parking and the rail trail, where you&rsquo;d decide to head for one: where the
     way there leaves a loop.</li>
-    <li>The logos of the organizations that hold a conservation restriction on the land it stands
-    on, if any.</li>
+    <li>Under the number, a plate of the same size for each organization that holds a
+    conservation restriction on the land it stands on (The Trustees, DCR), and NEMBA&rsquo;s on
+    its land: one design per logo, used on every post that needs it.</li>
   </ul>
   <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs of just
   this kind: each blazed trail named on a blade, with its color and arrows, and the way to
-  parking and the rail trail. Miller Hill and Highland could have the same, from their blazes
+  parking and the rail trail. Number plates like these could be added to its posts, too.
+  Miller Hill and Highland could have the same, from their blazes
   as they are (<a href="blaze_plan/">their plans are on the map</a> too).</p>
   <p style="margin-top:16px">Sample signposts (click any post on <a href="blaze_plan/">the map</a> for its own):</p>
   <div class="sample-posts">%s</div>
