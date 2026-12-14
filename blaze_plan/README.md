@@ -3,7 +3,9 @@
 An option for discussion (December 2026; the other is the Numbered Zones Plan, `../plans.py`):
 the Upper Charles Forest blazed from a blank slate as loops, cross trails and connectors,
 with signs like Wenakeening Woods' new ones (a blade per blazed trail, its color and
-arrows, and blades to parking and the rail trail where the way there leaves each loop);
+arrows, and blades to parking and the rail trail where the way there leaves each loop;
+unlike Wenakeening's, every blazed trail at every post, the one you're on too, and all of
+a post's blades on one face: Jason, 2026-12-14);
 and sign plans for Miller Hill and Highland from their blazes and names as they are.
 NOTES.md item 16 has the decisions and what's open.
 
@@ -19,22 +21,36 @@ NOTES.md item 16 has the decisions and what's open.
 ## The vocabulary
 
 - **Loops**: a main loop in each part of the forest, each its own color.
-- **Cross trails**: more trails within a loop's area (across the loop, round its outside,
-  or between its other blazed trails). White where a loop has one; where it has more,
-  each its own color, none the color of a loop, cross trail or connector within 400 m.
+- **Cross trails** and **extensions**: more trails within a loop's area. A cross trail is
+  a shortcut, shorter than the other way between its ends on the blazed trails; an
+  extension is a longer way round, inside the loop or out (Jason, 2026-12-14: Burial
+  By-pass, inside the Adams Loop, is one). Named by direction, the loop's name left off
+  (the East Cross Trail, the North Extension; `CUT_NAMES` in `forest.py`, by the data
+  numbers of their ends) but where a loop has just one of a kind (the Rocky Woods Cross
+  Trail), and a trail's own name only where no direction reads well (Holliston Highway).
+  On the map and in the lists, with the loop's name ("Adams East Cross Trail"). White
+  where a loop has one; where it has more, each its own color, none the color of a loop,
+  cross trail or connector within 400 m.
 - **Connectors**: join the areas the loops cover to one another, not necessarily at the
-  loops themselves. Diamonds in the color of the area they lead to (its loop's color;
-  facing you, the area ahead), so a connector's color changes with your direction.
+  loops themselves. Two diamonds, one above the other, in its ends' areas' colors (their
+  loops'): on top the area you're headed to, below the one you're coming from, so from
+  the other way they're the other way up (Jason, 2026-12-12; was one diamond, the color
+  of the area ahead). Named by its ends, in alphabetical order with a dash (no direction
+  in the name: the diamonds give it), "Beaver Brook–College Rock Connector"; where two areas have more
+  than one, West, Center, East by how far east each lies ("Beaver Brook–College Rock
+  East Connector"). Its blades are a named trail's, but short, just its two areas
+  ("Beaver Brook–College Rock"), and its two diamonds at each arrow, the color of the area that way first (Jason, 2026-12-14; were "To Beaver
+  Brook Loop").
 - **Spurs**: from a way in (parking, the rail trail) to its loop: the loop's color both
   ways, as dots. Cross trails would be dots too, but never their loop's color, so a dot in
   the loop's own color is a spur.
-- Shapes could tell the kinds apart on the trees: loops rectangles, cross trails and
-  spurs dots, connectors diamonds.
+- Shapes could tell the kinds apart on the trees: loops rectangles, cross trails,
+  extensions and spurs dots, connectors diamonds.
 - **Signposts** where blazed trails meet and at each way in, numbered by loop: its letter
   (D for the Middle Loop: A B C D while it has no better name), from its way in (the next
   number where its way in meets the loop), clockwise round it (`COUNTERCLOCKWISE`: the
   other way), then the posts on its cross trails and on connectors nearer it than any
-  other loop (`number_posts` in `forest.py`). The number and town are on a small plate
+  other loop (`number_posts` in `forest.py`). The town, and the number under it, are on a small plate
   (about 3.5 in square) under the blades, with a plate the same size for each logo under
   it. Where a numbered post stands already (five do, each at a plan post), its signs
   could go on it: arrows as you face it (its side, `post_dir`, or `FACING_BY_HAND`),

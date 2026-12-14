@@ -31,7 +31,7 @@
   .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
   .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
   .sample-id { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
-  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-top: 4px; text-transform: uppercase; }
+  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
   .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
            justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
@@ -40,6 +40,8 @@
           font: 700 13px/1 Arial, sans-serif; flex: none; }
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
   table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
   table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
@@ -110,10 +112,10 @@
   <h1>Upper Charles Forest</h1>
   <p class="sub">Holliston, Hopkinton &amp; Milford, Massachusetts</p>
   <div class="stats">
-    <div class="stat"><div class="num">191</div><div class="lbl">Intersections</div></div>
-    <div class="stat"><div class="num">18</div><div class="lbl">Landowners</div></div>
+    <div class="stat"><div class="num">185</div><div class="lbl">Intersections</div></div>
+    <div class="stat"><div class="num">17</div><div class="lbl">Landowners</div></div>
     <div class="stat"><div class="num">6</div><div class="lbl">Zones</div></div>
-    <div class="stat"><div class="num">65%</div><div class="lbl">Public Land</div></div>
+    <div class="stat"><div class="num">67%</div><div class="lbl">Public Land</div></div>
   </div>
 </div>
 <div class="cards-label">The Numbered Zones Plan <span>(on the interactive map)</span></div><div class="cards">
@@ -209,7 +211,7 @@
   <tr><th></th><th>Numbered Zones Plan</th><th>Blazed Loops Plan</th></tr>
   <tr><th>Finding your way</th><td>The number on the nearest sign: where you are on the map</td><td>Follow a loop&rsquo;s color; the signposts say which trail goes where</td></tr>
   <tr><th>On the ground now</th><td>Its blazes, and temporary signs in the Adams Town Forest</td><td>Nothing yet: it would mean reblazing the forest</td></tr>
-  <tr><th>Signs in the forest</th><td>138 intersection signs</td><td>67 signposts, each with a blade for each blazed trail there (153 blades)</td></tr>
+  <tr><th>Signs in the forest</th><td>138 intersection signs</td><td>67 signposts, each with a blade for each blazed trail there (151 blades)</td></tr>
   <tr><th>Blazes</th><td>As they are on the ground today</td><td>The forest reblazed from scratch: 6 loops, with cross trails, connectors and spurs (29.7 km)</td></tr>
   <tr><th>On a map</th><td><a href="map.html">The trail map</a>, with every sign; <a href="zones.html">the zones</a></td><td><a href="blaze_plan/">The plan&rsquo;s map</a>, with every signpost; <a href="blaze_plan/">the loops</a></td></tr>
   <tr><th>To print</th><td><a href="upper_charles_map_11x17.pdf">11 &times; 17 in</a>, <a href="upper_charles_map.pdf">24 &times; 36 in poster</a></td><td><a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a></td></tr>
@@ -335,12 +337,14 @@
     <li><strong>Loops</strong>: a main loop in each part of the forest, each its own color, solid
     blazes. The loops were picked from GPS tracks of how the trails are used (the most-used
     trails, about 2 to 6 km round, near a way in), then adjusted by hand.</li>
-    <li><strong>Cross trails</strong> (14): more trails within a loop&rsquo;s area, across it or
-    round its outside. White where a loop has one; where it has more, each its own color, none
-    the color of a loop near it.</li>
-    <li><strong>Connectors</strong>: join the areas the loops cover to one another, in diamonds the
-    color of the area ahead, so they change color with the way you&rsquo;re going (&ldquo;follow the
-    blue diamonds to Beaver Brook&rdquo;).</li>
+    <li><strong>Cross trails</strong> (10) and <strong>extensions</strong> (4): more trails
+    within a loop&rsquo;s area. A cross trail is a shortcut; an extension, a longer way round.
+    Named by direction (the East Cross Trail, the North Extension). White where a loop has
+    one; where it has more, each its own color, none the color of a loop near it.</li>
+    <li><strong>Connectors</strong>: join the areas the loops cover to one another, with two
+    diamonds, one above the other, in the colors of the areas at its ends: on top the one
+    you&rsquo;re headed to, below the one you&rsquo;re coming from, so from the other way they&rsquo;re the
+    other way up (&ldquo;follow the diamonds with blue on top to Beaver Brook&rdquo;).</li>
     <li><strong>Spurs</strong>: from a way in (parking, the rail trail) to its loop, in the
     loop&rsquo;s color both ways, as dots.</li>
   </ul>
@@ -363,24 +367,30 @@
   <h3>Sign Design</h3>
   <p>A signpost wherever blazed trails meet, and at each way in, with:</p>
   <ul style="margin:8px 0 8px 20px">
-    <li>Its number and the town&rsquo;s name, on a small plate (about 3&frac12; inches square)
+    <li>The town&rsquo;s name and its number under it, on a small plate (about 3&frac12; inches square)
     under the blades, so it sits quietly on the 4&times;4 post: the letter of its loop and a
     number (e.g. A2, F9), numbered from the loop&rsquo;s way in and round it.</li>
-    <li>A blade for each blazed trail there: its name, a disc in its blaze color (a diamond for a
-    connector), and an arrow each way it goes.</li>
+    <li>A blade for each blazed trail there, the one you&rsquo;re on too, not only the one that
+    leaves it: its name, a disc in its blaze color, and an arrow
+    each way it goes; a connector&rsquo;s blade, just its two areas
+    (&ldquo;Beaver Brook&ndash;College Rock&rdquo;) and its two diamonds at each arrow, the color of
+    the area that way first.</li>
+    <li>All the blades on one face of the post, so you read them all at once, and none edge-on
+    or from the back.</li>
     <li>Blades to parking and the rail trail, where you&rsquo;d decide to head for one: where the
     way there leaves a loop.</li>
     <li>Under the number, a plate of the same size for each organization that holds a
     conservation restriction on the land it stands on (The Trustees, DCR), and NEMBA&rsquo;s on
     its land: one design per logo, used on every post that needs it.</li>
   </ul>
-  <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs of just
-  this kind: each blazed trail named on a blade, with its color and arrows, and the way to
-  parking and the rail trail. Number plates like these could be added to its posts, too.
+  <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs much
+  like these: blazed trails named on blades, with their colors and arrows, and the way to
+  parking and the rail trail. These go a step further: every blazed trail at every post,
+  all on one face. Number plates like these could be added to its posts, too.
   Miller Hill and Highland could have the same, from their blazes
   as they are (<a href="blaze_plan/">their plans are on the map</a> too).</p>
   <p style="margin-top:16px">Sample signposts (click any post on <a href="blaze_plan/">the map</a> for its own):</p>
-  <div class="sample-posts"><div class="sample-post"><div class="blade"><span class="disc" style="background:#d62828;color:#fff;">&larr;</span><span class="t">Adams Loop</span><span class="disc" style="background:#d62828;color:#fff;">&uarr;</span></div><div class="blade"><span class="t">To Adams Street Parking</span><span class="disc" style="background:#d62828;color:#fff;">&darr;</span></div><div class="sample-id">A2<span class="town">Holliston</span></div><div class="sample-logo">The Trustees</div></div><div class="sample-post"><div class="blade"><span class="disc" style="background:#1e6fd9;color:#fff;">&larr;</span><span class="t">Beaver Brook Loop</span><span class="disc" style="background:#1e6fd9;color:#fff;">&darr;</span></div><div class="blade"><span class="t">College Rock Loop</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&darr;</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&rarr;</span></div><div class="blade"><span class="t">College Rock Park Parking</span><span class="plain">&rarr;</span></div><div class="sample-id">C6<span class="town">Holliston</span></div></div><div class="sample-post"><div class="blade"><span class="t">Fairbanks Loop</span><span class="disc" style="background:#f07800;color:#fff;">&uarr;</span><span class="disc" style="background:#f07800;color:#fff;">&rarr;</span></div><div class="blade"><span class="t">Fairbanks Cross Trail 4</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&darr;</span></div><div class="sample-id">F9<span class="town">Holliston</span></div><div class="sample-logo">The Trustees</div><div class="sample-logo">DCR</div></div></div>
+  <div class="sample-posts"><div class="sample-post"><div class="blade"><span class="disc" style="background:#d62828;color:#fff;">&larr;</span><span class="t">Adams Loop</span><span class="disc" style="background:#d62828;color:#fff;">&uarr;</span></div><div class="blade"><span class="t">To Adams Street Parking</span><span class="disc" style="background:#d62828;color:#fff;">&darr;</span></div><div class="sample-id"><span class="town">Holliston</span>A2</div><div class="sample-logo">The Trustees</div></div><div class="sample-post"><div class="blade"><span class="disc" style="background:#1e6fd9;color:#fff;">&larr;</span><span class="t">Beaver Brook Loop</span><span class="disc" style="background:#1e6fd9;color:#fff;">&darr;</span></div><div class="blade"><span class="t">College Rock Loop</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&darr;</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&rarr;</span></div><div class="blade"><span class="t">College Rock Park Parking</span><span class="plain">&rarr;</span></div><div class="sample-id"><span class="town">Holliston</span>C6</div></div><div class="sample-post"><div class="blade"><span class="t">Fairbanks Loop</span><span class="disc" style="background:#f07800;color:#fff;">&uarr;</span><span class="disc" style="background:#f07800;color:#fff;">&rarr;</span></div><div class="blade"><span class="t">Fairbanks Extension</span><span class="disc" style="background:#f2c200;color:#1b2a33;">&darr;</span></div><div class="sample-id"><span class="town">Holliston</span>F9</div><div class="sample-logo">The Trustees</div><div class="sample-logo">DCR</div></div></div>
 
   <h2>Entry Kiosks</h2>
   <p>Kiosks at major entry points will have a full map of the area, a description of the

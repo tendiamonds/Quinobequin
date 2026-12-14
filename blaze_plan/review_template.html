@@ -22,6 +22,8 @@
   td { padding: 2px 4px; vertical-align: top; }
   td.km { text-align: right; white-space: nowrap; color: #555; }
   .sw { display: inline-block; width: 22px; height: 8px; border: 1px solid #555; vertical-align: middle; margin-right: 4px; }
+  .dd { display: inline-flex; flex-direction: column; align-items: center; width: 22px; margin-right: 4px; vertical-align: middle; }
+  .dd i { display: block; width: 7px; height: 7px; transform: rotate(45deg); margin: 1.5px 0; border: 1px solid #555; }
   .note { color: #555; font-size: 13px; }
   /* the sign: a post's blades, as at Wenakeening */
   .post { padding: 4px 2px; }
@@ -33,6 +35,8 @@
           font: 700 13px/1 Arial, sans-serif; flex: none; }
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
   .pid { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; }
   .leaflet-tooltip.pidtip { background: #173d2b; color: #fff; border: 1px solid #fff; font: 700 11px/1 Arial, sans-serif; padding: 2px 4px; box-shadow: none; }
@@ -66,7 +70,7 @@
   .tagp { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; vertical-align: middle; }
   .tag-public { background: #d5f5e3; color: #1e8449; } .tag-private { background: #fadbd8; color: #922b21; }
   .num-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
-  .num-plate .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-top: 4px; text-transform: uppercase; }
+  .num-plate .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
   .logo-plate { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .post-badge { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
     background: #9c7a4f; color: #ffd54f; font: 800 11px/1 sans-serif; text-shadow: 0 0 1px #3e2a12, 0 0 1px #3e2a12; }
@@ -104,8 +108,11 @@ function bladeHtml(b) {
     const r = arrows.filter(a => !a.includes('left')).map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
     return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
   }
+  // a connector: its two diamonds at each arrow, the color of the area that way first
+  const pair = a => ((b.pairs || {})[a] || [b.color, b.color]).map(c => `<i style="background:${c || '#777'}"></i>`).join('');
   const mk = a => b.kind === 'connector'
-    ? `<span class="diamond" style="background:${b.color || '#777'};border:1px solid #fff"><span style="color:${ink(b.color)}">${ARROW[a]}</span></span>`
+    ? (a.includes('left') ? `<span class="pair"><span class="plain">${ARROW[a]}</span>${pair(a)}</span>`
+                          : `<span class="pair">${pair(a)}<span class="plain">${ARROW[a]}</span></span>`)
     : `<span class="disc" style="background:${b.color};color:${ink(b.color)};${b.color === '#ffffff' ? 'border:1px solid #999' : ''}">${ARROW[a]}</span>`;
   const l = arrows.filter(a => a.includes('left')).map(mk).join('');
   const r = arrows.filter(a => !a.includes('left')).map(mk).join('');
@@ -130,9 +137,9 @@ function postPanelHtml(i) {
     (p.owner ? `<tr><td>Owner</td><td><a href="owners.html#${slug(p.owner)}" onmouseover="hoverOwner(${jsq(p.owner)})" onmouseout="unhover()">${esc(p.owner)}</a> ${pub}</td></tr>` : '') +
     (p.town ? `<tr><td>Town</td><td>${esc(p.town)}</td></tr>` : '') +
     (p.cr ? `<tr><td>Protected</td><td><a href="owners.html#${slug(p.cr)}" onmouseover="hoverOwner(${jsq(p.cr)}, 'cr')" onmouseout="unhover()">${esc(p.cr)}</a>${p.cr_holders ? `<div class="sub">held by ${esc(p.cr_holders)}</div>` : ''}</td></tr>` : '') +
-    `</table><h3>Its sign</h3>` + p.blades.map(bladeHtml).join('') + (p.id ? `<div class="num-plate">${esc(p.id)}${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}</div>` : '') +
+    `</table><h3>Its sign</h3>` + p.blades.map(bladeHtml).join('') + (p.id ? `<div class="num-plate">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
     (p.logos || []).map(l => `<div class="logo-plate">${esc(l)}</div>`).join('') +
-    `<div class="note">The number and town on a small plate under the blades, about 3&frac12; inches square${p.logos && p.logos.length ? '; under it, a plate of the same size for each logo (shown by name here)' : ''}. ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}</div>`;
+    `<div class="note">The town and number on a small plate under the blades, about 3&frac12; inches square${p.logos && p.logos.length ? '; under it, a plate of the same size for each logo (shown by name here)' : ''}. ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
   if (by.size) {
@@ -196,9 +203,11 @@ function hoverPost(i) {
   unhover();
   if (i !== selPost) { postMarks[i].setStyle({radius: 10, color: '#f1c40f', weight: 3, opacity: 1, fillColor: '#f1c40f', fillOpacity: 1}).bringToFront(); hovered.push(i); }
 }
+// a route's full name (a cross trail's or extension's with its loop's: "Adams East Cross Trail")
+const rname = r => r.full || r.name;
 function hoverRoute(name) {
   unhover();
-  const r = D[cur].routes.find(r => r.name === name);
+  const r = D[cur].routes.find(r => rname(r) === name);
   if (!r) return;
   hovLayer = L.layerGroup(r.lines.map(ln => L.polyline(ln, {color: '#00b8d4', weight: 9, opacity: 0.9, interactive: false}))).addTo(map);
   postMarks.forEach(m => m.bringToFront());
@@ -209,7 +218,7 @@ function unhover() {
   if (hovLayer) { hovLayer.remove(); hovLayer = null; }
 }
 function pickByName(name) {
-  const i = D[cur].routes.findIndex(r => r.name === name);
+  const i = D[cur].routes.findIndex(r => rname(r) === name);
   if (i >= 0) pick(i);
 }
 function drawBase() {
@@ -243,7 +252,7 @@ function draw(v) {
         add(L.polyline(ln, {color: '#222', weight: 8, opacity: 0.6}));
         const dash = (r.blaze || '').includes('triangle') ? '3 6' : (r.blaze || '').includes('dot') ? '1 7' : null;
         add(L.polyline(ln, {color: r.color, weight: r.kind === 'cut' ? 4 : 6, dashArray: dash, lineCap: 'round'})
-          .bindTooltip(`${r.name} (${r.km} km)`));
+          .bindTooltip(`${rname(r)} (${r.km} km)`));
       }
     }
   });
@@ -323,9 +332,9 @@ function panel(v) {
     h += `<h2>The idea</h2><div>Every blaze says what kind of trail you're on:</div>
       <table>
       <tr><td><span class="sw" style="background:#d62828"></span></td><td><b>Loops</b>: a main loop in each part of the forest, each its own color, solid blazes. Colors can repeat where loops are far apart.</td></tr>
-      <tr><td><span class="sw" style="background:#fff"></span></td><td><b>Cross trails</b>: more trails within a loop&rsquo;s area: across the loop (two shorter loops), round its outside (a longer one), or between its other blazed trails. White where a loop has one; where it has more (Fairbanks), each its own color, none the color of a loop or cross trail near it, as at Wenakeening (a red loop, yellow and blue cross trails). A shape could tell them apart from loops on the trees: loops rectangles, cross trails dots, connectors diamonds.</td></tr>
+      <tr><td><span class="sw" style="background:#fff"></span></td><td><b>Cross trails and extensions</b>: more trails within a loop&rsquo;s area. A cross trail is a shortcut, shorter than the way round it on the blazed trails; an extension is a longer way round (inside the loop or out). Named by direction (the East Cross Trail, the North Extension; the loop&rsquo;s name too where it has just one, the Rocky Woods Cross Trail), as at Wenakeening (the Upper, Middle and Lower Cross Trail). White where a loop has one; where it has more, each its own color, none the color of a loop or cross trail near it. A shape could tell them apart from loops on the trees: loops rectangles, cross trails and extensions dots, connectors diamonds.</td></tr>
       <tr><td><span class="sw" style="background:radial-gradient(circle,#d62828 2px,transparent 2.5px) 0 0/7px 8px"></span></td><td><b>Spurs</b>: from a way in (parking, the rail trail) to its loop, in the loop&rsquo;s color both ways, as dots. Cross trails would be dots too, but never in their loop&rsquo;s color, so a dot in the loop&rsquo;s own color is a spur.</td></tr>
-      <tr><td><span class="sw" style="background:linear-gradient(90deg,#d62828 50%,#1e6fd9 50%)"></span></td><td><b>Connectors</b>: join the areas the loops cover to one another, not necessarily at the loops themselves. Diamonds in the color of the area they lead to (its loop&rsquo;s color). Facing you, a tree's diamond is the color of the area ahead, so the color changes with your direction ("follow the blue diamonds to Beaver Brook").</td></tr>
+      <tr><td><span class="dd"><i style="background:#1e6fd9"></i><i style="background:#d62828"></i></span></td><td><b>Connectors</b>: join the areas the loops cover to one another, not necessarily at the loops themselves. Two diamonds, one above the other, in the colors of the areas at its ends (their loops&rsquo; colors): on top the area you&rsquo;re headed to, below the one you&rsquo;re coming from, so from the other way they&rsquo;re the other way up ("follow the diamonds with blue on top to Beaver Brook"). Both colors on every tree, so you know which connector you&rsquo;re on, even where it runs on a cross trail.</td></tr>
       </table>
       <div class="note">Everything else stays open and on the map, unblazed. Signs: a post where blazed trails meet and at each way in, blades as at Wenakeening (click a post). Each post has a number: its loop&rsquo;s letter (D for the Middle Loop), numbered from its way in, round the loop, then the posts off the loop (on its cross trails, and connectors nearer it than any other loop). Zoom in to see them.</div>
       <h2>Ways out</h2><div class="note">The signs to each: pick one to see every post that points to it.</div>
@@ -339,14 +348,18 @@ function panel(v) {
       const sp = o.splits.map(x => `${x[0]} + ${x[1]}`).join('; ');
       h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}${sp ? `<div class="note">with a cross trail: ${sp} km</div>` : ''}</td><td class="km">${km(r.km)}</td>`);
     }
-    h += `</table><h2>Cross trails</h2><table>`;
-    for (const r of V.routes.filter(r => r.kind === 'cut')) h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
+    for (const [role, title] of [['cross', 'Cross trails'], ['extension', 'Extensions']]) {
+      const rs = V.routes.filter(r => r.kind === 'cut' && (r.role || 'cross') === role);
+      if (!rs.length) continue;
+      h += `</table><h2>${title}</h2><table>`;
+      for (const r of rs) h += row(V, r, `<td><span class="sw" style="background:${r.color}"></span></td><td>${rname(r)}${r.full && r.full !== r.name ? `<div class="note">&ldquo;${esc(r.name)}&rdquo; on its blades</div>` : ''}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
+    }
     h += `</table><h2>Spurs</h2><table>`;
     for (const r of V.routes.filter(r => r.kind === 'spur')) h += row(V, r, `<td><span class="sw" style="background:radial-gradient(circle,${r.color} 2px,transparent 2.5px) 0 0/7px 8px"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
     h += `</table><h2>Connectors</h2><table>`;
     for (const r of V.routes.filter(r => r.kind === 'connector')) {
       const a = r.ends[0].color || '#555', b = r.ends[1].color || '#555';
-      h += row(V, r, `<td><span class="sw" style="background:linear-gradient(90deg,${a} 50%,${b} 50%)"></span></td><td>${r.name}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
+      h += row(V, r, `<td><span class="sw" style="background:linear-gradient(90deg,${a} 50%,${b} 50%)"></span></td><td>${r.name}${r.blade ? `<div class="note">&ldquo;${esc(r.blade)}&rdquo; on its blades</div>` : ''}</td><td class="km">${Math.round(r.km * 1000)} m</td>`);
     }
     h += `</table><h2>To think about</h2><ul class="note">
       <li>Loops were picked from GPS tracks of how the trails are used (the most-used trails, about 2-6 km, round rather than out and back, near a way in), then adjusted by hand: trails added that need blazes.</li>

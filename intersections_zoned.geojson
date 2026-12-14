@@ -5604,7 +5604,7 @@
         "number": 557,
         "degree": 3,
         "zone": "W",
-        "sign": "W12"
+        "sign": "W8"
       },
       "geometry": {
         "type": "Point",
@@ -5638,7 +5638,7 @@
         "number": 559,
         "degree": 4,
         "zone": "W",
-        "sign": "W9"
+        "sign": "W5"
       },
       "geometry": {
         "type": "Point",
@@ -5712,7 +5712,7 @@
         "number": 563,
         "degree": 3,
         "zone": "W",
-        "sign": "W13"
+        "sign": "W9"
       },
       "geometry": {
         "type": "Point",
@@ -5728,7 +5728,7 @@
         "number": 564,
         "degree": 3,
         "zone": "W",
-        "sign": "W10"
+        "sign": "W6"
       },
       "geometry": {
         "type": "Point",
@@ -5742,15 +5742,11 @@
       "type": "Feature",
       "properties": {
         "number": 565,
-        "degree": 4,
+        "degree": 2,
         "zone": "W",
-        "sign": "W14",
-        "entry": true,
-        "drive_to": [
-          -71.433975,
-          42.180081
-        ],
-        "connects": "Timber Ledge Drive"
+        "no_sign": true,
+        "junction": true,
+        "code": "J364"
       },
       "geometry": {
         "type": "Point",
@@ -5766,7 +5762,7 @@
         "number": 566,
         "degree": 3,
         "zone": "W",
-        "sign": "W4"
+        "sign": "W3"
       },
       "geometry": {
         "type": "Point",
@@ -5825,7 +5821,7 @@
           42.177016
         ],
         "parking_name": "Summer Street parking (south lot)",
-        "sign": "W8"
+        "sign": "W4"
       },
       "geometry": {
         "type": "Point",
@@ -5856,24 +5852,6 @@
     {
       "type": "Feature",
       "properties": {
-        "number": 574,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J283"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4411508,
-          42.1820889
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
         "number": 575,
         "degree": 3,
         "zone": "W",
@@ -5895,141 +5873,13 @@
         "number": 576,
         "degree": 3,
         "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J285"
+        "sign": "W7"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           -71.4349715,
           42.1801714
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 577,
-        "degree": 2,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J233"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4384807,
-          42.1837829
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 578,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J286"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4389601,
-          42.1838035
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 579,
-        "degree": 3,
-        "zone": "W",
-        "sign": "W5",
-        "entry": true,
-        "drive_to": [
-          -71.438498,
-          42.184
-        ],
-        "connects": "Cross Street"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4385829,
-          42.1838807
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 580,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J317"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4390396,
-          42.1803938
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 581,
-        "degree": 3,
-        "zone": "W",
-        "sign": "W6"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4391656,
-          42.1811764
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 582,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J318"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4389171,
-          42.1772982
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 584,
-        "degree": 3,
-        "zone": "W",
-        "sign": "W15"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4338609,
-          42.1818377
         ]
       }
     },
@@ -6057,7 +5907,7 @@
         "number": 586,
         "degree": 4,
         "zone": "W",
-        "sign": "W3",
+        "sign": "W2",
         "entry": true,
         "drive_to": [
           -71.442886,
@@ -6080,13 +5930,9 @@
         "number": 587,
         "degree": 1,
         "zone": "W",
-        "entry": true,
-        "drive_to": [
-          -71.436626,
-          42.18769
-        ],
-        "connects": "Upper Charles Rail Trail",
-        "sign": "W11"
+        "no_sign": true,
+        "junction": true,
+        "code": "J366"
       },
       "geometry": {
         "type": "Point",
@@ -6109,7 +5955,7 @@
         ],
         "parking": true,
         "parking_name": "Highland Street parking",
-        "sign": "W16"
+        "sign": "W10"
       },
       "geometry": {
         "type": "Point",
@@ -6319,78 +6165,10 @@
     {
       "type": "Feature",
       "properties": {
-        "number": 601,
-        "degree": 3,
-        "zone": "W",
-        "sign": "W2"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4389447,
-          42.182274
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 602,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J299"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.438757,
-          42.1834983
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 603,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J300"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4391625,
-          42.1819385
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 605,
-        "degree": 3,
-        "zone": "W",
-        "sign": "W7"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.438066,
-          42.179751
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
         "number": 606,
         "degree": 4,
         "zone": "W",
-        "sign": "W17"
+        "sign": "W11"
       },
       "geometry": {
         "type": "Point",
@@ -6442,7 +6220,7 @@
         "number": 609,
         "degree": 3,
         "zone": "W",
-        "sign": "W19"
+        "sign": "W13"
       },
       "geometry": {
         "type": "Point",
@@ -6476,7 +6254,7 @@
         "number": 611,
         "degree": 3,
         "zone": "W",
-        "sign": "W21"
+        "sign": "W15"
       },
       "geometry": {
         "type": "Point",
@@ -6499,7 +6277,7 @@
           -71.43559,
           42.170709
         ],
-        "sign": "W22"
+        "sign": "W16"
       },
       "geometry": {
         "type": "Point",
@@ -6515,7 +6293,7 @@
         "number": 613,
         "degree": 3,
         "zone": "W",
-        "sign": "W20"
+        "sign": "W14"
       },
       "geometry": {
         "type": "Point",
@@ -6531,7 +6309,7 @@
         "number": 614,
         "degree": 3,
         "zone": "W",
-        "sign": "W18"
+        "sign": "W12"
       },
       "geometry": {
         "type": "Point",
@@ -6544,46 +6322,10 @@
     {
       "type": "Feature",
       "properties": {
-        "number": 615,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J312"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4387828,
-          42.1710906
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 616,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J313"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4377197,
-          42.1710101
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
         "number": 617,
         "degree": 3,
         "zone": "W",
-        "sign": "W23"
+        "sign": "W17"
       },
       "geometry": {
         "type": "Point",
@@ -6617,7 +6359,7 @@
         "number": 619,
         "degree": 3,
         "zone": "W",
-        "sign": "W24"
+        "sign": "W18"
       },
       "geometry": {
         "type": "Point",
@@ -7041,24 +6783,6 @@
     {
       "type": "Feature",
       "properties": {
-        "number": 641,
-        "degree": 4,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J342"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4384979,
-          42.1840002
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
         "number": 642,
         "degree": 3,
         "zone": "C",
@@ -7125,42 +6849,6 @@
         "coordinates": [
           -71.5014667,
           42.1894554
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 646,
-        "degree": 4,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J347"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4381143,
-          42.1817254
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "number": 647,
-        "degree": 3,
-        "zone": "W",
-        "no_sign": true,
-        "junction": true,
-        "code": "J348"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -71.4379819,
-          42.1822361
         ]
       }
     },
@@ -7419,18 +7107,18 @@
     {
       "type": "Feature",
       "properties": {
-        "number": 662,
+        "number": 663,
         "degree": 3,
         "zone": "W",
         "no_sign": true,
         "junction": true,
-        "code": "J363"
+        "code": "J367"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -71.4381914,
-          42.1798522
+          -71.4387869,
+          42.1764432
         ]
       }
     }

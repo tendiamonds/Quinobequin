@@ -39,6 +39,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
     def route_json(r):
         lines = [ll(net.edges[e]["xy"]) for e in r["edges"]]
         o = {k: r.get(k) for k in ("key", "name", "kind", "color", "blaze", "area")}
+        o.update({k: r[k] for k in ("full", "role", "blade") if r.get(k)})
         o["lines"] = lines
         o["km"] = round(net.length(r["edges"]) / 1000, 2)
         if r.get("ends"):
@@ -75,7 +76,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
                     to = node_post.get(cur)
                     if to == pid:
                         continue                 # between a post's own junctions
-                    row = {"route": r["name"], "kind": r["kind"], "color": r.get("color"), "to": to, "m": round(d)}
+                    row = {"route": r.get("full") or r["name"], "kind": r["kind"], "color": r.get("color"), "to": to, "m": round(d)}
                     if row not in out[pid]:
                         out[pid].append(row)
         return out

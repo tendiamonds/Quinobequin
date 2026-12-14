@@ -273,14 +273,81 @@ date as things change; dates are when something was learned or decided.
     east of it M14 (`HAND_ORDER`; distance from M1 alone had them east, west, east). A
     nearest-next numbering for every zone was tried, but not taken: it moves most labels
     everywhere (18 of A's 22) and didn't give this order.
-    **To do: Wenakeening to match the Land Trust's map exactly** (Jason, 2026-12-12, from
-    his contact at the Upper Charles Conservation Land Trust): on their property, take off
-    the interactive map every trail that isn't on their map; anything not on it is left
-    off on purpose. Not started. Jason will photograph every sign on the property (maybe
-    2026-12-13). To work out then: which of W's trails and signs go (against their 2024
-    map in `zone_images/` and the photos), what of the Medway part (not their land) stays,
-    and W's renumbering.
-    **Wenakeening walked** (2026-12-06, Jason's reports; labels as now), with two trail
+    **Wenakeening matches the Land Trust's map** (Jason, 2026-12-12, from his contact at
+    the Upper Charles Conservation Land Trust: on their property, every trail that isn't on
+    their map comes off the interactive map; anything not on it is left off on purpose).
+    Done 2026-12-14 (Jason: "exactly the ones I wanted to make"; a bummer, as those trails
+    connected the area much better, but the contact's say counts): checked against their
+    2024 map and Jason's photos of every sign (below), with whose land each trail is on
+    (`uc_data/parcels.geojson`). Off (labels as they were): the whole northeast quadrant
+    between the loop and Cross Street, about 1.9 km (by W2, W5 and W6, part theirs, part
+    a company's private land: what was left on the private land would be dead ends from
+    Cross Street; with it the two heatmap traces, `trace_w6_east` and
+    `trace_cross_st_cut`, and the 153 m of Cross Street that led to W5's trails); W15 north
+    to W11 at the rail trail (739 m); the Timber Ledge Drive way in, J575 to W14 (139 m,
+    over a house lot; and the Outer Loop's 19 m past W14 toward it); and J582 to W17 (Jason:
+    it has to go; its last 13 m, J661 to W17, stays: the trail from W12 reaches W17 over it,
+    past the Land Trust's own "Private property beyond this sign" post). The Medway trails
+    stay (not their land; their signs and kiosk send you on to Idylbrook). W14, W15 and W11
+    are unsigned junctions now; W7 (#605, where the heatmap trace met the loop) and five
+    junctions left on one trail went; J576, where the Highland Street path meets the loop
+    now (the Land Trust's post), is a sign. 24 signs to 18: W1 stays, then old W3, W4, W8,
+    W9, W10 are W2-W6, J576 W7, old W12, W13, W16 W8-W10, and Medway's W17-W24 W11-W18.
+    Gone: W2, W5, W6, W7, W11, W14, W15; ways in gone: Cross Street (W5), the rail trail
+    at Cross Street (W11; the rail trail's Cross Street lot stays), Timber Ledge Drive
+    (W14). The plan's pipeline rerun from `heat.py`: the Blazed Loops Plan unchanged. The
+    7 ft bridge on the Cross Street track (2026-12-06) is off with its trail (its report
+    kept, marked retired: the build skips it). Open: the Outer Loop's corner at old W14 (J565) goes about 25 m
+    out past where the 12/13 track cut across; with no sign there now it can follow the
+    track (Jason's call). Their names on the new posts are the **Outer Loop Trail** and
+    the **Upper, Middle and Lower Cross Trail** (the 2024 map's "Connector" is older; the
+    "Trail Improvements" notice says "Cross Trails" too): since 2026-12-14 ours are the
+    Outer Loop (Jason: not "Outer Loop Trail", "Trail" is redundant there; this naming is
+    one thing he won't propose taking from Wenakeening to the other areas) and the Upper,
+    Middle and Lower Cross Trail (as on the signs: "Cross Trail" reads well). Their map shows the way to
+    Highland Street leaving at the loop's corner (old W14), but on the ground it's the
+    one from J576 (W7) that has the post; we keep that, and Timber Ledge Drive stays off
+    (Jason: they don't want it as an entrance; appease them as much as we can).
+    **The Medway part matches Medway's Idylbrook map** (2026-12-14, Jason: "as much as we
+    can"; laid on ours by three control points, the lots at Highland Street and Summer
+    Street and the rail trail kiosk, within a few meters along most trails): off,
+    345579614 (J312 to J313, 94 m, a cut across inside the loop south of W15, not on it;
+    J312 and J313 went with it); on, OSM's 239265299 (102 m, the spur southwest from the
+    south kiosk, at J367 on the white trail; OSM has `access=no`, left off 2026-12-07 as
+    likely a neighborhood path, but the map has it); and 146138781 east to the American
+    chestnut restoration area, 195 m traced from the map (its line runs 27 m south of ours
+    where they're side by side, so the trace is shifted that much north; not walked:
+    replace with GPS). Not added: the Wards Lane lot (the map has a P and kiosk by the
+    trail there; OSM, as downloaded, has no lot to put it at: where it meets the trail is
+    a walk's question). OSM's other paths there (384976090 toward Diane Drive, 384930898
+    by the loop) aren't on the map and stay off.
+    **Walked 2026-12-13** (Jason's reports, Strava track
+    `strava_review/wenakeening_walk_2026-12-13.gpx`, 4.5 km, local; 33 photos of the
+    signs, kept local, placed by their EXIF within a meter of the track but one; labels
+    in this paragraph as they were): the whole Outer Loop and the W14-W16 corner by Cross
+    Street; of the Upper, Middle and Lower Connectors only 6-19%. The Land Trust's posts
+    (green blades, white text, a colored arrow disc for a blazed trail): J576 (Outer Loop
+    both ways, Highland Street Parking), W12 (Outer Loop), J567 (Outer Loop and To Upper
+    Charles Rail Trail on one side, Outer Loop and To Idyllbrook Recreation Area on the
+    other), W9 and W4 (Middle Cross Trail, To Upper Charles Rail Trail), W8 (Summer Street
+    Parking), W3 and J316 (Upper Cross Trail), W10 and W13 (Lower Cross Trail), W1 (To
+    Upper Charles Rail Trail, its blade broken in two: for the contact); "Private property
+    beyond this sign" posts at J661 and on the Idylbrook trail south of J567 (with
+    the private owner's own sign and the south kiosk, whose notice says "White Blazes - Thru Trail
+    to Idylbrook"); kiosks with the 2024 map at Summer Street, Mission Springs, the rail
+    trail (a QR box for the map) and the south one. Within 2.6 m of our lines at the median, 7.2 m
+    for 90%, 21 m at most (17 m of it near J560). Two bridges, 43 ft on osm_129813854
+    (W16 side) and 36 ft on osm_384165747 (W14 side), about 9 m apart: each one's inner
+    end is about 7.5 m off our line, toward the other, by the 11 m link between them
+    (osm_384165748), so the trail there may run more directly than we have it.
+    The Land Trust's new posts are **4x4s** (settled, Jason, 2026-12-14). From photos first: with his wife for scale (5'2", beside the post at J576) the
+    post comes out about 5.4 in wide and 5 ft tall, the blades about 4 x 13-14 in; but
+    with his hand holding the broken blade at W1 against its post (the hand at the blade's
+    depth, so less perspective; a palm about 3.3-3.5 in across) the post is about 3-3.7 in
+    (a 4x4) and that blade about 3 in tall and 17 in long. The hand is the better scale
+    (his wife likely stood a step behind the post); the post is 1.2-1.4 blade heights wide
+    in every photo, so a 3 in blade means a 4x4.
+    **Wenakeening walked** (2026-12-06, Jason's reports; labels as they were before the 2026-12-14 cut), with two trail
     maps (both 2024, kept local in `zone_images/`): the Land Trust's ("Wenakeening Woods
     Trail Map", turned about 45 degrees) and Medway's ("Idylbrook Recreation Area to
     Wenakeening Woods Trails", north up; it overlays ours within about 7 m on W8's
@@ -326,8 +393,9 @@ date as things change; dates are when something was learned or decided.
     (276489777). Left for a walk (Jason plans one, the app's breadcrumbs and Strava
     recording): the singletrack tangle between W1, W2 and W5 (30-60 m bits of heavy heat
     joined by fainter ones, none in OSM). Settled: OSM's 102 m
-    track off J223-W18 toward the southwest (239265299, `access=no`, on neither map) is
-    real but stays off: it looked like it went to a neighborhood (Jason, 2026-12-07).
+    track off J223-W18 toward the southwest (239265299, `access=no`) is
+    real but stays off: it looked like it went to a neighborhood (Jason, 2026-12-07; on
+    since 2026-12-14: Medway's Idylbrook map has it, a dead-end spur).
     Signs now 150-190 m apart at the median (Upper Charles' zones 70-110 m). Next: check
     names and blazes (White, Blue and Yellow Trails at Highland), and walk them (Miller
     Hill east of M7: M14 and M15). Owners from MassGIS parcels (added to
@@ -339,7 +407,8 @@ date as things change; dates are when something was learned or decided.
       and four new entrances); 7.7 km and 14 signs after the heatmap. All the Town's; Mellen Street
       has a Mass Audubon CR.
     - **Wenakeening Woods (W)**: 6.6 km, 25, 17 (15 and two new entrances); 11.0 km and 24
-      signs with the Medway part, after the second thinning. Mostly the Upper Charles Conservation Land Trust's land,
+      signs with the Medway part, after the second thinning; 8.6 km and 18 signs since it
+      matches the Land Trust's map (2026-12-14). Mostly the Upper Charles Conservation Land Trust's land,
       some the Town's, a few on private parcels; in Medway, the Town of Medway's and one
       private parcel.
     About 23 km: about 50 signs at Upper Charles' 2.2 per km (140 on 62.6 km), 44 after the
@@ -355,10 +424,11 @@ date as things change; dates are when something was learned or decided.
     line). Decided: zones on the Upper Charles map (not a map of their own), its outline in
     patches (`areas.py` `outlines`), opening on the forest itself (`openBounds`).
 12. **To do for the new zones** (Jason, 2026-11-25):
-    - **The committee worklist:** add the new private landowners (owners.html has them):
-      the parcel under W2, W5 (the Cross Street entrance) and W6, and the Medway
-      development company's parcel under W17, W18, W19, W20 and W21; and the Upper
-      Charles Conservation Land Trust (11 signs in W; a partner to ask, item 11). (H1 looked private
+    - **The committee worklist** (back burner, Jason, 2026-12-14: to be reviewed as a
+      whole later, nothing piecemeal till then): add the new private landowners (owners.html has them):
+      the Medway development company's parcel under W11-W15 (W17-W21 before
+      2026-12-14; the parcel under the old W2, W5 and W6 is off the map since); and the
+      Upper Charles Conservation Land Trust (9 signs in W; a partner to ask, item 11). (H1 looked private
       at first: its point is in Highland Street, and the owner lookup took the parcel
       across the road; it now follows the sign's trail into the land, the Town's.)
     - **A Medway town seal**, white like the others, as `seals/medway.png`: the "Welcome
@@ -469,8 +539,7 @@ date as things change; dates are when something was learned or decided.
     the use itself stays local, `strava_review/blaze/`), then by hand. **Vocabulary**: a main
     loop per area, its own color; cross trails leave a loop and come back to it (white where
     a loop has one; where it has more, each its own color: Jason, "better if they weren't
-    all white"); connectors are diamonds in the color of the loop ahead, so the color changes
-    with your direction. **Decided** (Jason): nothing in the powerlines area or beyond (the
+    all white"); connectors are two diamonds, one above the other (below). **Decided** (Jason): nothing in the powerlines area or beyond (the
     Powerlines trail and south of it); no loop in NEMBA's land, only the Main Trail round it,
     from the junction south of N16 to the Rocky Woods Loop; more connectors and cross trails,
     and these blazed: R21-R19-R20-R16-R14, R19-R13, Burial By-pass, A15-A8, B13-B14 (Krusher,
@@ -629,6 +698,55 @@ date as things change; dates are when something was learned or decided.
     meets the loop (was C10), and the numbers go on round from there (C3 was C11, C4 was
     C2, ...); the Fairbanks Loop is numbered the other way round (`COUNTERCLOCKWISE` in
     forest.py): F1 the same, F2 was F13 ... F13 was F2. Earlier notes have the old labels.
+    **Connector blazes: two diamonds** (Jason, same day), one above the other, in the
+    colors of the areas at its ends: on top the one you're headed to, below the one you're
+    coming from, so from the other way they're the other way up. Was one diamond in the
+    color of the area ahead (clever, but confusing, most of all where a connector runs on
+    a cross trail). The signs' connector blades keep one diamond, the color of where they
+    lead.
+    **Two sign rules** (Jason, 2026-12-14, from walking Wenakeening's new posts):
+    **every blazed trail signed at every post**, the one you're on too, not only the one
+    that leaves it (Wenakeening's are like Massachusetts street signs: where a minor trail
+    meets a major one, only the minor one is signed, so at a Lower Cross Trail post there's
+    no Outer Loop blade); and **all of a post's blades on one face** (at J576 the Highland
+    Street Parking blade is at right angles to the Outer Loop's, so from the other way you
+    see its back). The plan does both already (every post has a blade for every blazed
+    trail through it, the connectors' and spurs' by where they lead: checked, 91 posts);
+    About's Sign Design says so now. Jason will suggest both to the Land Trust for
+    Wenakeening (with the broken blade at W1, item 11).
+    **Cross trails and extensions, and their names** (Jason, 2026-12-14): a loop's other
+    trails are **cross trails** where they're a shortcut, shorter than the other way
+    between their ends on the blazed trails, and **extensions** where they're a longer way
+    round (the test, not inside or outside the loop: Burial By-pass is all inside the
+    Adams Loop, 1475 m where the loop's way is 79 m; "extension" till a better word comes:
+    jug handle, bonus and side loop were the others; spur is taken). By the test: 10 cross
+    trails, 4 extensions (Adams' Burial By-pass and Town Forest Trail, Beaver Brook's
+    Krusher, only just: 783 m to 749, and Fairbanks' Knee Jerk); Three Sisters West, outside
+    the Rocky Woods Loop, is a shortcut. Named by direction, as Wenakeening's Upper, Middle
+    and Lower (but those rarely fit here), the loop's name left off everywhere (blades, map,
+    lists) but where a loop has just one of a kind (the College Rock and Beaver Brook
+    Cross Trail; the Beaver Brook and Fairbanks Extension: a bare "Cross
+    Trail" reads oddly); trail names kept off but where no direction reads well (Holliston
+    Highway, across the Adams Loop's middle, the only one). No "Middle" (the Middle Loop).
+    Now: College Rock Cross Trail; Adams: Holliston Highway, East Cross Trail, North and
+    Southeast Extension; Beaver Brook Cross Trail and Extension; Fairbanks: West, Center,
+    East and South Cross Trail, Fairbanks Extension; Rocky Woods: East and West Cross
+    Trail. `CUT_NAMES` in forest.py, by the data numbers of each trail's ends (a new one
+    warns). The map, the lists and the owner report add the loop's name where it's left
+    off ("Adams East Cross Trail", `full`), so the three East Cross Trails stay apart; the
+    blades say the short one. **Connector** stays (Jason: still likes it, though some run
+    on through cross trails; the two diamonds say which one you're on), named by its two
+    ends' areas, in alphabetical order with a dash, "Beaver Brook–College Rock Connector"
+    (Jason, 2026-12-14: was "College Rock Loop to Beaver Brook Loop"; "to" read as a
+    direction, and the diamonds give that); its blades are a named trail's (Jason, 2026-12-14: were "To
+    Beaver Brook Loop"), but short: just its two areas, "Beaver Brook–College Rock", no
+    West/Center/East and no "Connector" (the diamonds say that; "To Beaver Brook" both
+    ways), and its two diamonds at each arrow, the color of the
+    area that way first, the other second, so they swap from one arrow to the other.
+    Where two areas have more than one, told apart by direction, by how far east each lies
+    (Jason, 2026-12-14): the Beaver Brook–College Rock West (Challenger), Center (Log Run)
+    and East (Dennis Playground) Connector; the Main Trail–Rocky Woods West (Middle Sister
+    to Three Sisters West) and East (7-11) Connector.
     Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders

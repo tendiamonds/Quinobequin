@@ -591,7 +591,7 @@ PAGE_CSS = COMMON_CSS + """
   .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
   .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
   .sample-id { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
-  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-top: 4px; text-transform: uppercase; }
+  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
   .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
            justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
@@ -600,6 +600,8 @@ PAGE_CSS = COMMON_CSS + """
           font: 700 13px/1 Arial, sans-serif; flex: none; }
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
   table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
   table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
@@ -677,8 +679,10 @@ def blade_html(b):
         if b["kind"] == "way":
             return '<span class="plain">%s</span>' % arrow[a]
         if b["kind"] == "connector":
-            return ('<span class="diamond" style="background:%s;border:1px solid #fff"><span style="color:%s">%s</span></span>'
-                    % (b.get("color") or "#777", ink(b.get("color")), arrow[a]))
+            # its two diamonds at each arrow, the color of the area that way first
+            pair = "".join('<i style="background:%s"></i>' % (c or "#777") for c in (b.get("pairs") or {}).get(a, [None, None]))
+            return ('<span class="pair"><span class="plain">%s</span>%s</span>' % (arrow[a], pair) if "left" in a
+                    else '<span class="pair">%s<span class="plain">%s</span></span>' % (pair, arrow[a]))
         return ('<span class="disc" style="background:%s;color:%s;%s">%s</span>'
                 % (b["color"], ink(b["color"]), "border:1px solid #999" if b["color"] == "#ffffff" else "", arrow[a]))
     left = "".join(mark(a) for a in b["arrows"] if "left" in a)
@@ -713,10 +717,11 @@ def loops_section_html():
                 r["color"], "#1b2a33" if r["color"].lower() in ("#ffffff", "#f2c200") else "#fff", letters.get(r["name"], "&nbsp;"))
             rows.append('      <tr><td>%s</td><td>%s</td><td>%.1f km</td></tr>' % (sw, r["name"], r["km"]))
     samples = [i for i in ("A2", "C6", "F9") if i in posts]
-    sample_html = "".join('<div class="sample-post">%s<div class="sample-id">%s<span class="town">%s</span></div>%s</div>' % (
-        "".join(blade_html(b) for b in posts[i]["blades"]), i, posts[i].get("town") or "",
+    sample_html = "".join('<div class="sample-post">%s<div class="sample-id"><span class="town">%s</span>%s</div>%s</div>' % (
+        "".join(blade_html(b) for b in posts[i]["blades"]), posts[i].get("town") or "", i,
         "".join('<div class="sample-logo">%s</div>' % l for l in posts[i].get("logos", []))) for i in samples)
-    n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut")
+    n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role", "cross") == "cross")
+    n_ext = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role") == "extension")
     return head + """  <h3>Print the Map</h3>
   <p>The %s as a map to print, made fresh with every change to it:</p>
   <ul style="margin:8px 0 8px 20px">
@@ -731,12 +736,14 @@ def loops_section_html():
     <li><strong>Loops</strong>: a main loop in each part of the forest, each its own color, solid
     blazes. The loops were picked from GPS tracks of how the trails are used (the most-used
     trails, about 2 to 6 km round, near a way in), then adjusted by hand.</li>
-    <li><strong>Cross trails</strong> (%d): more trails within a loop&rsquo;s area, across it or
-    round its outside. White where a loop has one; where it has more, each its own color, none
-    the color of a loop near it.</li>
-    <li><strong>Connectors</strong>: join the areas the loops cover to one another, in diamonds the
-    color of the area ahead, so they change color with the way you&rsquo;re going (&ldquo;follow the
-    blue diamonds to Beaver Brook&rdquo;).</li>
+    <li><strong>Cross trails</strong> (%d) and <strong>extensions</strong> (%d): more trails
+    within a loop&rsquo;s area. A cross trail is a shortcut; an extension, a longer way round.
+    Named by direction (the East Cross Trail, the North Extension). White where a loop has
+    one; where it has more, each its own color, none the color of a loop near it.</li>
+    <li><strong>Connectors</strong>: join the areas the loops cover to one another, with two
+    diamonds, one above the other, in the colors of the areas at its ends: on top the one
+    you&rsquo;re headed to, below the one you&rsquo;re coming from, so from the other way they&rsquo;re the
+    other way up (&ldquo;follow the diamonds with blue on top to Beaver Brook&rdquo;).</li>
     <li><strong>Spurs</strong>: from a way in (parking, the rail trail) to its loop, in the
     loop&rsquo;s color both ways, as dots.</li>
   </ul>
@@ -753,25 +760,31 @@ def loops_section_html():
   <h3>Sign Design</h3>
   <p>A signpost wherever blazed trails meet, and at each way in, with:</p>
   <ul style="margin:8px 0 8px 20px">
-    <li>Its number and the town&rsquo;s name, on a small plate (about 3&frac12; inches square)
+    <li>The town&rsquo;s name and its number under it, on a small plate (about 3&frac12; inches square)
     under the blades, so it sits quietly on the 4&times;4 post: the letter of its loop and a
     number (e.g. A2, F9), numbered from the loop&rsquo;s way in and round it.</li>
-    <li>A blade for each blazed trail there: its name, a disc in its blaze color (a diamond for a
-    connector), and an arrow each way it goes.</li>
+    <li>A blade for each blazed trail there, the one you&rsquo;re on too, not only the one that
+    leaves it: its name, a disc in its blaze color, and an arrow
+    each way it goes; a connector&rsquo;s blade, just its two areas
+    (&ldquo;Beaver Brook&ndash;College Rock&rdquo;) and its two diamonds at each arrow, the color of
+    the area that way first.</li>
+    <li>All the blades on one face of the post, so you read them all at once, and none edge-on
+    or from the back.</li>
     <li>Blades to parking and the rail trail, where you&rsquo;d decide to head for one: where the
     way there leaves a loop.</li>
     <li>Under the number, a plate of the same size for each organization that holds a
     conservation restriction on the land it stands on (The Trustees, DCR), and NEMBA&rsquo;s on
     its land: one design per logo, used on every post that needs it.</li>
   </ul>
-  <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs of just
-  this kind: each blazed trail named on a blade, with its color and arrows, and the way to
-  parking and the rail trail. Number plates like these could be added to its posts, too.
+  <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs much
+  like these: blazed trails named on blades, with their colors and arrows, and the way to
+  parking and the rail trail. These go a step further: every blazed trail at every post,
+  all on one face. Number plates like these could be added to its posts, too.
   Miller Hill and Highland could have the same, from their blazes
   as they are (<a href="blaze_plan/">their plans are on the map</a> too).</p>
   <p style="margin-top:16px">Sample signposts (click any post on <a href="blaze_plan/">the map</a> for its own):</p>
   <div class="sample-posts">%s</div>
-""" % (L, n_cuts, "\n".join(rows), sample_html)
+""" % (L, n_cuts, n_ext, "\n".join(rows), sample_html)
 
 
 def two_plans_html(rows):
@@ -1391,7 +1404,7 @@ def bridges_on_trails(trails):
     reports on a trail that overlap are one bridge, its ends the median of theirs along
     the trail (so one bad reading doesn't move it). A report with no length (both ends
     taken at one spot: no_length) counts only where no measured one is near. Sets each
-    trail's `bridges` to [[from m, to m, feet or None, reports, last date, kind?], ...]
+    trail's `bridges` (a report marked retired, its trail off the map, skipped) to [[from m, to m, feet or None, reports, last date, kind?], ...]
     (kind "stones" for stepping stones, from a report's kind; none for a bridge); feet is
     the median of the reports' lengths (end to end, as walked), or of the lengths by eye
     (eye_ft) where the GPS can't measure one that short, and the stretch is at least that
@@ -1402,6 +1415,8 @@ def bridges_on_trails(trails):
                              else [f["geometry"]["coordinates"]]) for c in part] for f in trails["features"]]
     placed = {}
     for r in reports:
+        if r.get("retired"):
+            continue                # its trail is off the map (kept as the walk's record)
         (la, lo), (lb, lob) = r["a"], r["b"]
         best = None
         for ti, coords in enumerate(lines):

@@ -79,10 +79,10 @@ def main():
                     unknown += d
                     continue
                 name, town, public = at
-                owner(name, town, public)["blazed"][r["name"]] += d
+                owner(name, town, public)["blazed"][r.get("full") or r["name"]] += d
                 cr = land.cr_on(mlon, mlat)
                 if cr:
-                    crs_blazed[cr][r["name"]] += d
+                    crs_blazed[cr][r.get("full") or r["name"]] += d
     # the Numbered Zones Plan's signs in the forest, on the same land, for its column
     zones_by_cr = defaultdict(int)
     for f in land.ints["features"]:

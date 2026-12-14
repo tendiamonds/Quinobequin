@@ -2,10 +2,11 @@
 vocabulary, and its sign plan. Usage: forest.py heat.pkl design.json OUT.json
 
 Vocabulary: a main loop per area, each its own color (solid rectangle blazes); cross
-trails, more trails within a loop's area (white where it has one); connectors, joining the
-areas to one another, not necessarily at the loops, in the color of the area they lead to
-(diamonds: facing you, the color of the area ahead), so a connector's blazes change color
-with the way you're going; spurs, from a way in to its loop, the loop's color both ways
+trails, more trails within a loop's area that are shortcuts (white where it has one), and
+extensions, those that are a longer way round (blazed alike); connectors, joining the
+areas to one another, not necessarily at the loops, two diamonds one above the other in
+the colors of the areas at its ends (on top the one you're headed to, so from the other way
+they're the other way up); spurs, from a way in to its loop, the loop's color both ways
 (dots).
 """
 import json
@@ -41,6 +42,64 @@ LETTERS = {"C": "C", "A": "A", "B": "B", "F": "F", "R": "R", "A2": "D"}
 LOOP_ORDER = ["C", "A", "B", "F", "R", "A2"]   # a post where loops meet takes the first of them
 # Numbered counterclockwise round the loop, not clockwise (Jason, 2026-12-12)
 COUNTERCLOCKWISE = {"F"}
+# The names of a loop's cross trails and extensions where it has more than one of a kind
+# (Jason, 2026-12-14): by direction, not the trail's name but where no direction reads well;
+# the loop's name left off. By the data numbers of the trail's two ends
+CUT_NAMES = {(122, 124): "Holliston Highway", (46, 55): "East Cross Trail",
+             (18, 19): "North Extension", (121, 208): "Southeast Extension",
+             (64, 65): "West Cross Trail", (67, 180): "Center Cross Trail",
+             (180, 181): "East Cross Trail", (134, 239): "South Cross Trail",
+             (108, 109): "East Cross Trail", (141, 200): "West Cross Trail"}
+
+
+def name_connectors(net, routes):
+    """Connectors between the same two areas told apart by direction (Jason, 2026-12-14):
+    West and East, or West, Center and East, by how far east each lies, the word before
+    "Connector" ("Beaver Brook–College Rock East Connector")"""
+    words = {2: ("West", "East"), 3: ("West", "Center", "East")}
+    conns = [r for r in routes if r["kind"] == "connector"]
+    for name in {r["name"] for r in conns}:
+        same = [r for r in conns if r["name"] == name]
+        if len(same) == 1:
+            continue
+        assert len(same) in words, ("too many connectors one name", name, len(same))
+        east = lambda r: sum(x for e in r["edges"] for x in net.edges[e]["xy"][:, 0]) / sum(len(net.edges[e]["xy"]) for e in r["edges"])
+        for w, r in zip(words[len(same)], sorted(same, key=east)):
+            r["name"] = name.replace(" Connector", " %s Connector" % w)
+
+
+def name_cuts(net, routes):
+    """Each cross trail a shortcut or an extension (role): shorter or longer than the other
+    way between its ends on the blazed trails, its own left out. Named "<Loop> Cross Trail"
+    or "<Loop> Extension" where its loop has one of the kind, else from CUT_NAMES"""
+    blazed = {e for r in routes for e in r["edges"]}
+    cuts = [r for r in routes if r["kind"] == "cut"]
+    for r in cuts:
+        walk = net.node_walk(r["edges"])
+        a, b = walk[0], walk[-1]
+        dist, _ = net.dijkstra(a, net.L, allowed=blazed - set(r["edges"]), target=b)
+        r["role"] = "cross" if b in dist and net.length(r["edges"]) < dist[b] else "extension"
+        r["ends_at"] = frozenset((a, b))
+    for r in cuts:
+        same = [c for c in cuts if c["area"] == r["area"] and c["role"] == r["role"]]
+        if len(same) == 1:
+            r["name"] = LOOPS[r["area"]][0].replace(" Loop", "") + (" Cross Trail" if r["role"] == "cross" else " Extension")
+        elif r["ends_at"] in {frozenset(k) for k in CUT_NAMES}:
+            r["name"] = next(v for k, v in CUT_NAMES.items() if frozenset(k) == r["ends_at"])
+        else:
+            print("  WARNING: no name for the %s %s (ends %s): add it to CUT_NAMES" % (r["role"], r["name"], sorted(r["ends_at"], key=str)))
+        # the full name, for the map and the lists: the loop's name too, where it isn't in it
+        # (a trail's own name, Holliston Highway, stands alone)
+        base = LOOPS[r["area"]][0].replace(" Loop", "")
+        r["full"] = (r["name"] if r["name"].startswith(base) or not r["name"].endswith(("Cross Trail", "Extension"))
+                     else base + " " + r["name"])
+    for z in {r["area"] for r in cuts}:
+        names = [r["name"] for r in cuts if r["area"] == z]
+        assert len(names) == len(set(names)), ("two trails one name", z, names)
+    fulls = [r["full"] for r in cuts]
+    assert len(fulls) == len(set(fulls)), fulls
+    for r in cuts:
+        del r["ends_at"]
 
 
 def number_posts(net, posts, routes, d):
@@ -292,7 +351,12 @@ def main(heat, design, out):
                            "kind": "spur", "color": eb["color"],
                            "blaze": (LOOPS[b][2] if b in LOOPS else "purple") + " dots", "edges": c["edges"], "ends": (ea, eb)})
             continue
-        routes.append({"key": "conn:%s-%s:%d" % (a, b, len(routes)), "name": "%s to %s" % (ea["name"], eb["name"]), "kind": "connector",
+        # named by its ends, in alphabetical order with a dash, no direction in it: "Beaver
+        # Brook–College Rock Connector"; its blades just the two areas, "Beaver
+        # Brook–College Rock" (Jason, 2026-12-14)
+        short = lambda n: n.removeprefix("The ").removesuffix(" Loop")
+        pair = "–".join(sorted((short(ea["name"]), short(eb["name"]))))
+        routes.append({"key": "conn:%s-%s:%d" % (a, b, len(routes)), "name": pair + " Connector", "blade": pair, "kind": "connector",
                        "color": None, "edges": c["edges"], "ends": (ea, eb)})
     rail_nodes = {n for e in net.edges if e["rail"] for n in (e["u"], e["v"])}
     # Wayfinding (Jason, 2026-12-10): a blade to a way out where you'd decide on it, where
@@ -315,7 +379,12 @@ def main(heat, design, out):
             for n, tos in ARROWS_BY_HAND.items()}
     for n, tos in ARROWS_BY_HAND.items():
         assert len(hand[n]) == len(tos), ("ARROWS_BY_HAND: no such trail", n, tos)
+    name_cuts(net, routes)
+    name_connectors(net, routes)
     p = signplan.plan(net, routes, dests, faces=faces, hand=hand)
+    for n, v in p.items():
+        texts = [b["text"] for b in v["blades"]]
+        assert len(texts) == len(set(texts)), ("two blades alike", n, texts)
     number_posts(net, p, routes, d)
     for c in d["connectors"]:
         if c.get("through"):

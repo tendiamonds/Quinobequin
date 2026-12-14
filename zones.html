@@ -32,7 +32,7 @@
   .sample-posts { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
   .sample-post { background: #f4f1e8; border-radius: 4px; padding: 8px; width: 270px; }
   .sample-id { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
-  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-top: 4px; text-transform: uppercase; }
+  .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
   .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
            justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
@@ -41,6 +41,8 @@
           font: 700 13px/1 Arial, sans-serif; flex: none; }
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
+  .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
   table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
   table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
@@ -129,12 +131,11 @@
 <table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Intersections</th></tr></thead><tbody>
 <tr><td><a href="owners.html#town-of-holliston">Town of Holliston</a></td><td>Holliston</td><td><span class="int-links"><a href="map.html?int=M1">M1</a> <a href="map.html?int=M2">M2</a> <a href="map.html?int=M3">M3</a> <a href="map.html?int=M4">M4</a> <a href="map.html?int=M5">M5</a> <a href="map.html?int=M6">M6</a> <a href="map.html?int=M7">M7</a> <a href="map.html?int=M8">M8</a> <a href="map.html?int=M9">M9</a> <a href="map.html?int=M10">M10</a> <a href="map.html?int=M11">M11</a> <a href="map.html?int=M12">M12</a> <a href="map.html?int=M13">M13</a> <a href="map.html?int=M14">M14</a> <a href="map.html?int=M15">M15</a></span></td></tr>
 </tbody></table>
-<h2 id="zone-W"><span class="tag tag-zone" style="background:#8d6e63">W</span> Wenakeening Woods &mdash; 24 intersections</h2>
+<h2 id="zone-W"><span class="tag tag-zone" style="background:#8d6e63">W</span> Wenakeening Woods &mdash; 18 intersections</h2>
 <table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Intersections</th></tr></thead><tbody>
-<tr><td><a href="owners.html#upper-charles-conservation-land-trust-inc">Upper Charles Conservation Land Trust Inc.</a></td><td>Holliston</td><td><span class="int-links"><a href="map.html?int=W1">W1</a> <a href="map.html?int=W4">W4</a> <a href="map.html?int=W7">W7</a> <a href="map.html?int=W8">W8</a> <a href="map.html?int=W9">W9</a> <a href="map.html?int=W10">W10</a> <a href="map.html?int=W12">W12</a> <a href="map.html?int=W13">W13</a> <a href="map.html?int=W14">W14</a> <a href="map.html?int=W15">W15</a> <a href="map.html?int=W16">W16</a></span></td></tr>
-<tr><td><a href="owners.html#eip-holliston-llc">Eip Holliston, LLC</a></td><td>Holliston</td><td><span class="int-links"><a href="map.html?int=W2">W2</a> <a href="map.html?int=W5">W5</a> <a href="map.html?int=W6">W6</a></span></td></tr>
-<tr><td><a href="owners.html#town-of-holliston">Town of Holliston</a></td><td>Holliston</td><td><span class="int-links"><a href="map.html?int=W3">W3</a> <a href="map.html?int=W11">W11</a></span></td></tr>
-<tr><td><a href="owners.html#medway-estates-developement-llc">Medway Estates Developement, LLC</a></td><td>Medway</td><td><span class="int-links"><a href="map.html?int=W17">W17</a> <a href="map.html?int=W18">W18</a> <a href="map.html?int=W19">W19</a> <a href="map.html?int=W20">W20</a> <a href="map.html?int=W21">W21</a></span></td></tr>
-<tr><td><a href="owners.html#town-of-medway">Town of Medway</a></td><td>Medway</td><td><span class="int-links"><a href="map.html?int=W22">W22</a> <a href="map.html?int=W23">W23</a> <a href="map.html?int=W24">W24</a></span></td></tr>
+<tr><td><a href="owners.html#upper-charles-conservation-land-trust-inc">Upper Charles Conservation Land Trust Inc.</a></td><td>Holliston</td><td><span class="int-links"><a href="map.html?int=W1">W1</a> <a href="map.html?int=W3">W3</a> <a href="map.html?int=W4">W4</a> <a href="map.html?int=W5">W5</a> <a href="map.html?int=W6">W6</a> <a href="map.html?int=W7">W7</a> <a href="map.html?int=W8">W8</a> <a href="map.html?int=W9">W9</a> <a href="map.html?int=W10">W10</a></span></td></tr>
+<tr><td><a href="owners.html#town-of-holliston">Town of Holliston</a></td><td>Holliston</td><td><span class="int-links"><a href="map.html?int=W2">W2</a></span></td></tr>
+<tr><td><a href="owners.html#medway-estates-developement-llc">Medway Estates Developement, LLC</a></td><td>Medway</td><td><span class="int-links"><a href="map.html?int=W11">W11</a> <a href="map.html?int=W12">W12</a> <a href="map.html?int=W13">W13</a> <a href="map.html?int=W14">W14</a> <a href="map.html?int=W15">W15</a></span></td></tr>
+<tr><td><a href="owners.html#town-of-medway">Town of Medway</a></td><td>Medway</td><td><span class="int-links"><a href="map.html?int=W16">W16</a> <a href="map.html?int=W17">W17</a> <a href="map.html?int=W18">W18</a></span></td></tr>
 </tbody></table>
 </div></body></html>

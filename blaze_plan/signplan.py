@@ -61,24 +61,32 @@ def assign_arrows(blades, eight=False, hand=None):
     hand = hand or {}
     claims = []                     # (blade index, trail, degrees, arrow): a single way's arrow
     sets = [set() for _ in blades]
+    of = [{} for _ in blades]       # each blade's {trail: its arrow}
     for i, b in enumerate(blades):
         by = {}
         for eid, rel in b["ways"]:
             if eid in hand:
                 sets[i].add(hand[eid])
+                of[i][eid] = hand[eid]
                 continue
             by.setdefault(turn8(rel) if eight else turn(rel), []).append((eid, rel))
         for t, lst in by.items():
             if len(lst) == 2 and t in SPLIT:
                 sets[i] |= set(SPLIT[t])
+                for (eid, rel), a in zip(sorted(lst, key=lambda er: ARROW_ORDER.index(turn8(er[1]))), sorted(SPLIT[t], key=ARROW_ORDER.index)):
+                    of[i][eid] = a
             else:
                 claims += [(i, eid, rel, t) for eid, rel in lst]
     for i, eid, rel, t in claims:
         rivals = [c for c in claims if c[3] == t and c[0] != i and c[1] != eid]
-        sets[i].add(turn8(rel) if rivals else t)
-    for b, s in zip(blades, sets):
+        a = turn8(rel) if rivals else t
+        sets[i].add(a)
+        of[i][eid] = a
+    for b, s, o in zip(blades, sets, of):
         b.pop("ways")
         b["arrows"] = sorted(s, key=ARROW_ORDER.index)
+        if "pair_of" in b:          # a connector's two diamonds at each arrow
+            b["pairs"] = {o[eid]: pair for eid, pair in b.pop("pair_of").items() if eid in o}
 
 
 EXIT_M = 3000      # a loop's blade to a way out: only if it's this near, by the trails
@@ -162,7 +170,17 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None):
                 by_route[r["key"]].append((r, eid, at))
         for key, lst in by_route.items():
             r = lst[0][0]
-            if r["kind"] in ("connector", "spur"):
+            if r["kind"] == "connector":
+                # a named trail's blade (Jason, 2026-12-14): its name, and its blaze at each
+                # arrow, the two diamonds, the color of the area that way first
+                pair_of = {}
+                for _, eid, at in lst:
+                    to = connector_end(net, r, eid, at)
+                    other = r["ends"][1] if to is r["ends"][0] else r["ends"][0]
+                    pair_of[eid] = [to.get("color"), other.get("color")]
+                blades.append({"text": r.get("blade") or r["name"], "kind": "connector", "color": None, "pair_of": pair_of,
+                               "ways": [(eid, bearing_from(net, eid, at) - face) for _, eid, at in lst]})
+            elif r["kind"] == "spur":
                 # a blade per place it leads: "to" whatever is at that end (a spur's in its
                 # loop's color both ways)
                 for _, eid, at in lst:
