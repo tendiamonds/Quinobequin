@@ -76,7 +76,9 @@
   .postwrap .postbar { position: absolute; top: 0; bottom: 0; left: 50%; width: 46px; margin-left: -23px; border-radius: 2px 2px 0 0;
     background: linear-gradient(#8a6a42, #9c7a4f 6px, #9c7a4f 75%, rgba(156, 122, 79, 0)); }
   .postwrap > :not(.postbar) { position: relative; }
-  .postwrap .postnum { align-self: center; color: #ffd54f; font: 800 24px/1 sans-serif; text-shadow: 0 0 1px #3e2a12, 0 0 1px #3e2a12; margin: 0 0 8px; }
+  /* the numbered post's number, as it's routed into the wood (digits.json) */
+  .postwrap .postnum { align-self: center; display: flex; gap: 3px; margin: 0 0 8px; }
+  .postwrap .postnum svg { display: block; overflow: visible; }
   .postwrap .blade { min-width: 0; }
   .postwrap .num-plate, .postwrap .logo-plate { align-self: center; }
   .logo-plate img { max-width: 40px; max-height: 40px; display: block; }
@@ -132,10 +134,17 @@ function bladeHtml(b) {
 // the logos on the plates under the number (tshirt_art/logos/, as on the sign samples)
 const LOGOS = {'The Trustees': 'trustees.png', 'DCR': 'dcr_2026.png', 'NEMBA': 'nemba.png'};
 const logoHtml = l => `<div class="logo-plate${LOGOS[l] ? ' img' : ''}">${LOGOS[l] ? `<img src="../tshirt_art/logos/${LOGOS[l]}" class="${LOGOS[l].replace('.png', '')}" alt="${esc(l)}" title="${esc(l)}">` : esc(l)}</div>`;
+// the numbered post's number as it's routed into the wood: each digit one round-ended
+// stroke (digits.json), yellow, a dark edge under it
+const DIGITS = %%DIGITS%%;
+const postNum = n => `<div class="postnum" title="${esc(n)}">` + [...String(n)].filter(c => DIGITS[c]).map(c =>
+  `<svg viewBox="0 0 10 16" width="15" height="24">` +
+  [['#3e2a12', 2.6], ['#ffd54f', 1.9]].map(([k, w]) => `<path d="${DIGITS[c]}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
+  `</svg>`).join('') + `</div>`;
 // a post's sign on the top of its post: the numbered post's yellow number above the blades
 // where one stands (else the blades near the top), the plates under them
 function signHtml(p) {
-  return `<div class="postwrap"><div class="postbar"></div>` + (p.numbered ? `<div class="postnum">${esc(p.numbered)}</div>` : '') +
+  return `<div class="postwrap"><div class="postbar"></div>` + (p.numbered ? postNum(p.numbered) : '') +
     p.blades.map(bladeHtml).join('') +
     (p.id ? `<div class="num-plate">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
     (p.logos || []).map(logoHtml).join('') + `</div>`;

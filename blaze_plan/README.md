@@ -53,8 +53,9 @@ NOTES.md item 16 has the decisions and what's open.
   other loop (`number_posts` in `forest.py`). The town, and the number under it, are on a small plate
   (about 3.5 in square) under the blades, with a plate the same size for each logo under
   it. Where a numbered post stands already (five do, each at a plan post), its signs
-  could go on it: arrows as you face it (its side, `post_dir`, or `FACING_BY_HAND`),
-  eight-way; `ARROWS_BY_HAND` sets one by hand.
+  could go on it: arrows as you face it (its side, `post_dir`, or `FACING_BY_HAND`).
+  `ARROWS_BY_HAND` sets one by hand. Arrows are up, down, left or right, each trail out
+  of a post its own; a diagonal only where four can't do it (`assign_arrows`).
 
 ## Making it again
 

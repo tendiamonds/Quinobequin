@@ -578,8 +578,13 @@ date as things change; dates are when something was learned or decided.
     day: X4 had two "To Adams Loop" blades, and a loop through a post showed one way): a
     blade shows every way its trail goes from the post, the way you came too; one blade per
     place a connector leads (X4: To Adams Loop → ↓); the post faces you coming in on a trail
-    that ends or branches off there, so the trail through it reads both ways; two ways in
-    one direction (a Y) get diagonals (B6: ↖ ↗). Miller Hill and Highland's too.
+    that ends or branches off there, so the trail through it reads both ways. Miller Hill
+    and Highland's too. **Arrows up, down, left or right** (Jason, 2026-12-14: diagonals
+    only under extreme need): each trail out of a post gets its own of the four, the best
+    fit for all of them together (`assign_arrows` in signplan.py; a Y, B6: ← ↑); a diagonal
+    only where four can't do it, more than four trails or a straight arrow more than 70°
+    off its trail. Three posts still have one: F2 (two trails behind you), R4 (five
+    trails), C8 (two to the left).
     **Cross trail colors** (Jason, 2026-12-11: two white Fairbanks cross trails, 38 m
     apart): each loop's cross trails are colored together (`cut_colors` in forest.py), the
     fewest sharing and those that do farthest apart, then the earliest in CUT_COLORS. None
@@ -673,15 +678,17 @@ date as things change; dates are when something was learned or decided.
     **The numbered posts** (Jason, 2026-12-12): each of the five stands where the plan has
     a post (1 A15, 2 A6, 3 F2, 4 F6, 5 F12; labels as renumbered below), so the signs could go on them. A post stands on
     one side of its junction (`post_dir`), so its arrows are read standing in the junction
-    facing it (`faces` in signplan.py, from forest.py), eight-way: post 3 is on F2's north
+    facing it (`faces` in signplan.py, from forest.py): post 3 is on F2's north
     side, the white and purple cross trails both behind you, ↓ and ↙. Post 4 is on F6's
     south side (Jason, same day: F5 on your left, F7 on your right). At F12 (post 5, west
     of its junction) the blue cross trail is ahead, though its line leaves 50° to the left:
     set by hand (`ARROWS_BY_HAND` in forest.py, post and next intersection by data
     number), the loop ← →. Post 2 (north of A6) is read facing south, the connector to the
-    Fairbanks Loop and the Dunster Road Parking blade ↑ (`FACING_BY_HAND`). Anywhere, two trails that would get the same
-    arrow on two blades each get the nearest of eight (C8: Beaver Brook Cross Trail 1 ↙,
-    the loop ←). The post panel says which numbered post stands there.
+    Fairbanks Loop and the Dunster Road Parking blade ↑ (`FACING_BY_HAND`). The post panel says which numbered post stands there,
+    its number drawn above the blades as it's routed into the wood (Jason's photo of
+    posts 3 and 4, 2026-12-14): each digit one round-ended stroke, a flat-topped 3, an
+    open 4 with two uprights (`blaze_plan/digits.json`, drawn by the plan's page and
+    About's samples).
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
     day); Wenakeening's posts could have them too, if it's done there. The logos on

@@ -9,6 +9,7 @@ dests: [{"name", "nodes": [...], "max_m"}]   (where wayfinding blades point)
     the destination by the trails), if within EXIT_M. For its own loop, that's where its
     way in meets the loop. Without, each post points to the nearest of each kind within max_m.
 """
+import itertools
 import math
 from collections import defaultdict
 
@@ -28,63 +29,65 @@ def bearing_from(net, eid, n, look=25.0):
     return math.degrees(math.atan2(v[0], v[1])) % 360
 
 
-def turn(rel):
-    rel = (rel + 180) % 360 - 180
-    if abs(rel) <= 35:
-        return "ahead"
-    if abs(rel) >= 145:
-        return "back"
-    return "right" if rel > 0 else "left"
-
-
 ARROW = {"ahead": "↑", "left": "←", "right": "→", "back": "↓",
          "ahead-left": "↖", "ahead-right": "↗", "back-left": "↙", "back-right": "↘"}
 ARROW_ORDER = ["left", "ahead-left", "back-left", "ahead", "back", "ahead-right", "right", "back-right"]
-# two ways in one direction: a diagonal each side of it
-SPLIT = {"ahead": ("ahead-left", "ahead-right"), "back": ("back-right", "back-left"),
-         "left": ("back-left", "ahead-left"), "right": ("ahead-right", "back-right")}
+
+CENTER = {"ahead": 0, "ahead-right": 45, "right": 90, "back-right": 135, "back": 180,
+          "back-left": 225, "left": 270, "ahead-left": 315}
+FOUR = ["ahead", "right", "back", "left"]
+WORST_DEG = 70      # a straight arrow no further than this off its trail; past it, a diagonal
 
 
-EIGHT = ["ahead", "ahead-right", "right", "back-right", "back", "back-left", "left", "ahead-left"]
+def warp(rel):
+    """rel in a space where 35 and 145 degrees fall on the 45s: alone, a trail is ahead (or
+    back) within 35 degrees of it, else right or left"""
+    r = (rel + 180) % 360 - 180
+    s, r = (1 if r >= 0 else -1), abs(r)
+    w = r * 45 / 35 if r <= 35 else 45 + (r - 35) * 90 / 110 if r <= 145 else 135 + (r - 145) * 45 / 35
+    return (s * w) % 360
 
 
-def turn8(rel):
-    return EIGHT[int(round(((rel % 360) / 45.0))) % 8]
+def off(deg, arrow):
+    return abs((deg - CENTER[arrow] + 180) % 360 - 180)
 
 
-def assign_arrows(blades, eight=False, hand=None):
-    """Each blade's arrows from its ways [(trail, degrees relative to facing)]. Where two
-    trails would get the same arrow on two blades, each of them gets the nearest of eight
-    (two trails behind you at a post: one straight back, one back-left). eight: all of
-    them the nearest of eight (a post standing in a corner of the junction). hand: {trail:
-    arrow}, set by hand"""
+def best(ways, arrows, cost, taken):
+    """The trails' arrows, one each, none of them taken: the least total cost, by trying them
+    all (a post has a few trails)"""
+    free = [x for x in arrows if x not in taken]
+    if len(ways) > len(free):
+        return None
+    top = None
+    for pick in itertools.permutations(free, len(ways)):
+        c = sum(cost(rel, x) for (_, rel), x in zip(ways, pick))
+        if top is None or c < top[0]:
+            top = (c, pick)
+    return {eid: x for (eid, _), x in zip(ways, top[1])}
+
+
+def assign_arrows(blades, hand=None):
+    """Each blade's arrows from its ways [(trail, degrees relative to facing)]. Up, down,
+    left or right (Jason, 2026-12-14): each trail out of the post its own of the four, the
+    best fit for all of them; a diagonal only under extreme need (more than four trails, or
+    a straight arrow more than WORST_DEG off its trail). A trail on two blades has the same
+    arrow on both. hand: {trail: arrow}, set by hand"""
     hand = hand or {}
-    claims = []                     # (blade index, trail, degrees, arrow): a single way's arrow
-    sets = [set() for _ in blades]
-    of = [{} for _ in blades]       # each blade's {trail: its arrow}
-    for i, b in enumerate(blades):
-        by = {}
+    rel_of = {}
+    for b in blades:
         for eid, rel in b["ways"]:
-            if eid in hand:
-                sets[i].add(hand[eid])
-                of[i][eid] = hand[eid]
-                continue
-            by.setdefault(turn8(rel) if eight else turn(rel), []).append((eid, rel))
-        for t, lst in by.items():
-            if len(lst) == 2 and t in SPLIT:
-                sets[i] |= set(SPLIT[t])
-                for (eid, rel), a in zip(sorted(lst, key=lambda er: ARROW_ORDER.index(turn8(er[1]))), sorted(SPLIT[t], key=ARROW_ORDER.index)):
-                    of[i][eid] = a
-            else:
-                claims += [(i, eid, rel, t) for eid, rel in lst]
-    for i, eid, rel, t in claims:
-        rivals = [c for c in claims if c[3] == t and c[0] != i and c[1] != eid]
-        a = turn8(rel) if rivals else t
-        sets[i].add(a)
-        of[i][eid] = a
-    for b, s, o in zip(blades, sets, of):
-        b.pop("ways")
-        b["arrows"] = sorted(s, key=ARROW_ORDER.index)
+            rel_of.setdefault(eid, rel)
+    ways = [(eid, rel) for eid, rel in rel_of.items() if eid not in hand]
+    taken = set(hand.values())
+    pick = best(ways, FOUR, lambda rel, x: off(warp(rel), x), taken)
+    if pick is None or any(off(warp(rel), pick[eid]) > WORST_DEG for eid, rel in ways):
+        # extreme need: the eight, a straight arrow still better where it's near
+        pick = best(ways, list(CENTER), lambda rel, x: off(rel, x) + (0 if x in FOUR else 25), taken)
+    assert pick is not None, ("more trails than arrows", rel_of)
+    pick.update(hand)
+    for b in blades:
+        o = {eid: pick[eid] for eid, _ in b.pop("ways")}
+        b["arrows"] = sorted(set(o.values()), key=ARROW_ORDER.index)
         if "pair_of" in b:          # a connector's two diamonds at each arrow
             b["pairs"] = {o[eid]: pair for eid, pair in b.pop("pair_of").items() if eid in o}
 
@@ -222,7 +225,7 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None):
                 blades.append(b)
         said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] in ("connector", "spur")}
         blades = [b for b in blades if not (b["kind"] == "way" and b["text"].replace("To ", "", 1) in said)]
-        assign_arrows(blades, eight=bool(faces and n in faces), hand=(hand or {}).get(n))
+        assign_arrows(blades, hand=(hand or {}).get(n))
         order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "spur": 2, "way": 3}
         blades.sort(key=lambda b: (order[b["kind"]], b["text"]))
         out[n] = {"face_from": app, "blades": blades}

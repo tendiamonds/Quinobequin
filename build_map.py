@@ -597,7 +597,9 @@ PAGE_CSS = COMMON_CSS + """
   .postwrap .postbar { position: absolute; top: 0; bottom: 0; left: 50%; width: 46px; margin-left: -23px; border-radius: 2px 2px 0 0;
     background: linear-gradient(#8a6a42, #9c7a4f 6px, #9c7a4f 75%, rgba(156, 122, 79, 0)); }
   .postwrap > :not(.postbar) { position: relative; }
-  .postwrap .postnum { align-self: center; color: #ffd54f; font: 800 24px/1 sans-serif; text-shadow: 0 0 1px #3e2a12, 0 0 1px #3e2a12; margin: 0 0 8px; }
+  /* the numbered post's number, as it's routed into the wood (digits.json) */
+  .postwrap .postnum { align-self: center; display: flex; gap: 3px; margin: 0 0 8px; }
+  .postwrap .postnum svg { display: block; overflow: visible; }
   .postwrap .blade { min-width: 0; }
   .postwrap .sample-id, .postwrap .sample-logo { align-self: center; }
   .sample-logo img { max-width: 40px; max-height: 40px; display: block; }
@@ -728,12 +730,18 @@ def loops_section_html():
                 r["color"], "#1b2a33" if r["color"].lower() in ("#ffffff", "#f2c200") else "#fff", letters.get(r["name"], "&nbsp;"))
             rows.append('      <tr><td>%s</td><td>%s</td><td>%.1f km</td></tr>' % (sw, r["name"], r["km"]))
     samples = [i for i in ("A2", "C6", "F9") if i in posts]
+    # the numbered post's number as it's routed into the wood (blaze_plan/digits.json)
+    digits = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blaze_plan", "digits.json"), encoding="utf-8"))
+    post_num = lambda n: '<div class="postnum" title="%s">%s</div>' % (n, "".join(
+        '<svg viewBox="0 0 10 16" width="15" height="24">%s</svg>' % "".join(
+            '<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"/>' % (digits[c], k, w)
+            for k, w in (("#3e2a12", 2.6), ("#ffd54f", 1.9))) for c in str(n) if c in digits and c != "_"))
     # on the top of its post, to scale, as on the plan's page; the logos as logos
     logo_file = {"The Trustees": "trustees.png", "DCR": "dcr_2026.png", "NEMBA": "nemba.png"}
     logo = lambda l: ('<div class="sample-logo img"><img src="tshirt_art/logos/%s" class="%s" alt="%s" title="%s"></div>' % (logo_file[l], logo_file[l][:-4], l, l)
                       if l in logo_file else '<div class="sample-logo">%s</div>' % l)
     sample_html = "".join('<div class="sample-post"><div class="postwrap"><div class="postbar"></div>%s%s<div class="sample-id"><span class="town">%s</span>%s</div>%s</div></div>' % (
-        '<div class="postnum">%s</div>' % posts[i]["numbered"] if posts[i].get("numbered") else "",
+        post_num(posts[i]["numbered"]) if posts[i].get("numbered") else "",
         "".join(blade_html(b) for b in posts[i]["blades"]), posts[i].get("town") or "", i,
         "".join(logo(l) for l in posts[i].get("logos", []))) for i in samples)
     n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role", "cross") == "cross")

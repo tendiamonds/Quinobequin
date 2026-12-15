@@ -138,7 +138,9 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_template.html"), encoding="utf-8").read()
     html = html.replace("<!--ROBOTS-->", "")      # the About page links to it
     for k, v in (("%%LOOPS_STATUS%%", plans.status("LOOPS")), ("%%ZONES_STATUS%%", plans.status("ZONES")),
-                 ("%%LOOPS%%", plans.LOOPS), ("%%ZONES%%", plans.ZONES)):
+                 ("%%LOOPS%%", plans.LOOPS), ("%%ZONES%%", plans.ZONES),
+                 ("%%DIGITS%%", json.dumps({k: v for k, v in json.load(open(os.path.join(
+                     os.path.dirname(os.path.abspath(__file__)), "digits.json"), encoding="utf-8")).items() if k != "_"}))):
         html = html.replace(k, v)
     open(out, "w", encoding="utf-8").write(html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
     if plan_out:
