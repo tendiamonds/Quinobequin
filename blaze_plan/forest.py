@@ -30,7 +30,11 @@ WAYS_IN = {41: "College Rock Park Parking", 361: "Adams Street Parking", 360: "D
 ADAMS_ST, COLLEGE_ROCK, DUNSTER = 361, 41, 360
 # Arrows by hand (Jason, 2026-12-12), {post: {the next intersection that way: arrow}}, by
 # data number: at numbered post 5 (west of its junction), the blue cross trail is ahead
-ARROWS_BY_HAND = {239: {477: "ahead"}}
+# At F2 (numbered post 3), the Center Cross Trail behind you, down then left (Jason,
+# 2026-12-15: an L, not a diagonal), the East Cross Trail straight down; and at C8 the
+# Beaver Brook Cross Trail, down then left, where it leaves the connector 12 m behind you
+# (by the junction it leaves: a post standing for two has both's)
+ARROWS_BY_HAND = {239: {477: "ahead"}, 180: {448: "back>left"}, 650: {12: "back>left"}}
 # Which way you face reading a numbered post, by hand where it isn't toward its side
 # (post_dir): post 2 at A6 stands north of its junction, read facing south
 FACING_BY_HAND = {204: "S"}
@@ -45,11 +49,14 @@ COUNTERCLOCKWISE = {"F"}
 # The names of a loop's cross trails and extensions where it has more than one of a kind
 # (Jason, 2026-12-14): by direction, not the trail's name but where no direction reads well;
 # the loop's name left off. By the data numbers of the trail's two ends
-CUT_NAMES = {(122, 124): "Holliston Highway", (46, 55): "East Cross Trail",
-             (18, 19): "North Extension", (121, 208): "Southeast Extension",
+CUT_NAMES = {(121, 124): "Holliston Highway", (46, 55): "East Cross Trail",
+             (18, 19): "North Extension",
+             # Adams (Jason, 2026-12-15: the loop takes the old Southeast Extension): Sudden Impact
+             (122, 208): "Southeast Cross Trail",
              (64, 65): "West Cross Trail", (67, 180): "Center Cross Trail",
              (180, 181): "East Cross Trail", (134, 239): "South Cross Trail",
-             (108, 109): "East Cross Trail", (141, 200): "West Cross Trail"}
+             # Rocky Woods (Jason, 2026-12-15: the loop changed): its old stretch from R3, and The Gigg
+             (200, 458): "West Cross Trail", (110, 184): "East Cross Trail"}
 
 
 def name_connectors(net, routes):
@@ -381,7 +388,12 @@ def main(heat, design, out):
         assert len(hand[n]) == len(tos), ("ARROWS_BY_HAND: no such trail", n, tos)
     name_cuts(net, routes)
     name_connectors(net, routes)
-    p = signplan.plan(net, routes, dests, faces=faces, hand=hand)
+    # junctions within 40 m on the blazed trails one post (Jason, 2026-12-15: Grand Junction,
+    # F5-F6-F7, at F6; and R4-R5 as numbered then)
+    # and Dunster Road and Adams Street Parking on one blade where they point the same way
+    # (Jason, 2026-12-15)
+    p = signplan.plan(net, routes, dests, faces=faces, hand=hand, one_post_m=40,
+                      together={("Adams Street Parking", "Dunster Road Parking"): "Dunster and Adams Parking"})
     for n, v in p.items():
         texts = [b["text"] for b in v["blades"]]
         assert len(texts) == len(set(texts)), ("two blades alike", n, texts)

@@ -30,8 +30,13 @@ def bearing_from(net, eid, n, look=25.0):
 
 
 ARROW = {"ahead": "↑", "left": "←", "right": "→", "back": "↓",
-         "ahead-left": "↖", "ahead-right": "↗", "back-left": "↙", "back-right": "↘"}
-ARROW_ORDER = ["left", "ahead-left", "back-left", "ahead", "back", "ahead-right", "right", "back-right"]
+         "ahead-left": "↖", "ahead-right": "↗", "back-left": "↙", "back-right": "↘",
+         # bent: along to a junction that way, then up or down (drawn as an L on the page)
+         "left>ahead": "←↑", "left>back": "←↓", "right>ahead": "→↑", "right>back": "→↓",
+         # or up or down first, then that way (by hand: F2, C8)
+         "ahead>left": "↑←", "back>left": "↓←", "ahead>right": "↑→", "back>right": "↓→"}
+ARROW_ORDER = ["left>ahead", "left>back", "ahead>left", "back>left", "left", "ahead-left", "back-left", "ahead",
+               "back", "ahead-right", "right", "back-right", "ahead>right", "back>right", "right>ahead", "right>back"]
 
 CENTER = {"ahead": 0, "ahead-right": 45, "right": 90, "back-right": 135, "back": 180,
           "back-left": 225, "left": 270, "ahead-left": 315}
@@ -52,37 +57,48 @@ def off(deg, arrow):
     return abs((deg - CENTER[arrow] + 180) % 360 - 180)
 
 
-def best(ways, arrows, cost, taken):
-    """The trails' arrows, one each, none of them taken: the least total cost, by trying them
-    all (a post has a few trails)"""
-    free = [x for x in arrows if x not in taken]
-    if len(ways) > len(free):
-        return None
+def best(ways, options, taken):
+    """The trails' arrows, one each, none the same and none taken: the least total cost, by
+    trying them all (a post has a few trails). options(eid, rel): [(arrow, cost)]"""
+    opts = [[(x, c) for x, c in options(eid, rel) if x not in taken] for eid, rel in ways]
     top = None
-    for pick in itertools.permutations(free, len(ways)):
-        c = sum(cost(rel, x) for (_, rel), x in zip(ways, pick))
+    for pick in itertools.product(*opts):
+        xs = [x for x, _ in pick]
+        if len(set(xs)) < len(xs):
+            continue
+        c = sum(c for _, c in pick)
         if top is None or c < top[0]:
-            top = (c, pick)
-    return {eid: x for (eid, _), x in zip(ways, top[1])}
+            top = (c, xs)
+    return None if top is None else {eid: x for (eid, _), x in zip(ways, top[1])}
 
 
-def assign_arrows(blades, hand=None):
+def side_options(side, rel):
+    """A trail leaving at a junction to one side of the post: on that way (if it goes on),
+    or that way then up or down, by how it leaves there"""
+    return [(side, off(warp(rel), side)), (side + ">ahead", off(warp(rel), "ahead")),
+            (side + ">back", off(warp(rel), "back"))]
+
+
+def assign_arrows(blades, hand=None, sides=None):
     """Each blade's arrows from its ways [(trail, degrees relative to facing)]. Up, down,
     left or right (Jason, 2026-12-14): each trail out of the post its own of the four, the
     best fit for all of them; a diagonal only under extreme need (more than four trails, or
     a straight arrow more than WORST_DEG off its trail). A trail on two blades has the same
-    arrow on both. hand: {trail: arrow}, set by hand"""
-    hand = hand or {}
+    arrow on both. hand: {trail: arrow}, set by hand. sides: {trail: "left" or "right"}, a
+    trail leaving at a junction to that side of the post (a bent arrow, side_options)"""
+    hand, sides = hand or {}, sides or {}
     rel_of = {}
     for b in blades:
         for eid, rel in b["ways"]:
             rel_of.setdefault(eid, rel)
     ways = [(eid, rel) for eid, rel in rel_of.items() if eid not in hand]
     taken = set(hand.values())
-    pick = best(ways, FOUR, lambda rel, x: off(warp(rel), x), taken)
-    if pick is None or any(off(warp(rel), pick[eid]) > WORST_DEG for eid, rel in ways):
+    four = lambda eid, rel: side_options(sides[eid], rel) if eid in sides else [(x, off(warp(rel), x)) for x in FOUR]
+    pick = best(ways, four, taken)
+    if pick is None or any(dict(four(eid, rel))[pick[eid]] > WORST_DEG for eid, rel in ways):
         # extreme need: the eight, a straight arrow still better where it's near
-        pick = best(ways, list(CENTER), lambda rel, x: off(rel, x) + (0 if x in FOUR else 25), taken)
+        pick = best(ways, lambda eid, rel: four(eid, rel) if eid in sides else
+                    [(x, off(rel, x) + (0 if x in FOUR else 25)) for x in CENTER], taken)
     assert pick is not None, ("more trails than arrows", rel_of)
     pick.update(hand)
     for b in blades:
@@ -93,13 +109,15 @@ def assign_arrows(blades, hand=None):
 
 
 EXIT_M = 3000      # a loop's blade to a way out: only if it's this near, by the trails
-ONE_POST_M = 20    # junctions this close, joined by a blazed trail, have one post between them
+ONE_POST_M = 20    # junctions this close by the blazed trails have one post between them (the
+                   # forest's 40: forest.py, Jason, 2026-12-15, Grand Junction, F5-F6-F7, one post)
 
 
-def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
+def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_post_m=ONE_POST_M, together=None):
     """faces: {post: the way you face reading it (degrees)}, where a post stands already;
     hand: {post: {trail: arrow}}, arrows set by hand; ways: {post: [destination names]}, its
-    blades to them, where they're given (a post as it stands)"""
+    blades to them, where they're given (a post as it stands); together: {(destination
+    names): one blade's text}, where their blades would all point the same way"""
     route_of = defaultdict(list)
     for r in routes:
         for eid in r["edges"]:
@@ -113,23 +131,49 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
         posts = []
         for n, es in nodes_on.items():
             keys = {r["key"] for eid in es for r in route_of[eid]}
-            if len(keys) >= 2 or net.nodes[n].get("entry"):
+            # where blazed trails meet: come together, part or end, not where two that share
+            # a stretch both go on along it (Jason, 2026-12-15: Miller Hill's M6 and M8)
+            sets = [frozenset(r["key"] for r in route_of[eid]) for eid in es]
+            count = defaultdict(int)
+            for st in sets:
+                for k in st:
+                    count[k] += 1
+            meet = len(set(sets)) > 1 or any(c != 2 for c in count.values())
+            # and where one forks (Jason, 2026-12-15: Miller Hill's Orange Trail, its spur
+            # from the lot becoming its loop)
+            fork = any(c >= 3 for c in count.values())
+            if (len(keys) >= 2 and meet) or fork or net.nodes[n].get("entry"):
                 posts.append(n)
-    # posts this close, joined by a blazed trail, are one: at the one on a loop (else with more
-    # blazed trails), its blades both junctions'
     on_loop = lambda n: any(r["kind"] in ("loop", "trail") for eid in nodes_on[n] for r in route_of[eid])
-    members, taken = {}, set()
-    for n in sorted(posts, key=lambda n: (on_loop(n), len(nodes_on[n]), bool(net.nodes[n].get("entry"))), reverse=True):
-        if n in taken:
+    # junctions within ONE_POST_M by the blazed trails (no post between), neither a way in:
+    # one post, at the one nearest all the others (else on a loop, with more blazed trails)
+    group_of = {n: {n} for n in posts}
+    for n in posts:
+        if net.nodes[n].get("entry"):
             continue
-        members[n] = [n]
-        taken.add(n)
-        for eid in sorted(nodes_on[n]):
-            m = net.other(eid, n)
-            if m in posts and m not in taken and net.L[eid] <= ONE_POST_M and not net.nodes[m].get("entry"):
-                members[n].append(m)
-                taken.add(m)
+        dist, _ = net.dijkstra(n, net.L, allowed=blazed)
+        for m in posts:
+            if m != n and dist.get(m, 9e9) <= one_post_m and not net.nodes[m].get("entry") and \
+                    group_of[m] is not group_of[n]:
+                g = group_of[n] | group_of[m]
+                for x in g:
+                    group_of[x] = g
+    members, inner = {}, {}
+    for g in {id(g): g for g in group_of.values()}.values():
+        far, between = {}, set()
+        for n in g:
+            dist, back = net.dijkstra(n, net.L, allowed=blazed)
+            far[n] = max(dist.get(m, 9e9) for m in g)
+            for m in g - {n}:                    # the junctions on the way between them, too
+                x = m
+                while x != n:
+                    x = net.other(back[x], x)
+                    between.add(x)
+        hub = min(g, key=lambda n: (far[n], not on_loop(n), -len(nodes_on[n]), not net.nodes[n].get("entry"), str(n)))
+        members[hub] = [hub] + sorted(g - {hub}, key=str)
+        inner[hub] = between - g
     posts = list(members)
+    hub_of = {m: h for h, ms in members.items() for m in ms}
     # wayfinding: shortest way by the trails to each destination
     way = {}
     for d in dests:
@@ -140,14 +184,14 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
     for r in routes:
         if not by_exits or r["kind"] not in ("loop", "trail"):
             continue
-        on = {x for eid in r["edges"] for x in (net.edges[eid]["u"], net.edges[eid]["v"]) if x in posts}
+        on = {x for eid in r["edges"] for x in (net.edges[eid]["u"], net.edges[eid]["v"]) if x in hub_of}
         for name, (dist, back, d) in way.items() if on else ():
             x = min(on, key=lambda m: dist.get(m, 9e9))
             if dist.get(x, 9e9) <= EXIT_M:
-                exits[x].add(name)
+                exits[hub_of[x]].add(name)       # a post standing for several junctions: at any of them
     out = {}
     for n in posts:
-        group = set(members[n])
+        group = set(members[n]) | inner[n]     # its junctions, and those between them on its trail
         # the trails at the post: (trail, the junction it's at), but for those between the junctions
         inc = [(eid, at) for at in members[n] for eid, m in net.adj[at] if m not in group]
         if not inc:
@@ -167,6 +211,33 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
             face = (bearing_from(net, app, app_at) + 180) % 360  # the way you're walking as you come in
         if faces and n in faces:
             face = faces[n]
+        # junctions along one loop (or the Main Trail): the post in the middle, read facing
+        # across it; a trail leaving at a junction to one side, a bent arrow (Jason, 2026-12-15)
+        spine = along_one_loop(net, members[n], route_of, blazed)
+        sides, stand_xy = {}, None
+        if spine:
+            path, stand = spine
+            a, b = net.nodes[path[0]]["xy"], net.nodes[path[-1]]["xy"]
+            theta = math.degrees(math.atan2(*(b - a))) % 360          # bearing from one end to the other
+            off_spine = [bearing_from(net, eid, at) for eid, at in inc
+                         if not any(r["kind"] in ("loop", "trail") for r in route_of.get(eid, []))]
+            # facing so the end path[0] is on your left (or the other way round): the side
+            # trails mostly ahead of you, away from the trail you stand on
+            fa = (theta - 90) % 360
+            if sum(math.cos(math.radians(x - fa)) for x in off_spine) < 0:
+                fa = (fa + 180) % 360
+            if not (faces and n in faces):
+                face = fa
+            if stand is None:                    # between two: halfway along the trail between them
+                stand_xy = halfway(net, path, blazed)
+                here = stand_xy
+            else:
+                here = net.nodes[stand]["xy"]
+            right = (math.sin(math.radians(face + 90)), math.cos(math.radians(face + 90)))
+            for eid, at in inc:
+                if at != stand:
+                    v = net.nodes[at]["xy"] - here
+                    sides[eid] = "right" if v[0] * right[0] + v[1] * right[1] > 0 else "left"
         blades = []
         by_route = defaultdict(list)
         for eid, at in inc:
@@ -195,6 +266,8 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
             else:
                 blades.append({"text": r["name"], "color": r["color"], "kind": r["kind"],
                                "ways": [(eid, bearing_from(net, eid, at) - face) for _, eid, at in lst]})
+                if "triangle" in (r.get("blaze") or ""):
+                    blades[-1]["shape"] = "triangle"     # its marker a triangle, as its blazes (Miller Hill)
         # one blade per place: two connectors to the same loop, both ways on one blade
         merged = {}
         for b in blades:
@@ -206,13 +279,30 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
         blades = list(merged.values())
         def way_blade(name):
             dist, back, d = way[name]
-            eid = back.get(n)        # the first step from n on the way there
+            eid = back.get(n)        # the first step from n on the way there: out of the post's junctions
+            at = n
+            while eid is not None and net.other(eid, at) in group:
+                at = net.other(eid, at)
+                eid = back.get(at)
             if n in d["nodes"] and ways and n in ways:
-                # given, at the place itself (a lot by the post): behind you, walking in
+                # given, at the place itself (a way in at the post): toward its street where
+                # the data says where that is (drive_to), along the trail going that way if one
+                # does; else behind you, walking in
+                to = net.nodes[n].get("props", {}).get("drive_to")
+                if to:
+                    from heat import xy as xy_of
+                    (x, y), = xy_of([to])
+                    q = net.nodes[n]["xy"]
+                    toward = math.degrees(math.atan2(x - q[0], y - q[1])) % 360
+                    along = min(net.adj[n], key=lambda em: abs((bearing_from(net, em[0], n) - toward + 180) % 360 - 180))
+                    if abs((bearing_from(net, along[0], n) - toward + 180) % 360 - 180) <= 45:
+                        return {"text": name, "color": None, "kind": "way", "m": 0,
+                                "ways": [(along[0], bearing_from(net, along[0], n) - face)]}
+                    return {"text": name, "color": None, "kind": "way", "ways": [("here:" + name, toward - face)], "m": 0}
                 return {"text": name, "color": None, "kind": "way", "ways": [("here:" + name, 180.0)], "m": 0}
             if eid is None or n in d["nodes"]:
                 return None
-            return {"text": name, "color": None, "kind": "way", "ways": [(eid, bearing_from(net, eid, n) - face)],
+            return {"text": name, "color": None, "kind": "way", "ways": [(eid, bearing_from(net, eid, at) - face)],
                     "m": round(dist[n])}
         if by_exits:
             near = [] if net.nodes[n].get("entry") else sorted(exits.get(n, ()), key=lambda nm: way[nm][0].get(n, 9e9))
@@ -231,13 +321,77 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
                 blades.append(b)
         said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] in ("connector", "spur")}
         blades = [b for b in blades if not (b["kind"] == "way" and b["text"].replace("To ", "", 1) in said)]
-        assign_arrows(blades, hand=(hand or {}).get(n))
+        mine = {eid: a for m in members[n] for eid, a in (hand or {}).get(m, {}).items()}   # any of its junctions'
+        assign_arrows(blades, hand=mine, sides=sides)
+        for names, text in (together or {}).items():
+            same = [b for b in blades if b["kind"] == "way" and b["text"] in names]
+            if len(same) == len(names) and len({tuple(b["arrows"]) for b in same}) == 1:
+                one = dict(same[0], text=text, to=sorted(names), m=min(b["m"] for b in same))
+                blades = [one if b is same[0] else b for b in blades if b is same[0] or b not in same]
         order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "spur": 2, "way": 3}
         blades.sort(key=lambda b: (order[b["kind"]], b["text"]))
         out[n] = {"face_from": app, "blades": blades}
+        if stand_xy is not None:
+            out[n]["xy"] = [float(stand_xy[0]), float(stand_xy[1])]   # where it stands, between its junctions
         if len(members[n]) > 1:
             out[n]["with"] = members[n][1:]          # the junctions it stands for too
     return out
+
+
+def along_one_loop(net, group, route_of, blazed):
+    """Where a post's junctions lie in a line along one loop (or the Main Trail): (the
+    junctions in order along it, the one in the middle where the post stands, or None for
+    halfway between two); else None"""
+    if len(group) < 2:
+        return None
+    g = set(group)
+    loopish = lambda eid: any(r["kind"] in ("loop", "trail") for r in route_of.get(eid, []))
+    # the trail between them: the shortest blazed ways from one to the next, all on one loop
+    nb = defaultdict(set)
+    for x in g:
+        dist, back = net.dijkstra(x, net.L, allowed=blazed)
+        for y in g - {x}:
+            n, es, via = y, [], []
+            while n != x:
+                es.append(back[n])
+                n = net.other(back[n], n)
+                via.append(n)
+            if not set(via[:-1]) & g:            # next to each other along it: no other junction between
+                if not all(loopish(e) for e in es):
+                    return None
+                nb[x].add(y)
+    ends = [x for x in g if len(nb[x]) == 1]
+    if len(ends) != 2 or any(len(nb[x]) > 2 for x in g):
+        return None
+    path, prev = [min(ends, key=str)], None
+    while len(path) < len(g):
+        nxt = [y for y in nb[path[-1]] if y != prev]
+        prev = path[-1]
+        path.append(nxt[0])
+    return path, (path[1] if len(path) == 3 else None)
+
+
+def halfway(net, path, blazed):
+    """The point halfway along the blazed trail through path's junctions (page meters)"""
+    pts = []
+    for x, y in zip(path, path[1:]):
+        dist, back = net.dijkstra(x, net.L, allowed=blazed, target=y)
+        n, seg = y, []
+        while n != x:
+            e = net.edges[back[n]]
+            seg.append(e["xy"] if e["v"] == n else e["xy"][::-1])
+            n = net.other(back[n], n)
+        for s in reversed(seg):
+            pts.extend(list(s))
+    import numpy as np
+    pts = np.array(pts)
+    seglen = np.hypot(*np.diff(pts, axis=0).T)
+    half, run = seglen.sum() / 2, 0.0
+    for p, q, L in zip(pts[:-1], pts[1:], seglen):
+        if run + L >= half:
+            return p + (q - p) * ((half - run) / max(L, 1e-9))
+        run += L
+    return pts[-1]
 
 
 def connector_end(net, r, eid, n):

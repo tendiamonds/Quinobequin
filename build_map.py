@@ -605,6 +605,10 @@ PAGE_CSS = COMMON_CSS + """
   .sample-logo img { max-width: 40px; max-height: 40px; display: block; }
   .sample-logo img.trustees { max-height: 26px; }   /* its tall "t" looked huge at full size (Jason) */
   .sample-logo.img { background: #173d2b; border-color: #173d2b; }   /* the logos are white marks, for the signs' dark green */
+  /* a post's logos on one plate (Jason, 2026-12-15): stacked, the plate the same size */
+  .sample-logo.img { flex-direction: column; gap: 4px; }
+  .sample-logo.many img { max-height: 16px; }
+  .sample-logo.many img.trustees { max-height: 20px; }
   .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
            justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
@@ -684,8 +688,15 @@ def zone_link(zone):
 
 def blade_html(b):
     """One blade of a Blazed Loops Plan signpost, as its map draws it"""
+    # a bent arrow (Jason, 2026-12-15): along that way to the junction, then up or down there
+    bent = {"left>ahead": "M12 11H4V3M1 6l3-3.5L7 6", "left>back": "M12 3H4V11M1 8l3 3.5L7 8",
+            "right>ahead": "M2 11H10V3M7 6l3-3.5L13 6", "right>back": "M2 3H10V11M7 8l3 3.5L13 8",
+            "ahead>left": "M10 13V5H3M6 2L2.5 5L6 8", "back>left": "M10 1V9H3M6 6L2.5 9L6 12", "ahead>right": "M4 13V5H11M8 2l3.5 3L8 8", "back>right": "M4 1V9H11M8 6l3.5 3L8 12"}
+    bent_svg = lambda a: ('<svg viewBox="0 0 14 14" width="14" height="14" style="display:block"><path d="%s" fill="none" '
+                          'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' % bent[a])
     arrow = {"ahead": "&uarr;", "left": "&larr;", "right": "&rarr;", "back": "&darr;", "ahead-left": "&nwarr;",
              "ahead-right": "&nearr;", "back-left": "&swarr;", "back-right": "&searr;"}
+    arrow.update({a: bent_svg(a) for a in bent})
     ink = lambda c: "#1b2a33" if (c or "").lower() in ("#ffffff", "#f2c200") else "#fff"
 
     def mark(a):
@@ -729,7 +740,9 @@ def loops_section_html():
             sw = '<span class="tag tag-zone" style="background:%s;color:%s">%s</span>' % (
                 r["color"], "#1b2a33" if r["color"].lower() in ("#ffffff", "#f2c200") else "#fff", letters.get(r["name"], "&nbsp;"))
             rows.append('      <tr><td>%s</td><td>%s</td><td>%.1f km</td></tr>' % (sw, r["name"], r["km"]))
-    samples = [i for i in ("A2", "C6", "F9") if i in posts]
+    # About's sample signs, by data number (labels move): A2, C6 and F9 as numbered 2026-12-14,
+    # a spur's way in, a parking blade, and The Trustees' and DCR's plate
+    samples = [p["id"] for n in (173, 648, 133) for p in f["posts"] if p.get("n") == n]
     # the numbered post's number as it's routed into the wood (blaze_plan/digits.json)
     digits = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blaze_plan", "digits.json"), encoding="utf-8"))
     post_num = lambda n: '<div class="postnum" title="%s">%s</div>' % (n, "".join(
@@ -738,12 +751,16 @@ def loops_section_html():
             for k, w in (("#3e2a12", 2.6), ("#ffd54f", 1.9))) for c in str(n) if c in digits and c != "_"))
     # on the top of its post, to scale, as on the plan's page; the logos as logos
     logo_file = {"The Trustees": "trustees.png", "DCR": "dcr_2026.png", "NEMBA": "nemba.png"}
-    logo = lambda l: ('<div class="sample-logo img"><img src="tshirt_art/logos/%s" class="%s" alt="%s" title="%s"></div>' % (logo_file[l], logo_file[l][:-4], l, l)
-                      if l in logo_file else '<div class="sample-logo">%s</div>' % l)
+    # all of a post's logos on one plate (Jason, 2026-12-15: The Trustees and DCR together)
+    def logos(ls):
+        im = [l for l in ls if l in logo_file]
+        return (('<div class="sample-logo img%s">%s</div>' % (" many" if len(im) > 1 else "", "".join(
+            '<img src="tshirt_art/logos/%s" class="%s" alt="%s" title="%s">' % (logo_file[l], logo_file[l][:-4], l, l) for l in im)))
+                if im else "") + "".join('<div class="sample-logo">%s</div>' % l for l in ls if l not in logo_file)
     sample_html = "".join('<div class="sample-post"><div class="postwrap"><div class="postbar"></div>%s%s<div class="sample-id"><span class="town">%s</span>%s</div>%s</div></div>' % (
         post_num(posts[i]["numbered"]) if posts[i].get("numbered") else "",
         "".join(blade_html(b) for b in posts[i]["blades"]), posts[i].get("town") or "", i,
-        "".join(logo(l) for l in posts[i].get("logos", []))) for i in samples)
+        logos(posts[i].get("logos", []))) for i in samples)
     n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role", "cross") == "cross")
     n_ext = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role") == "extension")
     return head + """  <h3>Print the Map</h3>
@@ -762,7 +779,7 @@ def loops_section_html():
     trails, about 2 to 6 km round, near a way in), then adjusted by hand.</li>
     <li><strong>Cross trails</strong> (%d) and <strong>extensions</strong> (%d): more trails
     within a loop&rsquo;s area. A cross trail is a shortcut; an extension, a longer way round.
-    Named by direction (the East Cross Trail, the North Extension). White where a loop has
+    Named by direction (the East Cross Trail, the Southeast Cross Trail). White where a loop has
     one; where it has more, each its own color, none the color of a loop near it.</li>
     <li><strong>Connectors</strong>: join the areas the loops cover to one another, with two
     diamonds, one above the other, in the colors of the areas at its ends: on top the one
@@ -796,9 +813,10 @@ def loops_section_html():
     or from the back.</li>
     <li>Blades to parking and the rail trail, where you&rsquo;d decide to head for one: where the
     way there leaves a loop.</li>
-    <li>Under the number, a plate of the same size for each organization that holds a
-    conservation restriction on the land it stands on (The Trustees, DCR), and NEMBA&rsquo;s on
-    its land: one design per logo, used on every post that needs it.</li>
+    <li>Under the number, a plate of the same size with the logos of the organizations that
+    hold a conservation restriction on the land it stands on (The Trustees, DCR; both on
+    one plate where it&rsquo;s both), and NEMBA&rsquo;s on its land: a few designs, each used on
+    every post that needs it.</li>
   </ul>
   <p><strong>A proven idea.</strong> Wenakeening Woods, nearby in Holliston, has new signs much
   like these: blazed trails named on blades, with their colors and arrows, and the way to

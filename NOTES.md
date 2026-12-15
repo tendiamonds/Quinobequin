@@ -583,8 +583,11 @@ date as things change; dates are when something was learned or decided.
     only under extreme need): each trail out of a post gets its own of the four, the best
     fit for all of them together (`assign_arrows` in signplan.py; a Y, B6: ← ↑); a diagonal
     only where four can't do it, more than four trails or a straight arrow more than 70°
-    off its trail. Three posts still have one: F2 (two trails behind you), R4 (five
-    trails), C8 (two to the left).
+    off its trail. None now (2026-12-15): R7's went with its post between its junctions
+    (below), and F2's and C8's are set by hand as L's, down then left (`ARROWS_BY_HAND`
+    in forest.py; at C8 by the junction 12 m behind it where the cross trail leaves: a
+    post standing for two junctions has both's hand-set arrows). The L's are side then
+    up or down (`left>ahead`), or up or down then side (`back>left`).
     **Cross trail colors** (Jason, 2026-12-11: two white Fairbanks cross trails, 38 m
     apart): each loop's cross trails are colored together (`cut_colors` in forest.py), the
     fewest sharing and those that do farthest apart, then the earliest in CUT_COLORS. None
@@ -662,7 +665,8 @@ date as things change; dates are when something was learned or decided.
     In the alternate plan, Battle Scar now meets Log Run 12 m short of the College Rock Loop
     (junction 650), so `REQUIRED` has that 12 m and Battle Scar: Log Run is one connector
     (C6-B8), Battle Scar Beaver Brook Cross Trail 1 (green), Krusher Cross Trail 2 (white).
-    **One post for two close junctions** (same day): junctions 20 m or less apart, joined by
+    **One post for two close junctions** (same day; 40 m in the forest since 2026-12-15,
+    below): junctions 20 m or less apart, joined by
     a blazed trail, have one post (`ONE_POST_M` in signplan.py), at the one on a loop, with
     both junctions' blades: C6 (with Battle Scar's junction 12 m off) and R4 (both sides of
     Middle Sister's crossing of the Rocky Woods Loop, 16 m). R numbers after R4 moved down
@@ -691,10 +695,12 @@ date as things change; dates are when something was learned or decided.
     About's samples).
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
-    day); Wenakeening's posts could have them too, if it's done there. The logos on
-    separate plates the same size under it (a 4x4's face is 3.5 in, too narrow for two
-    logos on one): one per CR holder, and NEMBA's on its land, so each logo is one design,
-    approved once (DCR approves any design with its logo). 26 posts: 20 The Trustees and
+    day); Wenakeening's posts could have them too, if it's done there. The logos on a
+    plate the same size under it, one per CR holder and NEMBA's on its land; at first
+    each on its own plate (a 4x4's face too narrow for two), then (Jason, 2026-12-15)
+    **The Trustees and DCR on one plate** where a post has both, stacked: three designs
+    (The Trustees; The Trustees and DCR; NEMBA), each approved once (DCR approves any
+    design with its logo). 26 posts: 20 The Trustees and
     DCR (Fairbanks CR), 5 The Trustees (Adams Street additions), 1 NEMBA (`logos` in
     plan.json, from the CR). About's Sign Design and samples, and the post panel, show it
     (the logos by name). No town seal (Jason, same day: the plates are too small).
@@ -744,6 +750,85 @@ date as things change; dates are when something was learned or decided.
     lot; Idylbrook's lot is Medway's.
     Arrows from the trail lines, not the photos. The plan's network (`heat.pkl`) was made
     again from today's trails for it (the 12-14 names); the forest's plan came out the same.
+    **The Rocky Woods Loop changed** (Jason, 2026-12-15; labels as they were before): set
+    by hand (`LOOPS_BY_HAND` in design.py, by data number, in place of the area's own pick),
+    1.9 km (was 2.2): its east end by the old East Cross Trail (Giggity, R2-R5), not round
+    by Fairbanks (R5-F6-F7-R1-R2); on the west by Three Sisters West and Middle Sister
+    (R3-R6-R8-R4, the old West Cross Trail and the Middle Sister piece of the West
+    connector). So the Main Trail goes on from R1 to the Fairbanks Loop at F7 (1.3 km,
+    was 1.0: it runs to the first loop it meets, and that stretch is named The Main Trail).
+    What's left, from the design's own rules: the loop's old R3-R4 stretch is a cross
+    trail (the West Cross Trail, white, 185 m); R5-F6 the Fairbanks-Rocky Woods connector
+    (348 m); R1-R2 a Main Trail-Rocky Woods connector (41 m, East; the West is now R10-R8,
+    75 m, the Center 7-11). And (Jason, same day) **The Gigg** across the loop, a cross
+    trail (`REQUIRED` in design.py; Jason called it Giggity, as OSM and so the map's tiles
+    name it: ours is The Gigg, NOTES' Decisions): the East Cross Trail, yellow, 529 m,
+    from the loop west of old R2 to the loop between old R4 and R5 (two new posts). The R
+    posts renumbered round the new loop; 69 posts (was 67). Knock-ons in the Fairbanks
+    Loop's cross trail colors (`NEAR_M`, colored area by area, Rocky Woods first): the
+    Main Trail's purple now comes within 400 m of the Center Cross Trail, and The Gigg's
+    yellow within 400 m of the Fairbanks Extension, so of its five cross trails, with only
+    white, yellow and blue free, the Center and the Extension are white, the East and
+    the West yellow, the South blue (was: East and West white, Center purple, Extension
+    yellow).
+    **The Adams Loop takes its Southeast Extension** (Jason, 2026-12-15; labels as they
+    were before): set by hand too (`LOOPS_BY_HAND`), 2.8 km (was 2.6), from A5 to A3 by
+    the Town Forest Trail, not by A4. A loop set by hand is now taken in its area's turn,
+    as its own pick was (else the Beaver Brook Loop, picked after Adams, took Adams'
+    trails). The old A3-A4-A5 stretch: Holliston Highway now runs on from A4 to the loop
+    at A3 (its own trail; 762 m), and A4-A5, Sudden Impact, is the **Southeast Cross
+    Trail** (blue, 191 m). Burial By-pass, the loop's one extension now, is the Adams
+    Extension (was North Extension). The A posts renumbered round the loop: old A4 is A14,
+    and numbered post 2 stands at A5 (was A6); still 69 posts.
+    **Grand Junction, and posts between junctions** (Jason, 2026-12-15; labels as they
+    were before): the forest's junctions within 40 m of each other on the blazed trails
+    (was 20; `one_post_m` in forest.py, Miller Hill, Highland and Wenakeening stay at 20)
+    have one post, so Grand Junction (F5, F6 and F7, 34 m and 27 m apart on the Fairbanks
+    Loop; on maps by that name, not on its sign: Jason) is one post at F6, numbered post
+    4's junction, and the loop's junctions with the West Cross Trail and 7-11 (R4 and R5,
+    36 m) are one. 69 posts to 66. Where a post's junctions lie along one loop (or the
+    Main Trail), it stands in the middle (at the middle junction; between two, halfway
+    along the trail: `along_one_loop` in signplan.py), read facing across it, and a
+    trail leaving at a junction to one side has a **bent arrow**: that way to the
+    junction, then up or down there (`left>ahead` and so on, drawn as an L; straight on
+    that way, a plain one). R7 (two junctions 16 m apart) too: its two diagonals gone.
+    By the trail lines: at Grand Junction the Main Trail goes straight on → and the loop
+    bends (→ then ↑); at R7 the Middle connector goes straight on and the loop bends.
+    Other merges (to 100 m: 18 posts fewer) weren't wanted (Jason: most of them, no).
+    C8 (two junctions 12 m apart on a connector) stays at its junction.
+    **Dunster and Adams Parking** (Jason, same day): where the Dunster Road and Adams Street
+    Parking blades point the same way, one blade, "Dunster and Adams Parking" (`together`
+    in signplan.py, from forest.py): B6, C7, F5 (Grand Junction) and R1. The plan page's
+    ways out count it for both. The only other pair pointing alike, College Rock Park
+    Parking and the rail trail at A10, stays two.
+    **Miller Hill's signs** (Jason, same day): its lot is **Pinecrest Parking** (was
+    "Burnap Road Parking"; the lot behind Pinecrest Golf Course); blades to it at five
+    posts, set by hand (`M_LOT_AT`, by data number; Jason, same day: M2, M4, M7, M11 and
+    M16 as numbered then; was 13, every post, then 7 by the forest's rule); one blade for each other way in, by its street
+    (Highland Street, Gorwin Drive, Ridge Road, Pinecrest Road), at the post where its
+    path leaves the blazed trails, or at the way in itself where that's a post; Pinecrest
+    Road's at the Yellow Trail's junction with the Yellow Dot, where you'd turn for it,
+    not at its end, on one blade with the trail, "Yellow Trail to Pinecrest Rd"
+    (`M_TRAIL_TO`); the yellow-striped trail is the **Yellow Trail** (Jason, same day: not
+    "Yellow Stripe Trail", as the Orange Trail beside the Orange Triangle Trail); none for Beatrice Lane, its path unblazed (Jason: downplayed as a
+    way out) (`M_WAYS_IN` and `miller_hill` in hm.py); and a number on every post,
+    **M1-M20**, M1 at the lot,
+    then by the trails from it (no loop to go round; the plan's own, though M1 is the
+    map's too). A way in's own blade points to its street where the data says where that
+    is (`drive_to`), along the trail going that way if one does (Ridge Road with the Blue
+    Trail's last stretch; Wenakeening's W10, Summer Street Parking, now ← along its path
+    to the lot, was ↓), else behind you.
+    **Triangle blazes told apart** (Jason, same day: the Blue and Blue Triangle Trails
+    looked alike): on the plan's map a triangle-blazed trail is long square dashes on
+    white (was short round ones, which ran together), its swatch alike; on its blades,
+    its arrows in a triangle, not a disc (`shape` on the blade, signplan.py).
+    **A post only where blazed trails meet** (Jason, same day: what are M6 and M8 for?):
+    where they come together, part or end, not along a stretch two share (the White and
+    Blue Triangle Trails between M5 and M9 had two: a bend, and an unblazed trail's
+    junction); 18 posts to 16. The forest, Highland and Wenakeening came out the same.
+    And a post where one blazed trail forks (Jason, same day: the Orange Trail, its spur
+    from the lot becoming its loop, M2, with the Pinecrest Parking blade M1 had), which
+    added three more: the White, Blue Triangle and Blue Trails' forks (M9, M10, M14); 20.
     **Cross trails and extensions, and their names** (Jason, 2026-12-14): a loop's other
     trails are **cross trails** where they're a shortcut, shorter than the other way
     between their ends on the blazed trails, and **extensions** where they're a longer way

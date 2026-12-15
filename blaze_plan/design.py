@@ -28,11 +28,20 @@ REQUIRED = [[140, 141, 142, 31, 8],         # trails to blaze (Jason, 2026-12-10
             [46, 45, 124],                  # Deer Way and Holliston Highway inside the Adams Loop (Jason, 2026-12-11)
             [113, 650],                     # Log Run's last 12 m to the College Rock Loop, where Battle Scar joins it
                                             # (drawn on it till 2026-12-11): College Rock to Beaver Brook that way
-            "Battle Scar"]                  # and Battle Scar, as before
+            "Battle Scar",                  # and Battle Scar, as before
+            [110, 183, 184]]                # The Gigg, across the Rocky Woods Loop (Jason, 2026-12-15:
+                                            # "Giggity", as OSM, and so the map's tiles, name it)
 # Loops set by hand, by the places round them, placed before the rest are chosen (Jason,
 # 2026-12-11): the Middle Loop shares only its Town Forest Trail stretch with the Adams
 # Loop, and keeps out of the Adams Loop's middle
-LOOPS_BY_HAND = {"A2": [209, 125, 114, 355, 145, 146, 209]}
+# The Rocky Woods Loop (Jason, 2026-12-15): by the East Cross Trail (Giggity, R2-R5 as
+# numbered then) at its east end, not round by Fairbanks; and on the west by Three Sisters
+# West and Middle Sister (R3-R6-R8-R4), so the Main Trail goes on from R1 to Fairbanks (F7)
+LOOPS_BY_HAND = {"A2": [209, 125, 114, 355, 145, 146, 209],
+                 "R": [8, 202, 184, 108, 109, 110, 255, 201, 22, 200, 6, 141, 8],
+                 # the Adams Loop (Jason, 2026-12-15): round by what was its Southeast Extension
+                 # (A5 to A3 by the Town Forest Trail), not by A4
+                 "A": [173, 449, 121, 459, 206, 207, 208, 204, 46, 209, 125, 124, 149, 18, 19, 55, 172, 173]}
 # and these after the fill (blazed first, they'd change what it finds: this one took the
 # place of the black cross trail it leads to): the Main Trail to Fairbanks' black cross
 # trail, down One Ledges (Jason, 2026-12-10)
@@ -190,6 +199,9 @@ def main(heat_path, out_path, png=None):
     for z, cyc in loops.items():
         print("%s loop (by hand): %.1f km, %d edges" % (z, net.length(cyc) / 1000, len(cyc)))
     for z in AREAS:
+        if z in loops:                  # set by hand: taken in its turn, as its own pick would be
+            taken |= loops[z]
+            continue
         best = None
         for cyc, count in cands.items():
             if sum(net.edges[e]["len"] for e in cyc & taken) > MAIN_SHARE * net.length(cyc):

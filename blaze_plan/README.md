@@ -26,8 +26,8 @@ NOTES.md item 16 has the decisions and what's open.
   a shortcut, shorter than the other way between its ends on the blazed trails; an
   extension is a longer way round, inside the loop or out (Jason, 2026-12-14: Burial
   By-pass, inside the Adams Loop, is one). Named by direction, the loop's name left off
-  (the East Cross Trail, the North Extension; `CUT_NAMES` in `forest.py`, by the data
-  numbers of their ends) but where a loop has just one of a kind (the Rocky Woods Cross
+  (the East Cross Trail, the Southeast Cross Trail; `CUT_NAMES` in `forest.py`, by the data
+  numbers of their ends) but where a loop has just one of a kind (the College Rock Cross
   Trail), and a trail's own name only where no direction reads well (Holliston Highway).
   On the map and in the lists, with the loop's name ("Adams East Cross Trail"). White
   where a loop has one; where it has more, each its own color, none the color of a loop,
@@ -52,11 +52,17 @@ NOTES.md item 16 has the decisions and what's open.
   number where its way in meets the loop), clockwise round it (`COUNTERCLOCKWISE`: the
   other way), then the posts on its cross trails and on connectors nearer it than any
   other loop (`number_posts` in `forest.py`). The town, and the number under it, are on a small plate
-  (about 3.5 in square) under the blades, with a plate the same size for each logo under
+  (about 3.5 in square) under the blades, with a plate the same size for its logos under
   it. Where a numbered post stands already (five do, each at a plan post), its signs
   could go on it: arrows as you face it (its side, `post_dir`, or `FACING_BY_HAND`).
   `ARROWS_BY_HAND` sets one by hand. Arrows are up, down, left or right, each trail out
-  of a post its own; a diagonal only where four can't do it (`assign_arrows`).
+  of a post its own; a diagonal only where four can't do it (`assign_arrows`; none now).
+  In the forest, junctions within 40 m on the blazed trails share a post (Grand Junction);
+  where they lie along one loop it stands in the middle, read across the loop, and a
+  trail leaving at a junction to one side has a bent arrow, an L (`along_one_loop`).
+  A post only where blazed trails meet, part, end or fork. Dunster Road and Adams Street
+  Parking share a blade where they point alike (`together`). Miller Hill's posts are
+  numbered M1 on from its lot, its blades to the lot and its streets set in `hm.py`.
 
 ## Making it again
 

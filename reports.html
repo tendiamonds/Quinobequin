@@ -44,6 +44,10 @@
   .sample-logo img { max-width: 40px; max-height: 40px; display: block; }
   .sample-logo img.trustees { max-height: 26px; }   /* its tall "t" looked huge at full size (Jason) */
   .sample-logo.img { background: #173d2b; border-color: #173d2b; }   /* the logos are white marks, for the signs' dark green */
+  /* a post's logos on one plate (Jason, 2026-12-15): stacked, the plate the same size */
+  .sample-logo.img { flex-direction: column; gap: 4px; }
+  .sample-logo.many img { max-height: 16px; }
+  .sample-logo.many img.trustees { max-height: 20px; }
   .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
            justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }

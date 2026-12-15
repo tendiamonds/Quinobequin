@@ -13,9 +13,23 @@ HEX = {"white": "#ffffff", "blue": "#1e6fd9", "yellow": "#f2c200", "orange": "#f
        "blue_triangles": "#1e6fd9", "orange_triangles": "#f07800", "yellow_dots": "#f2c200"}
 M_NAMES = {"orange": "Orange Trail", "orange_triangles": "Orange Triangle Trail", "blue": "Blue Trail",
            "blue_triangles": "Blue Triangle Trail", "white": "White Trail", "yellow_dots": "Yellow Dot Trail",
-           "yellow": "Yellow Stripe Trail"}
+           "yellow": "Yellow Trail"}     # not "Yellow Stripe" (Jason, 2026-12-15): as the Orange Trail
 PARKING = {"H": [("Highland Town Forest Parking", 589), ("Highland Street Parking", 523)],
-           "M": [("Burnap Road Parking", 620)]}
+           "M": [("Pinecrest Parking", 620)]}    # the lot behind Pinecrest Golf Course (Jason, 2026-12-15; was Burnap Road)
+# Miller Hill's other ways in, by their streets (Jason, 2026-12-15): one blade each, at the post
+# where its path leaves the blazed trails (the way in itself, where it's a post), or at a post
+# given; by data number: (street, its way in[, the post]). Pinecrest Road's at the Yellow
+# Trail's junction with the Yellow Dot (488), where you'd turn for it; Beatrice Lane's
+# path isn't blazed, so no blade (Jason: downplayed as a way out)
+M_WAYS_IN = [("Highland Street", 486), ("Gorwin Drive", 499), ("Ridge Road", 500),
+             ("Pinecrest Road", 593, 488)]
+# The posts with a blade to Pinecrest Parking, by hand (Jason, 2026-12-15), by data number: the
+# Orange Trail's fork (M2 then), the Orange and White (M4), the Orange and Blue Triangle (M7),
+# the White and Yellow Dot (M11), the Blue and Yellow Dot (M16)
+M_LOT_AT = [498, 519, 496, 489, 506]
+# A trail's blade and the way out it leads to on one (Jason, 2026-12-15: M17 as numbered then),
+# where they point alike: {post: (its trail, the way out, the blade's text)}
+M_TRAIL_TO = {488: ("Yellow Trail", "Pinecrest Road", "Yellow Trail to Pinecrest Rd")}
 
 # Wenakeening (Jason, 2026-12-15): the Land Trust's trails and blazes, and its posts as they
 # are (Jason's walk and photos, 2026-12-13, NOTES item 11), by data number: what's on each
@@ -172,6 +186,38 @@ def wenakeening(net):
     return routes + spurs, p
 
 
+def miller_hill(net, routes, dests, p):
+    """Miller Hill's posts again: the lot's blades at the posts given (M_LOT_AT), each
+    street's at its one post, and the numbers, M1 at the lot, then by the trails from it"""
+    posts = [int(k) if str(k).isdigit() else k for k in p]
+    ways = {n: [] for n in posts}
+    lot = dests[0]
+    dist, _ = net.dijkstra(set(lot["nodes"]), net.L)
+    for n in M_LOT_AT:
+        assert n in ways, ("no post there", n)
+        ways[n].append(lot["name"])
+    streets = [{"name": w[0], "nodes": [w[1]], "max_m": 9e9} for w in M_WAYS_IN]
+    for s, w in zip(streets, M_WAYS_IN):
+        dd, _ = net.dijkstra(set(s["nodes"]), net.L)
+        at = w[2] if len(w) > 2 else min(posts, key=lambda m: (dd.get(m, 9e9), str(m)))
+        assert at in ways, ("no post there", w)
+        ways[at].append(s["name"])
+    for n in ways:
+        ways[n] = sorted(set(ways[n]))
+    p = signplan.plan(net, routes, dests + streets, posts=posts, ways=ways)
+    assert sorted(p, key=str) == sorted(posts, key=str), "a post merged or lost"
+    for n, (trail, way, text) in M_TRAIL_TO.items():
+        bs = p[n]["blades"]
+        t = next(b for b in bs if b["text"] == trail)
+        w = next(b for b in bs if b["text"] == way)
+        assert t["arrows"] == w["arrows"], ("they point apart", n, t["arrows"], w["arrows"])
+        t.update(text=text, to=[way])           # the plan page's ways out count it for the way
+        bs.remove(w)
+    for i, n in enumerate(sorted(p, key=lambda m: (dist.get(m, 9e9), str(m)))):
+        p[n]["id"] = "M%d" % (i + 1)
+    return p
+
+
 def main(heat, out):
     net = Net(heat)
     res = {}
@@ -179,6 +225,8 @@ def main(heat, out):
         routes = routes_for(net, z)
         dests = [{"name": nm, "nodes": [n], "max_m": 2500} for nm, n in PARKING[z]]
         p = signplan.plan(net, routes, dests)
+        if z == "M":
+            p = miller_hill(net, routes, dests, p)
         zone_edges = [e for e in net.edges if net.nodes[e["u"]]["zone"] == z or net.nodes[e["v"]]["zone"] == z]
         blazed = set(x for r in routes for x in r["edges"])
         unbl = [e for e in zone_edges if e["id"] not in blazed]
@@ -187,8 +235,8 @@ def main(heat, out):
             sum(len(v["blades"]) for v in p.values())))
         for r in routes:
             print("   %-24s %.2f km" % (r["name"], net.length(r["edges"]) / 1000))
-        for n, v in sorted(p.items(), key=lambda kv: str(net.nodes[kv[0]].get("sign") or kv[0])):
-            lab = net.nodes[n].get("sign") or ("J%s" % n)
+        for n, v in sorted(p.items(), key=lambda kv: (len(kv[1].get("id", "")), kv[1].get("id", ""), str(net.nodes[kv[0]].get("sign") or kv[0]))):
+            lab = v.get("id") or net.nodes[n].get("sign") or ("J%s" % n)
             print("   %-5s %s" % (lab, " | ".join(signplan.blade_text(b) for b in v["blades"])))
         res[z] = {"routes": routes, "posts": {str(k): v for k, v in p.items()},
                   "unblazed_m": round(net.length([e["id"] for e in unbl]))}

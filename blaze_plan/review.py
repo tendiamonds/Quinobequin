@@ -89,7 +89,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
         for k, v in posts.items():
             n = num(k)
             node = net.nodes[n]
-            (lo, la), = lonlat([node["xy"]])
+            (lo, la), = lonlat([v["xy"] if v.get("xy") else node["xy"]])    # a post between junctions: there
             pid = v.get("id")
             area = loop_of.get(letter.get((pid or " ")[0])) if pid else None
             # nothing of today's numbered plan but its temporary signs, there now (Jason, 2026-12-11)
@@ -101,6 +101,8 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
                 # a numbered post stands here (on the junction's post_dir side): the signs could go on it
                 o["numbered"] = props["post"]
                 o["side"] = props.get("post_dir")
+            if v.get("xy"):
+                o["between"] = True            # it stands between its junctions, on the trail joining them
             if v.get("plate_add"):
                 o["plate_add"] = True          # Wenakeening: a number plate we'd add
             if v.get("new_post"):
