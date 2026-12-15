@@ -743,6 +743,12 @@ date as things change; dates are when something was learned or decided.
     West/Center/East and no "Connector" (the diamonds say that; "To Beaver Brook" both
     ways), and its two diamonds at each arrow, the color of the
     area that way first, the other second, so they swap from one arrow to the other.
+    **The plan's page** (Jason, 2026-12-14): a trail clicked on the map opens its panel, as
+    a post's (kind, blazes, length, what its blades say, its posts in order); each sign is
+    drawn on the top of its 4x4 post, brown, to scale (the 3.5 in plates as wide as the
+    post; the blades 250 px, about 19 in), the numbered post's yellow number above the
+    blades where one stands, else the blades near the top; the logo plates show the logos
+    (`tshirt_art/logos/`, white marks, so on dark green plates). About's samples alike.
     Where two areas have more than one, told apart by direction, by how far east each lies
     (Jason, 2026-12-14): the Beaver Brook–College Rock West (Challenger), Center (Log Run)
     and East (Dennis Playground) Connector; the Main Trail–Rocky Woods West (Middle Sister

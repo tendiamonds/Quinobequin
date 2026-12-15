@@ -71,6 +71,17 @@
   .tag-public { background: #d5f5e3; color: #1e8449; } .tag-private { background: #fadbd8; color: #922b21; }
   .num-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .num-plate .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
+  /* a sign on the top of its post, to scale: a 4x4's 3.5 in face is the plate's width (46 px) */
+  .postwrap { position: relative; width: 250px; margin: 4px auto 0; padding: 8px 0 26px; display: flex; flex-direction: column; align-items: stretch; }
+  .postwrap .postbar { position: absolute; top: 0; bottom: 0; left: 50%; width: 46px; margin-left: -23px; border-radius: 2px 2px 0 0;
+    background: linear-gradient(#8a6a42, #9c7a4f 6px, #9c7a4f 75%, rgba(156, 122, 79, 0)); }
+  .postwrap > :not(.postbar) { position: relative; }
+  .postwrap .postnum { align-self: center; color: #ffd54f; font: 800 24px/1 sans-serif; text-shadow: 0 0 1px #3e2a12, 0 0 1px #3e2a12; margin: 0 0 8px; }
+  .postwrap .blade { min-width: 0; }
+  .postwrap .num-plate, .postwrap .logo-plate { align-self: center; }
+  .logo-plate img { max-width: 40px; max-height: 40px; display: block; }
+  .logo-plate img.trustees { max-height: 26px; }   /* its tall "t" looked huge at full size (Jason) */
+  .logo-plate.img { background: #173d2b; border-color: #173d2b; }   /* the logos are white marks, for the signs' dark green */
   .logo-plate { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .post-badge { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
     background: #9c7a4f; color: #ffd54f; font: 800 11px/1 sans-serif; text-shadow: 0 0 1px #3e2a12, 0 0 1px #3e2a12; }
@@ -118,6 +129,17 @@ function bladeHtml(b) {
   const r = arrows.filter(a => !a.includes('left')).map(mk).join('');
   return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
 }
+// the logos on the plates under the number (tshirt_art/logos/, as on the sign samples)
+const LOGOS = {'The Trustees': 'trustees.png', 'DCR': 'dcr_2026.png', 'NEMBA': 'nemba.png'};
+const logoHtml = l => `<div class="logo-plate${LOGOS[l] ? ' img' : ''}">${LOGOS[l] ? `<img src="../tshirt_art/logos/${LOGOS[l]}" class="${LOGOS[l].replace('.png', '')}" alt="${esc(l)}" title="${esc(l)}">` : esc(l)}</div>`;
+// a post's sign on the top of its post: the numbered post's yellow number above the blades
+// where one stands (else the blades near the top), the plates under them
+function signHtml(p) {
+  return `<div class="postwrap"><div class="postbar"></div>` + (p.numbered ? `<div class="postnum">${esc(p.numbered)}</div>` : '') +
+    p.blades.map(bladeHtml).join('') +
+    (p.id ? `<div class="num-plate">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
+    (p.logos || []).map(logoHtml).join('') + `</div>`;
+}
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const jsq = s => esc(JSON.stringify(s));
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -137,9 +159,8 @@ function postPanelHtml(i) {
     (p.owner ? `<tr><td>Owner</td><td><a href="owners.html#${slug(p.owner)}" onmouseover="hoverOwner(${jsq(p.owner)})" onmouseout="unhover()">${esc(p.owner)}</a> ${pub}</td></tr>` : '') +
     (p.town ? `<tr><td>Town</td><td>${esc(p.town)}</td></tr>` : '') +
     (p.cr ? `<tr><td>Protected</td><td><a href="owners.html#${slug(p.cr)}" onmouseover="hoverOwner(${jsq(p.cr)}, 'cr')" onmouseout="unhover()">${esc(p.cr)}</a>${p.cr_holders ? `<div class="sub">held by ${esc(p.cr_holders)}</div>` : ''}</td></tr>` : '') +
-    `</table><h3>Its sign</h3>` + p.blades.map(bladeHtml).join('') + (p.id ? `<div class="num-plate">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
-    (p.logos || []).map(l => `<div class="logo-plate">${esc(l)}</div>`).join('') +
-    `<div class="note">The town and number on a small plate under the blades, about 3&frac12; inches square${p.logos && p.logos.length ? '; under it, a plate of the same size for each logo (shown by name here)' : ''}. ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}</div>`;
+    `</table><h3>Its sign</h3>` + signHtml(p) +
+    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? '; under it, a plate of the same size for each logo' : ''}${p.numbered ? `; above the blades, the number of the post that stands here now` : ''}). ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
   if (by.size) {
@@ -217,6 +238,64 @@ function unhover() {
   hovered = [];
   if (hovLayer) { hovLayer.remove(); hovLayer = null; }
 }
+// A trail's panel, as a post's: what it is, its blazes, its length, its posts in order
+const KIND = {loop: 'Loop', trail: 'Trail round NEMBA&rsquo;s land', connector: 'Connector', spur: 'Spur, from a way in'};
+function routeKind(r) { return r.kind === 'cut' ? (r.role === 'extension' ? 'Extension (a longer way round)' : 'Cross trail (a shortcut)') : (KIND[r.kind] || r.kind); }
+function routeBlaze(r) {
+  if (r.kind === 'connector') {
+    const [a, b] = r.ends || [{}, {}];
+    return `<span class="dd"><i style="background:${a.color || '#777'}"></i><i style="background:${b.color || '#777'}"></i></span>two diamonds, the color of the area you&rsquo;re headed to on top`;
+  }
+  return `<span class="sw" style="background:${r.color}"></span>${esc(r.blaze || '')}`;
+}
+function routePosts(r) {
+  // its posts in order along it, by the posts' next-post rows for it
+  const name = rname(r), V = D[cur], nb = new Map();
+  V.posts.forEach(p => (p.next || []).forEach(x => {
+    if (x.route !== name || !x.to) return;
+    for (const [u, v] of [[p.id, x.to], [x.to, p.id]]) { if (!nb.has(u)) nb.set(u, new Map()); nb.get(u).set(v, x.m); }
+  }));
+  if (!nb.size) return [];
+  const ids = [...nb.keys()], ends = ids.filter(k => nb.get(k).size === 1);
+  const byId = (a, b) => a.localeCompare(b, undefined, {numeric: true});
+  let at = (ends.length ? ends : ids).sort(byId)[0];
+  const out = [[at, 0]], seen = new Set([at]);
+  for (;;) {
+    // the nearest next; round a loop, the first step its way up in number
+    const nx = [...nb.get(at)].filter(([k]) => !seen.has(k))
+      .sort(out.length === 1 && !ends.length ? (a, b) => byId(a[0], b[0]) : (a, b) => a[1] - b[1])[0];
+    if (!nx) break;
+    out.push(nx); seen.add(nx[0]); at = nx[0];
+  }
+  ids.filter(k => !seen.has(k)).sort(byId).forEach(k => out.push([k, null]));   // a branch: the rest by number
+  return out;
+}
+function routePanelHtml(i) {
+  const r = D[cur].routes[i];
+  const blades = r.kind === 'connector' ? r.blade : r.kind === 'cut' ? r.name : rname(r);
+  let h = `<div class="pp"><a class="back" onclick="backToPlan()">&larr; The %%LOOPS%%</a><table>` +
+    `<tr><td>Trail</td><td><strong style="font-size:16px">${esc(rname(r))}</strong></td></tr>` +
+    `<tr><td>Kind</td><td>${routeKind(r)}</td></tr>` +
+    `<tr><td>Blazes</td><td>${routeBlaze(r)}</td></tr>` +
+    `<tr><td>Length</td><td>${r.km} km (${(r.km / 1.609).toFixed(1)} mi)</td></tr>` +
+    (blades ? `<tr><td>On its blades</td><td>&ldquo;${esc(blades)}&rdquo;</td></tr>` : '') + `</table>`;
+  const ps = routePosts(r);
+  if (ps.length) {
+    h += '<h3>Its posts, in order</h3>';
+    ps.forEach(([id, m], k) => {
+      const j = D[cur].posts.findIndex(q => q.id === id);
+      h += `<div class="trow">${k && m !== null ? `<span class="dist">${ft(m)} &rarr;</span> ` : ''}<a class="pill" onmouseover="hoverPost(${j})" onmouseout="unhover()" onclick="showPost(${j})">${esc(id)}</a></div>`;
+    });
+  }
+  return h + '</div>';
+}
+function showRoute(i) {
+  if (selPost !== null) { const prev = selPost; selPost = null; restyle(prev); }
+  if (sel !== i) pick(i);
+  unhover();
+  document.getElementById('panel').innerHTML = routePanelHtml(i);
+  document.getElementById('side').scrollTop = 0;
+}
 function pickByName(name) {
   const i = D[cur].routes.findIndex(r => rname(r) === name);
   if (i >= 0) pick(i);
@@ -237,7 +316,7 @@ function draw(v) {
   V.routes.forEach((r, i) => {
     const add = pl => {
       pl.base = pl.options.opacity;
-      pl.on('click', e => { L.DomEvent.stopPropagation(e); pick(i); });
+      pl.on('click', e => { L.DomEvent.stopPropagation(e); showRoute(i); });
       byRoute[i].push(pl.addTo(layer));
       return pl;
     };
