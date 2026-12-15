@@ -39,7 +39,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
     def route_json(r):
         lines = [ll(net.edges[e]["xy"]) for e in r["edges"]]
         o = {k: r.get(k) for k in ("key", "name", "kind", "color", "blaze", "area")}
-        o.update({k: r[k] for k in ("full", "role", "blade") if r.get(k)})
+        o.update({k: r[k] for k in ("full", "role", "blade", "blazed_now") if r.get(k)})
         o["lines"] = lines
         o["km"] = round(net.length(r["edges"]) / 1000, 2)
         if r.get("ends"):
@@ -101,6 +101,11 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
                 # a numbered post stands here (on the junction's post_dir side): the signs could go on it
                 o["numbered"] = props["post"]
                 o["side"] = props.get("post_dir")
+            if v.get("plate_add"):
+                o["plate_add"] = True          # Wenakeening: a number plate we'd add
+            if v.get("new_post"):
+                o["new_post"] = True           # and a post where there's none: at a way in
+                o["entry"] = o["parking"] = True
             o.update(land.post(float(lo), float(la), n))
             # a logo plate under the number for each CR holder, and NEMBA's on its own land
             o["logos"] = [h for h in (o.get("cr_holders") or "").split(" and ") if h] + (
@@ -133,7 +138,8 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
             "M": {"routes": [route_json(r) for r in hm["M"]["routes"]], "posts": posts_json(hm["M"]["posts"], hm["M"]["routes"]),
                   "unblazed_km": round(hm["M"]["unblazed_m"] / 1000, 1)},
             "H": {"routes": [route_json(r) for r in hm["H"]["routes"]], "posts": posts_json(hm["H"]["posts"], hm["H"]["routes"]),
-                  "unblazed_km": round(hm["H"]["unblazed_m"] / 1000, 1)}}
+                  "unblazed_km": round(hm["H"]["unblazed_m"] / 1000, 1)},
+            "W": {"routes": [route_json(r) for r in hm["W"]["routes"]], "posts": posts_json(hm["W"]["posts"], hm["W"]["routes"])}}
     data["public"] = public
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_template.html"), encoding="utf-8").read()
     html = html.replace("<!--ROBOTS-->", "")      # the About page links to it

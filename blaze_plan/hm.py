@@ -1,10 +1,12 @@
 """Sign plans for Highland (H) and Miller Hill (M) in Wenakeening's style, from the
-trails as they're named (H) and blazed (M) in our data. Usage: hm.py heat.pkl OUT.json"""
+trails as they're named (H) and blazed (M) in our data; and Wenakeening's own (W): its posts
+as they are, with what we'd add. Usage: hm.py heat.pkl OUT.json"""
 import json
 import sys
 from collections import defaultdict
 
 from net import Net
+from heat import xy as xy_of
 import signplan
 
 HEX = {"white": "#ffffff", "blue": "#1e6fd9", "yellow": "#f2c200", "orange": "#f07800", "red": "#d62828",
@@ -14,6 +16,50 @@ M_NAMES = {"orange": "Orange Trail", "orange_triangles": "Orange Triangle Trail"
            "yellow": "Yellow Stripe Trail"}
 PARKING = {"H": [("Highland Town Forest Parking", 589), ("Highland Street Parking", 523)],
            "M": [("Burnap Road Parking", 620)]}
+
+# Wenakeening (Jason, 2026-12-15): the Land Trust's trails and blazes, and its posts as they
+# are (Jason's walk and photos, 2026-12-13, NOTES item 11), by data number: what's on each
+# now. We'd add the blazed trails each is missing (every blazed trail at every post) and a
+# number plate; their blades to parking, the rail trail and Idylbrook stay as they are. Not
+# Medway's part (its white trail to Idylbrook isn't the Land Trust's).
+W_TRAILS = [("Outer Loop", "red", "loop"), ("Upper Cross Trail", "orange", "cut"),
+            ("Middle Cross Trail", "blue", "cut"), ("Lower Cross Trail", "yellow", "cut")]
+W_DESTS = [("Summer Street Parking", [571, 586]), ("Highland Street Parking", [588]),
+           ("To Upper Charles Rail Trail", [639, 640]),
+           ("To Idyllbrook Recreation Area", [612])]      # as the blade spells it (Medway: Idylbrook)
+W_NOW = {562: ["To Upper Charles Rail Trail"],            # its blade broken in two
+         586: ["Upper Cross Trail"], 561: ["Upper Cross Trail"],
+         566: ["Middle Cross Trail", "To Upper Charles Rail Trail"],
+         559: ["Middle Cross Trail", "To Upper Charles Rail Trail"],
+         564: ["Lower Cross Trail"], 563: ["Lower Cross Trail"],
+         571: ["Summer Street Parking"],
+         576: ["Outer Loop", "Highland Street Parking"],
+         557: ["Outer Loop"],
+         567: ["Outer Loop", "To Upper Charles Rail Trail", "To Idyllbrook Recreation Area"]}
+W_ONE = 562            # numbered round the loop, clockwise, from the rail trail's way in
+# The paths from the lots to the loop, as the plan's spurs (Jason, 2026-12-15): red dots, the
+# loop's color, from a way in to the loop. [(its way in, where it meets the loop, its name,
+# its blaze now)]: the Highland Street path is red now (in the trail data: not the loop), the
+# Summer Street path isn't blazed
+W_SPURS = [(588, 576, "Highland Street Parking to Outer Loop", "red"),
+           (("lot", 571), 571, "Summer Street Parking to Outer Loop", None)]
+# A numbered post at every way in (Jason, 2026-12-15): where there's none, a new one, numbered
+# after the loop's, the nearest it first (for illustration: where there's a kiosk it might
+# carry the sign). {data number: its blades}; the Summer Street lot (by W10, 571) has no
+# intersection, so its post is at the end of its path nearest the lot, which isn't blazed
+W_NEW = {588: [{"text": "To Outer Loop", "kind": "spur", "color": HEX["red"], "arrows": ["ahead"]}],
+         ("lot", 571): [{"text": "To Outer Loop", "kind": "spur", "color": HEX["red"], "arrows": ["ahead"]}]}
+
+
+def lot_node(net, key):
+    """A way in, by data number; or ("lot", a post): the trail end nearest that post's lot"""
+    if not isinstance(key, tuple):
+        assert net.nodes[key].get("entry"), key
+        return key
+    lo, la = net.nodes[key[1]]["props"]["drive_to"]
+    (x, y), = xy_of([(lo, la)])
+    return min((m for m in net.nodes if len(net.adj[m]) == 1),
+               key=lambda m: (net.nodes[m]["xy"][0] - x) ** 2 + (net.nodes[m]["xy"][1] - y) ** 2)
 
 
 def trail_chains(net, z):
@@ -54,6 +100,78 @@ def routes_for(net, z):
     return out
 
 
+def blazed_edges(net, z, color):
+    out = set()
+    for ti, es, seq in trail_chains(net, z):
+        for c, a, b in es[0]["props"].get("blazes") or []:
+            if c == color and a in seq and b in seq:
+                i, j = sorted((seq.index(a), seq.index(b)))
+                out.update(e["id"] for e in es[i:j])
+    return sorted(out)
+
+
+def wenakeening(net):
+    """Wenakeening's posts as they are, each blade marked now or to add, and the number plates
+    we'd add, numbered round the Outer Loop"""
+    from design_more import loop_order
+    from design import ring_xy
+    import numpy as np
+    routes = [{"key": "W:" + c, "name": nm, "kind": k, "role": "cross", "area": "W", "color": HEX[c], "blaze": c,
+               "edges": blazed_edges(net, "W", c)} for nm, c, k in W_TRAILS]
+    # the spurs: the way from the lot to the loop, off the loop's red
+    spurs = []
+    red = set(routes[0]["edges"])
+    for key, at, nm, now in W_SPURS:
+        lot = lot_node(net, key)
+        dist, back = net.dijkstra(at, net.L)
+        es, n = [], lot
+        while n != at:
+            es.append(back[n])
+            n = net.other(back[n], n)
+        assert set(es) <= red if now == "red" else not set(es) & red, ("spur", nm)
+        red -= set(es)
+        spurs.append({"key": "W:spur:%s" % (lot,), "name": nm, "kind": "spur", "area": "W", "color": HEX["red"],
+                      "blaze": "red dots", "blazed_now": now, "edges": sorted(es), "at": at})
+    routes[0]["edges"] = sorted(red)
+    dests = [{"name": nm, "nodes": ns, "max_m": 2500} for nm, ns in W_DESTS]
+    ways = {n: [t for t in now if t in dict(W_DESTS)] for n, now in W_NOW.items()}
+    p = signplan.plan(net, routes, dests, posts=sorted(W_NOW), ways=ways)
+    assert sorted(p) == sorted(W_NOW), "a post merged or lost"
+    for s in spurs:
+        # where it leaves the loop, the blade there now to its lot is the spur's: in red
+        for b in p[s["at"]]["blades"]:
+            if b["kind"] == "way" and s["name"].startswith(b["text"]):
+                b.update(kind="spur", color=s["color"])
+    for n, v in p.items():
+        for b in v["blades"]:
+            if b["text"] not in W_NOW[n]:
+                b["add"] = True
+        assert {b["text"] for b in v["blades"]} >= set(W_NOW[n]), ("a blade there now is missing", n)
+    loop = routes[0]["edges"]
+    order, at, Ltot = loop_order(net, loop)
+    ring = ring_xy(net, loop)
+    x, y = ring[:, 0], ring[:, 1]
+    if np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)) > 0:
+        order = order[::-1]                        # counterclockwise as walked: turn it round
+    order = [n for n in order if n in p]
+    k = order.index(W_ONE)
+    for i, n in enumerate(order[k:] + order[:k]):
+        p[n]["id"] = "W%d" % (i + 1)
+        p[n]["plate_add"] = True
+    assert all("id" in v for v in p.values()), "a post off the loop"
+    loop_nodes = {x for e in routes[0]["edges"] for x in (net.edges[e]["u"], net.edges[e]["v"])}
+    from_loop, _ = net.dijkstra(loop_nodes, net.L)
+    new = []
+    for key, blades in W_NEW.items():
+        n = lot_node(net, key)
+        assert n not in p, n
+        new.append((from_loop.get(n, 9e9), str(n), n, blades))
+    for i, (_, _, n, blades) in enumerate(sorted(new)):
+        p[n] = {"id": "W%d" % (len(order) + i + 1), "plate_add": True, "new_post": True,
+                "blades": [dict(b, add=True) for b in blades]}
+    return routes + spurs, p
+
+
 def main(heat, out):
     net = Net(heat)
     res = {}
@@ -74,6 +192,12 @@ def main(heat, out):
             print("   %-5s %s" % (lab, " | ".join(signplan.blade_text(b) for b in v["blades"])))
         res[z] = {"routes": routes, "posts": {str(k): v for k, v in p.items()},
                   "unblazed_m": round(net.length([e["id"] for e in unbl]))}
+    routes, p = wenakeening(net)
+    print("== W: %d posts, %d blades, %d to add" % (len(p), sum(len(v["blades"]) for v in p.values()),
+                                                   sum(1 for v in p.values() for b in v["blades"] if b.get("add"))))
+    for n, v in sorted(p.items(), key=lambda kv: int(kv[1]["id"][1:])):
+        print("   %-4s %-4s %s" % (v["id"], n, " | ".join(("+" if b.get("add") else "") + signplan.blade_text(b) for b in v["blades"])))
+    res["W"] = {"routes": routes, "posts": {str(k): v for k, v in p.items()}}
     json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 
 

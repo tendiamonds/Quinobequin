@@ -721,6 +721,29 @@ date as things change; dates are when something was learned or decided.
     trail through it, the connectors' and spurs' by where they lead: checked, 91 posts);
     About's Sign Design says so now. Jason will suggest both to the Land Trust for
     Wenakeening (with the broken blade at W1, item 11).
+    **Wenakeening on the plan** (Jason, 2026-12-15: to propose to the Land Trust): its own
+    tab, its 11 posts as they stand (`W_NOW` in hm.py, by data number, from the 12/13 walk)
+    and what we'd add, dashed: the Outer Loop on the 8 posts without it (the cross trails'
+    posts and the ways in; every blazed trail at every post) and a number plate on each,
+    W1-W11 round the Outer Loop clockwise from the rail trail's way in (562), the plan's own
+    numbering, not the map's W labels (Jason's pick). Blazed-trail blades only: their blades
+    to parking, the rail trail and Idylbrook as they are (the J567 blade's "Idyllbrook" as
+    it's spelled). The Land Trust's posts only, not Medway's. The posts are exactly the
+    junctions where its blazed trails meet, plus W5 (Highland Street) and W7. And a
+    numbered post at every way in (Jason, same day; for illustration: where there's a
+    kiosk it might carry the sign; `W_NEW` in hm.py), numbered after the loop's, the
+    nearest it first: W12 at the Summer Street (south) lot, at its path's end (no
+    intersection there: the trail end nearest the lot), W13 at the Highland Street lot
+    (588). **The Highland Street path is blazed red** (Jason, same day; added to the trail
+    data, 576 to 588 by 575, 573 and 558). **Both lots' paths as spurs** (Jason, same day):
+    red dots, as the plan's spurs, from the way in to the loop (`W_SPURS`): the Highland
+    Street path (red now) and the Summer Street path (not blazed), their blades in red
+    (W5's and W10's to the lots, as they are but for the red disc; W12's and W13's "To
+    Outer Loop"). The rail trail's way in has its post (W1);
+    the north Summer Street lot's path meets the loop at W11 after 90 m, no post at the
+    lot; Idylbrook's lot is Medway's.
+    Arrows from the trail lines, not the photos. The plan's network (`heat.pkl`) was made
+    again from today's trails for it (the 12-14 names); the forest's plan came out the same.
     **Cross trails and extensions, and their names** (Jason, 2026-12-14): a loop's other
     trails are **cross trails** where they're a shortcut, shorter than the other way
     between their ends on the blazed trails, and **extensions** where they're a longer way

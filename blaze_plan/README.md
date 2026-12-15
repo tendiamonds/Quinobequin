@@ -6,7 +6,8 @@ with signs like Wenakeening Woods' new ones (a blade per blazed trail, its color
 arrows, and blades to parking and the rail trail where the way there leaves each loop;
 unlike Wenakeening's, every blazed trail at every post, the one you're on too, and all of
 a post's blades on one face: Jason, 2026-12-14);
-and sign plans for Miller Hill and Highland from their blazes and names as they are.
+and sign plans for Miller Hill and Highland from their blazes and names as they are, and
+Wenakeening's posts as they stand with what we'd add (`hm.py`).
 NOTES.md item 16 has the decisions and what's open.
 
 - `index.html`: the map of it (published, linked from the About page): https://tendiamonds.github.io/Quinobequin/blaze_plan/
@@ -66,7 +67,7 @@ are used) and what's made from it, kept in `strava_review/blaze/` (gitignored). 
     python heat.py .. tracks.pkl heat.pkl                    # the trails junction to junction; use of each
     python design.py heat.pkl design.json preview.png        # loops, cross trails, connectors
     python forest.py heat.pkl design.json forest.json        # names, colors, the forest's sign plan
-    python hm.py heat.pkl hm.json                            # Miller Hill and Highland's sign plans
+    python hm.py heat.pkl hm.json                            # Miller Hill, Highland and Wenakeening's sign plans
     python review.py heat.pkl forest.json hm.json design.json ../strava_review/blaze_plan.html
     python review.py heat.pkl forest.json hm.json design.json index.html --public plan.json
     python owners.py                                         # owners.html, from plan.json

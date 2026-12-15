@@ -38,6 +38,9 @@
   .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
   .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
+  /* Wenakeening: what we'd add to a post, dashed; the rest is there now */
+  .blade.add, .num-plate.add { outline: 2px dashed #ffb300; outline-offset: 1px; }
+  .addkey { display: inline-block; width: 22px; height: 10px; outline: 2px dashed #ffb300; outline-offset: -1px; background: #173d2b; vertical-align: middle; margin: 0 2px; }
   .pid { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; }
   .leaflet-tooltip.pidtip { background: #173d2b; color: #fff; border: 1px solid #fff; font: 700 11px/1 Arial, sans-serif; padding: 2px 4px; box-shadow: none; }
   .leaflet-tooltip.pidtip::before { display: none; }
@@ -101,7 +104,7 @@
 <div id="wrap"><div id="map"></div><div id="side">
   <h1 id="sideHead" title="Show or hide the text">The %%LOOPS%% <span class="caret">▾</span></h1>
   <div class="note" id="sub"></div>
-  <div class="tabs" style="margin-top:8px"><button data-v="forest" class="on">Upper Charles (blank slate)</button><button data-v="M">Miller Hill</button><button data-v="H">Highland</button></div>
+  <div class="tabs" style="margin-top:8px"><button data-v="forest" class="on">Upper Charles (blank slate)</button><button data-v="M">Miller Hill</button><button data-v="H">Highland</button><button data-v="W">Wenakeening</button></div>
   <label class="note" id="heatlab"><input type="checkbox" id="heat" checked> Other trails' width by your use</label>
   <div id="panel"></div>
 </div></div>
@@ -119,7 +122,7 @@ function bladeHtml(b) {
   if (b.kind === 'way') {
     const l = arrows.filter(a => a.includes('left')).map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
     const r = arrows.filter(a => !a.includes('left')).map(a => `<span class="plain">${ARROW[a]}</span>`).join('');
-    return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
+    return `<div class="blade${b.add ? ' add' : ''}">${l}<span class="t">${b.text}</span>${r}</div>`;
   }
   // a connector: its two diamonds at each arrow, the color of the area that way first
   const pair = a => ((b.pairs || {})[a] || [b.color, b.color]).map(c => `<i style="background:${c || '#777'}"></i>`).join('');
@@ -129,7 +132,7 @@ function bladeHtml(b) {
     : `<span class="disc" style="background:${b.color};color:${ink(b.color)};${b.color === '#ffffff' ? 'border:1px solid #999' : ''}">${ARROW[a]}</span>`;
   const l = arrows.filter(a => a.includes('left')).map(mk).join('');
   const r = arrows.filter(a => !a.includes('left')).map(mk).join('');
-  return `<div class="blade">${l}<span class="t">${b.text}</span>${r}</div>`;
+  return `<div class="blade${b.add ? ' add' : ''}">${l}<span class="t">${b.text}</span>${r}</div>`;
 }
 // the logos on the plates under the number (tshirt_art/logos/, as on the sign samples)
 const LOGOS = {'The Trustees': 'trustees.png', 'DCR': 'dcr_2026.png', 'NEMBA': 'nemba.png'};
@@ -146,7 +149,7 @@ const postNum = n => `<div class="postnum" title="${esc(n)}">` + [...String(n)].
 function signHtml(p) {
   return `<div class="postwrap"><div class="postbar"></div>` + (p.numbered ? postNum(p.numbered) : '') +
     p.blades.map(bladeHtml).join('') +
-    (p.id ? `<div class="num-plate">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
+    (p.id ? `<div class="num-plate${p.plate_add ? ' add' : ''}">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
     (p.logos || []).map(logoHtml).join('') + `</div>`;
 }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -168,7 +171,9 @@ function postPanelHtml(i) {
     (p.owner ? `<tr><td>Owner</td><td><a href="owners.html#${slug(p.owner)}" onmouseover="hoverOwner(${jsq(p.owner)})" onmouseout="unhover()">${esc(p.owner)}</a> ${pub}</td></tr>` : '') +
     (p.town ? `<tr><td>Town</td><td>${esc(p.town)}</td></tr>` : '') +
     (p.cr ? `<tr><td>Protected</td><td><a href="owners.html#${slug(p.cr)}" onmouseover="hoverOwner(${jsq(p.cr)}, 'cr')" onmouseout="unhover()">${esc(p.cr)}</a>${p.cr_holders ? `<div class="sub">held by ${esc(p.cr_holders)}</div>` : ''}</td></tr>` : '') +
-    `</table><h3>Its sign</h3>` + signHtml(p) +
+    `</table><h3>Its sign</h3>` + (cur === 'W' ? `<div class="note" style="margin-bottom:4px">${p.new_post
+      ? 'A new post, all of it to add: a numbered post at every way in (for illustration; where there&rsquo;s a kiosk, it might carry the sign).'
+      : '<span class="addkey"></span> dashed: what we&rsquo;d add. The rest is on the Land Trust&rsquo;s post now (December 2026).'}</div>` : '') + signHtml(p) +
     `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? '; under it, a plate of the same size for each logo' : ''}${p.numbered ? `; above the blades, the number of the post that stands here now` : ''}). ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
@@ -455,6 +460,18 @@ function panel(v) {
       <li>Names are placeholders by place.</li>
       <li>Where a connector meets a loop at a junction with no cross trail, the loop's own blade does the work.</li>
       <li>Some loops share a short stretch (two colors on the trees there).</li></ul>`;
+  } else if (v === 'W') {
+    const n = V.posts.filter(p => !p.new_post).reduce((a, p) => a + p.blades.filter(b => b.add).length, 0);
+    const have = V.posts.filter(p => !p.new_post && p.blades.some(b => b.add)).length;
+    h += `<h2>Wenakeening Woods: its signs, and what we&rsquo;d add</h2><div class="note">The Upper Charles Conservation Land Trust&rsquo;s trails and posts, as they are. Click a trail to pick it out on the map, a post for its sign.</div><table>`;
+    for (const r of V.routes) h += row(V, r, `<td><span class="sw" style="background:${r.kind === 'spur' ? `radial-gradient(circle,${r.color} 2px,transparent 2.5px) 0 0/7px 8px` : r.color}"></span></td><td>${r.name}${r.kind === 'spur' ? `<div class="note">${r.blazed_now ? `${esc(r.blazed_now)} now` : 'not blazed now'}; we&rsquo;d blaze it red dots</div>` : ''}</td><td class="km">${km(r.km)}</td>`);
+    h += `</table><div style="margin-top:6px">${V.posts.length} posts. What we&rsquo;d add (<span class="addkey"></span> dashed on each post&rsquo;s sign):</div><ul class="note">
+      <li><strong>Every blazed trail at every post</strong>, the one you&rsquo;re on too: the Outer Loop on ${have} of them (${n} blades), the cross trails&rsquo; posts and the ways in. Today a cross trail&rsquo;s post has only its own blade, as a street sign names only the side street.</li>
+      <li><strong>A number on each post</strong>, W1 to W${V.posts.filter(p => !p.new_post).length} round the Outer Loop clockwise from the rail trail&rsquo;s way in: a small plate under the blades with the town, about 3&frac12; inches square, as wide as the post. Something to give when you call for help, or to say where you are.</li>
+      <li><strong>The paths from the lots as spurs</strong>, in red dots, the Outer Loop&rsquo;s color, from the way in to the loop, as the plan&rsquo;s spurs are: the Highland Street path (red now, like the loop) and the Summer Street path (not blazed). A dot in the loop&rsquo;s own color says it&rsquo;s the way to a lot; their blades in red.</li>
+      <li><strong>A numbered post at every way in</strong>: the rail trail&rsquo;s has one, W1, but the Summer Street and Highland Street lots have none where their paths leave the lot, so new ones there, ${V.posts.filter(p => p.new_post).map(p => p.id).join(' and ')}, numbered after the loop&rsquo;s, the nearer it first (for illustration; where there&rsquo;s a kiosk, it might carry the sign).</li>
+      <li><strong>All of a post&rsquo;s blades on one face</strong>, as they&rsquo;re drawn here: at W5, by the Highland Street way out, its blade is at right angles to the Outer Loop&rsquo;s, so from the other way you see its back.</li></ul>
+      <ul class="note"><li>Their blades to parking, the rail trail and Idylbrook stay as they are (those to the lots with the spur&rsquo;s red); W1&rsquo;s, broken in two, needs a new one.</li><li>The arrows are from the trail lines, as you&rsquo;d face each post; on the ground they may differ.</li><li>Medway&rsquo;s part, the white trail to Idylbrook, isn&rsquo;t here: not the Land Trust&rsquo;s.</li></ul>`;
   } else {
     const nm = v === 'M' ? 'Miller Hill' : 'Highland';
     h += `<h2>${nm}: signs to match Wenakeening</h2><div class="note">Click a trail to pick it out on the map.</div><table>`;
@@ -480,8 +497,10 @@ drawBase(); draw('forest'); farClass();
 // ?post=A7: open on that post (the owner report links each post so)
 {
   const want = new URLSearchParams(location.search).get('post');
-  const i = want ? D.forest.posts.findIndex(p => p.id === want) : -1;
-  if (i >= 0) { map.setView(D.forest.posts[i].ll, 17, {animate: false}); showPost(i); }
+  const v = want && !D.forest.posts.some(p => p.id === want) && D.W.posts.some(p => p.id === want) ? 'W' : 'forest';
+  if (v === 'W') document.querySelector('.tabs button[data-v="W"]').click();
+  const i = want ? D[v].posts.findIndex(p => p.id === want) : -1;
+  if (i >= 0) { map.setView(D[v].posts[i].ll, 17, {animate: false}); showPost(i); }
 }
 // On a phone the text folds away to its heading, as the main map's legend does; the browser remembers which
 const SIDE_KEY = 'blazePlanSideCollapsed', phone = window.matchMedia('(max-width: 700px)');

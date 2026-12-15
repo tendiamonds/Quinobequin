@@ -29137,6 +29137,13 @@
       "properties": {
         "id": "osm_129813854",
         "name": "",
+        "blazes": [
+          [
+            "red",
+            558,
+            588
+          ]
+        ],
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           129813854
@@ -30528,6 +30535,13 @@
       "properties": {
         "id": "osm_384165747",
         "name": "",
+        "blazes": [
+          [
+            "red",
+            575,
+            573
+          ]
+        ],
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           384165747
@@ -30580,6 +30594,13 @@
       "properties": {
         "id": "osm_384165748",
         "name": "",
+        "blazes": [
+          [
+            "red",
+            573,
+            558
+          ]
+        ],
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           384165748
@@ -30604,6 +30625,13 @@
       "properties": {
         "id": "osm_795271425",
         "name": "",
+        "blazes": [
+          [
+            "red",
+            576,
+            575
+          ]
+        ],
         "source": "osm path, added 2026-11-24 (zone W, Wenakeening Woods)",
         "osm_ways": [
           795271425

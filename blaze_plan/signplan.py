@@ -96,9 +96,10 @@ EXIT_M = 3000      # a loop's blade to a way out: only if it's this near, by the
 ONE_POST_M = 20    # junctions this close, joined by a blazed trail, have one post between them
 
 
-def plan(net, routes, dests, posts=None, faces=None, hand=None):
+def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None):
     """faces: {post: the way you face reading it (degrees)}, where a post stands already;
-    hand: {post: {trail: arrow}}, arrows set by hand"""
+    hand: {post: {trail: arrow}}, arrows set by hand; ways: {post: [destination names]}, its
+    blades to them, where they're given (a post as it stands)"""
     route_of = defaultdict(list)
     for r in routes:
         for eid in r["edges"]:
@@ -206,6 +207,9 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None):
         def way_blade(name):
             dist, back, d = way[name]
             eid = back.get(n)        # the first step from n on the way there
+            if n in d["nodes"] and ways and n in ways:
+                # given, at the place itself (a lot by the post): behind you, walking in
+                return {"text": name, "color": None, "kind": "way", "ways": [("here:" + name, 180.0)], "m": 0}
             if eid is None or n in d["nodes"]:
                 return None
             return {"text": name, "color": None, "kind": "way", "ways": [(eid, bearing_from(net, eid, n) - face)],
@@ -219,6 +223,8 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None):
             for _, name in near:                             # the nearest of each kind (parking, rail trail)
                 kinds.setdefault(way[name][2].get("kind", "parking"), name)
             near = [] if net.nodes[n].get("entry") else list(kinds.values())
+        if ways and n in ways:
+            near = ways[n]
         for name in near:
             b = way_blade(name)
             if b:
