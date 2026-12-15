@@ -113,11 +113,20 @@ ONE_POST_M = 20    # junctions this close by the blazed trails have one post bet
                    # forest's 40: forest.py, Jason, 2026-12-15, Grand Junction, F5-F6-F7, one post)
 
 
-def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_post_m=ONE_POST_M, together=None):
+# a post turned to face the other way: each arrow's opposite
+TURN = {"ahead": "back", "back": "ahead", "left": "right", "right": "left", "ahead-left": "back-right",
+        "back-right": "ahead-left", "ahead-right": "back-left", "back-left": "ahead-right"}
+turned = lambda a: ">".join(TURN[x] for x in a.split(">"))
+
+
+def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_post_m=ONE_POST_M, together=None,
+         turn=True):
     """faces: {post: the way you face reading it (degrees)}, where a post stands already;
     hand: {post: {trail: arrow}}, arrows set by hand; ways: {post: [destination names]}, its
     blades to them, where they're given (a post as it stands); together: {(destination
-    names): one blade's text}, where their blades would all point the same way"""
+    names): one blade's text}, where their blades would all point the same way; turn: face
+    a post for its arrows (a T from a corner, ups not downs: Jason, 2026-12-15), but for
+    those standing already (faces; turn False: all of them, Wenakeening's)"""
     route_of = defaultdict(list)
     for r in routes:
         for eid in r["edges"]:
@@ -209,8 +218,18 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_p
             face = bearing_from(net, app, app_at)                  # at a way in: facing you as you walk in
         else:
             face = (bearing_from(net, app, app_at) + 180) % 360  # the way you're walking as you come in
+        # a T (three blazed ways at one junction): one way left, one right, the third up or
+        # down (Jason, 2026-12-15; t_face)
+        # its ways: the blazed trails, and the first step to each way out it has a blade to
+        names = ways[n] if ways and n in ways else sorted(exits.get(n, ())) if by_exits else []
+        outs = {way[nm][1].get(n) for nm in names if nm in way} - {None}
+        tee = (t_face(net, [eid for eid, _ in inc if eid in blazed or eid in outs], members[n][0], face, route_of)
+               if turn and len(members[n]) == 1 and not net.nodes[n].get("entry") else None)   # a way in: as you walk in
+        tee_arrows = {}
+        if tee is not None:
+            face, tee_arrows = tee
         if faces and n in faces:
-            face = faces[n]
+            face, tee, tee_arrows = faces[n], None, {}
         # junctions along one loop (or the Main Trail): the post in the middle, read facing
         # across it; a trail leaving at a junction to one side, a bent arrow (Jason, 2026-12-15)
         spine = along_one_loop(net, members[n], route_of, blazed)
@@ -322,20 +341,73 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_p
         said = {b["text"].replace("To ", "", 1) for b in blades if b["kind"] in ("connector", "spur")}
         blades = [b for b in blades if not (b["kind"] == "way" and b["text"].replace("To ", "", 1) in said)]
         mine = {eid: a for m in members[n] for eid, a in (hand or {}).get(m, {}).items()}   # any of its junctions'
+        mine = {**tee_arrows, **mine}            # a T's arrows as t_face found them (by hand first)
         assign_arrows(blades, hand=mine, sides=sides)
         for names, text in (together or {}).items():
             same = [b for b in blades if b["kind"] == "way" and b["text"] in names]
             if len(same) == len(names) and len({tuple(b["arrows"]) for b in same}) == 1:
                 one = dict(same[0], text=text, to=sorted(names), m=min(b["m"] for b in same))
                 blades = [one if b is same[0] else b for b in blades if b is same[0] or b not in same]
+        # always an up rather than only downs (Jason, 2026-12-15): a post whose arrows have a
+        # down and no up faces the other way, but for one standing already
+        parts = {x for b in blades for a in b["arrows"] for x in a.replace("-", ">").split(">")}
+        if turn and not (faces and n in faces) and "back" in parts and "ahead" not in parts:
+            for b in blades:
+                b["arrows"] = sorted((turned(a) for a in b["arrows"]), key=ARROW_ORDER.index)
+                if "pairs" in b:
+                    b["pairs"] = {turned(a): pr for a, pr in b["pairs"].items()}
+            out_turned = True
+        else:
+            out_turned = False
         order = {"loop": 0, "trail": 0, "cut": 1, "connector": 2, "spur": 2, "way": 3}
         blades.sort(key=lambda b: (order[b["kind"]], b["text"]))
         out[n] = {"face_from": app, "blades": blades}
+        if tee is not None:
+            out[n]["tee"] = True                     # read from a corner of its T, its stem up
+        if out_turned:
+            out[n]["turned"] = True                  # faced the other way, for an up
         if stand_xy is not None:
             out[n]["xy"] = [float(stand_xy[0]), float(stand_xy[1])]   # where it stands, between its junctions
         if len(members[n]) > 1:
             out[n]["with"] = members[n][1:]          # the junctions it stands for too
     return out
+
+
+STEM_DOWN = 30     # a T's cost for its stem behind you, not ahead (Jason, 2026-12-15: up reads better)
+ACROSS_OTHER = 40  # and for two trails' ways left and right, not one trail's, where one's could be
+
+
+def t_face(net, eids, n, face, route_of):
+    """At a T, three ways from junction n: the facing (degrees, by 5s) with one way left, one
+    right and the third up or down, each arrow within WORST_DEG of its way; of those, the
+    stem up (the post in a corner of the T: Jason, 2026-12-15), one trail's two ways left
+    and right (the trail you're on read straight across), the closest fit. None that does,
+    or not a T: None. Returns (the facing, {way: its arrow})"""
+    eids = sorted(set(eids))
+    if len(eids) != 3:
+        return None
+    bs = [bearing_from(net, e, n) for e in eids]
+    keys = [{r["key"] for r in route_of.get(e, [])} for e in eids]
+    could = any(keys[i] & keys[j] for i, j in ((0, 1), (0, 2), (1, 2)))
+    best_f = None
+    for f in range(0, 360, 5):
+        # the three ways each its own arrow, as the signs have them: left, right, up or down
+        for arrows in itertools.permutations(FOUR, 3):
+            if "left" not in arrows or "right" not in arrows:
+                continue
+            devs = [off(warp(b - f), x) for b, x in zip(bs, arrows)]
+            lr = [i for i, x in enumerate(arrows) if x in ("left", "right")]
+            stem = 3 - sum(lr)
+            one_trail = bool(keys[lr[0]] & keys[lr[1]])
+            # a Y whose base and one arm are one trail: that trail across, the other arm up
+            # or down however near its arm (Jason, 2026-12-15), up to 90 degrees off it
+            if max(devs[i] for i in lr) > WORST_DEG or devs[stem] > (90 if one_trail else WORST_DEG):
+                continue
+            cost = sum(devs) + (STEM_DOWN if arrows[stem] == "back" else 0)
+            cost += ACROSS_OTHER if could and not one_trail else 0
+            if best_f is None or cost < best_f[0]:
+                best_f = (cost, float(f), dict(zip(eids, arrows)))
+    return None if best_f is None else best_f[1:]
 
 
 def along_one_loop(net, group, route_of, blazed):

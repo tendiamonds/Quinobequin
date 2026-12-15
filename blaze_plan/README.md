@@ -60,7 +60,8 @@ NOTES.md item 16 has the decisions and what's open.
   In the forest, junctions within 40 m on the blazed trails share a post (Grand Junction);
   where they lie along one loop it stands in the middle, read across the loop, and a
   trail leaving at a junction to one side has a bent arrow, an L (`along_one_loop`).
-  A post only where blazed trails meet, part, end or fork. Dunster Road and Adams Street
+  A post only where blazed trails meet, part, end or fork; at a T, read from a corner,
+  one way left, one right, its stem up (`t_face`). Dunster Road and Adams Street
   Parking share a blade where they point alike (`together`). Miller Hill's posts are
   numbered M1 on from its lot, its blades to the lot and its streets set in `hm.py`.
 

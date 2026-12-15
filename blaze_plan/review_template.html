@@ -43,6 +43,8 @@
   .tri span { margin-bottom: 2px; }
   /* Wenakeening: what we'd add to a post, dashed; the rest is there now */
   .blade.add, .num-plate.add { outline: 2px dashed #ffb300; outline-offset: 1px; }
+  .faces-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; margin: 4px 0; }
+  .facelab { font: 700 11px/1 Arial, sans-serif; color: #555; text-transform: uppercase; letter-spacing: 0.4px; margin: 8px 0 0; text-align: center; }
   .addkey { display: inline-block; width: 22px; height: 10px; outline: 2px dashed #ffb300; outline-offset: -1px; background: #173d2b; vertical-align: middle; margin: 0 2px; }
   .pid { display: inline-block; background: #173d2b; color: #fff; font: 700 14px/1 Arial, sans-serif; padding: 3px 6px; border-radius: 3px; }
   .leaflet-tooltip.pidtip { background: #173d2b; color: #fff; border: 1px solid #fff; font: 700 11px/1 Arial, sans-serif; padding: 2px 4px; box-shadow: none; }
@@ -169,10 +171,21 @@ const postNum = n => `<div class="postnum" title="${esc(n)}">` + [...String(n)].
 // a post's sign on the top of its post: the numbered post's yellow number above the blades
 // where one stands (else the blades near the top), the plates under them
 function signHtml(p) {
-  return `<div class="postwrap"><div class="postbar"></div>` + (p.numbered ? postNum(p.numbered) : '') +
-    p.blades.map(bladeHtml).join('') +
-    (p.id ? `<div class="num-plate${p.plate_add ? ' add' : ''}">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
-    logosHtml(p.logos || []) + `</div>`;
+  // a post with blades on more than one face (Wenakeening's, as they are): each face its own
+  // picture, the front's with the plates, and a top view of the post (Jason, 2026-12-15)
+  const faces = [...new Set(p.blades.map(b => b.face || 0))].sort((a, b) => a - b);
+  const plates = (p.id ? `<div class="num-plate${p.plate_add ? ' add' : ''}">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
+    logosHtml(p.logos || []);
+  const one = (f, i) => `<div class="postwrap"><div class="postbar"></div>` + (p.numbered && !i ? postNum(p.numbered) : '') +
+    p.blades.filter(b => (b.face || 0) === f).map(bladeHtml).join('') + (i ? '' : plates) + `</div>`;
+  if (faces.length < 2) return one(faces[0] || 0, 0);
+  const name = {0: 'Front', 90: 'At right angles to the front', 180: 'Back', 270: 'At right angles to the front'};
+  // top view: the post a square, a bar on each face with blades (the front at the bottom, toward you)
+  const bar = {0: 'M6 25H24', 90: 'M25 6V24', 180: 'M6 5H24', 270: 'M5 6V24'};
+  const top = `<svg class="topview" viewBox="0 0 30 30" width="36" height="36"><rect x="8" y="8" width="14" height="14" fill="#9c7a4f"/>` +
+    faces.map(f => `<path d="${bar[f]}" stroke="#173d2b" stroke-width="3"/>`).join('') + `</svg>`;
+  return `<div class="faces-note">${top} ${faces.length} faces, as the post stands (from above: the front toward you)</div>` +
+    faces.map((f, i) => `<div class="facelab">${name[f]}</div>` + one(f, i)).join('');
 }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const jsq = s => esc(JSON.stringify(s));
@@ -196,7 +209,8 @@ function postPanelHtml(i) {
     `</table><h3>Its sign</h3>` + (cur === 'W' ? `<div class="note" style="margin-bottom:4px">${p.new_post
       ? 'A new post, all of it to add: a numbered post at every way in (for illustration; where there&rsquo;s a kiosk, it might carry the sign).'
       : '<span class="addkey"></span> dashed: what we&rsquo;d add. The rest is on the Land Trust&rsquo;s post now (December 2026).'}</div>` : '') + signHtml(p) +
-    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? `; under it, a plate of the same size with ${p.logos.length > 1 ? 'its logos' : 'its logo'}` : ''}${p.numbered ? `; above the blades, the number of the post that stands here now` : ''}). ${p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : p.between ? 'It stands for the junctions either side of it, on the trail between them: arrows as you face it from that trail.' : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}${p.blades.some(b => b.arrows.some(a => a.includes('>'))) ? ' A bent arrow: that way to the next junction, then up or down there (or on that way, a straight one).' : ''}</div>`;
+    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? `; under it, a plate of the same size with ${p.logos.length > 1 ? 'its logos' : 'its logo'}` : ''}${p.numbered ? `; above the blades, the number of the post that stands here now` : ''}). ${cur === 'W' ? 'Arrows as on the post, each face as you face it; what we&rsquo;d add, on its front.' : p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : p.between ? 'It stands for the junctions either side of it, on the trail between them: arrows as you face it from that trail.'
+    : p.tee ? 'It stands in a corner of a T: arrows as you face it from the trail through, the one that ends here going on ahead of you.' : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}${p.blades.some(b => b.arrows.some(a => a.includes('>'))) ? ' A bent arrow: that way to the next junction, then up or down there (or on that way, a straight one).' : ''}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
   if (by.size) {
@@ -497,11 +511,11 @@ function panel(v) {
     h += `</table><div style="margin-top:6px">${V.posts.length} posts. What we&rsquo;d add (<span class="addkey"></span> dashed on each post&rsquo;s sign):</div><ul class="note">
       <li><strong>Every blazed trail at every post</strong>, the one you&rsquo;re on too: the Outer Loop on ${have} of them (${n} blades), the cross trails&rsquo; posts and the ways in. Today a cross trail&rsquo;s post has only its own blade, as a street sign names only the side street.</li>
       <li><strong>A number on each post</strong>, W1 to W${V.posts.filter(p => !p.new_post).length} round the Outer Loop clockwise from the rail trail&rsquo;s way in: a small plate under the blades with the town, about 3&frac12; inches square, as wide as the post. Something to give when you call for help, or to say where you are.</li>
-      <li><strong>The paths from the lots as spurs</strong>, in red dots, the Outer Loop&rsquo;s color, from the way in to the loop, as the plan&rsquo;s spurs are: the Highland Street path (red now, like the loop) and the Summer Street path (not blazed). A dot in the loop&rsquo;s own color says it&rsquo;s the way to a lot; their blades in red.</li>
+      <li><strong>The paths from the lots as spurs</strong>, in red dots, the Outer Loop&rsquo;s color, from the way in to the loop, as the plan&rsquo;s spurs are: the Highland Street path (red now, like the loop) and the Summer Street path (not blazed). A dot in the loop&rsquo;s own color says it&rsquo;s the way to a lot; the new posts&rsquo; blades in red (those there now as they are).</li>
       <li><strong>A numbered post at every way in</strong>: the rail trail&rsquo;s has one, W1, but the Summer Street and Highland Street lots have none where their paths leave the lot, so new ones there, ${V.posts.filter(p => p.new_post).map(p => p.id).join(' and ')}, numbered after the loop&rsquo;s, the nearer it first (for illustration; where there&rsquo;s a kiosk, it might carry the sign).</li>
-      <li><strong>All of a post&rsquo;s blades on one face</strong>, as they&rsquo;re drawn here: at W5, by the Highland Street way out, its blade is at right angles to the Outer Loop&rsquo;s, so from the other way you see its back.</li></ul>
+      </ul>
       ${waysHtml(V)}
-      <ul class="note"><li>Their blades to parking, the rail trail and Idylbrook stay as they are (those to the lots with the spur&rsquo;s red); W1&rsquo;s, broken in two, needs a new one.</li><li>The arrows are from the trail lines, as you&rsquo;d face each post; on the ground they may differ.</li><li>Medway&rsquo;s part, the white trail to Idylbrook, isn&rsquo;t here: not the Land Trust&rsquo;s.</li></ul>`;
+      <ul class="note"><li>The posts and their blades are permanent: shown as they stand (from photos, December 2026), face by face where a post has more than one (W3 and W5, two at right angles; W8, two back to back), their blades to parking, the rail trail and Idylbrook as they are. W1&rsquo;s, broken in two, needs a new one.</li><li>The arrows on what we&rsquo;d add are from the trail lines, as you face its front.</li><li>Medway&rsquo;s part, the white trail to Idylbrook, isn&rsquo;t here: not the Land Trust&rsquo;s.</li></ul>`;
   } else {
     const nm = v === 'M' ? 'Miller Hill' : 'Highland';
     h += `<h2>${nm}: signs to match Wenakeening</h2><div class="note">Click a trail to pick it out on the map.</div><table>`;

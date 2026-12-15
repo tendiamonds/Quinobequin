@@ -41,16 +41,30 @@ W_TRAILS = [("Outer Loop", "red", "loop"), ("Upper Cross Trail", "orange", "cut"
 W_DESTS = [("Summer Street Parking", [571, 586]), ("Highland Street Parking", [588]),
            ("To Upper Charles Rail Trail", [639, 640]),
            ("To Idyllbrook Recreation Area", [612])]      # as the blade spells it (Medway: Idylbrook)
-W_NOW = {562: ["To Upper Charles Rail Trail"],            # its blade broken in two
-         586: ["Upper Cross Trail"], 561: ["Upper Cross Trail"],
-         566: ["Middle Cross Trail", "To Upper Charles Rail Trail"],
-         559: ["Middle Cross Trail", "To Upper Charles Rail Trail"],
-         564: ["Lower Cross Trail"], 563: ["Lower Cross Trail"],
-         571: ["Summer Street Parking"],
-         576: ["Outer Loop", "Highland Street Parking"],
-         557: ["Outer Loop"],
-         567: ["Outer Loop", "To Upper Charles Rail Trail", "To Idyllbrook Recreation Area"]}
 W_ONE = 562            # numbered round the loop, clockwise, from the rail trail's way in
+# How each post faces, from Jason's photos (2026-12-13; checked 2026-12-15: every cross trail's
+# blade ↑): {post: the next junction straight ahead of you reading it}, by data number; the
+# cross trails' posts face up their cross trail, W1 the rail trail, W10 the path to the lot
+# (its trail end, by the post: "lot"), W8 its face with the rail trail, the Outer Loop ↑ →
+W_FACE_TOWARD = {561: 586, 566: 559, 564: 563, 563: 564, 559: 566, 586: 561, 562: 639, 567: 559, 571: "lot"}
+# The signs as they are, permanent (Jason, 2026-12-15), from his photos: {post: [(blade,
+# kind, arrows, face)]}, face the degrees from the front face round the post (90: a face at
+# right angles; 180: the back), arrows as you read each face. W3 and W5 have two faces at
+# right angles, W8 two back to back; the blades to Highland Street and Summer Street have no
+# disc (not the spurs' red: as they are)
+W_SIGNS = {562: [("To Upper Charles Rail Trail", "way", ["ahead"], 0)],                       # broken in two
+           561: [("Upper Cross Trail", "cut", ["ahead"], 0)],
+           586: [("Upper Cross Trail", "cut", ["ahead"], 0)],
+           566: [("Middle Cross Trail", "cut", ["ahead"], 0), ("To Upper Charles Rail Trail", "way", ["ahead"], 90)],
+           559: [("Middle Cross Trail", "cut", ["ahead"], 0), ("To Upper Charles Rail Trail", "way", ["ahead"], 0)],
+           564: [("Lower Cross Trail", "cut", ["ahead"], 0)],
+           563: [("Lower Cross Trail", "cut", ["ahead"], 0)],
+           571: [("Summer Street Parking", "way", ["ahead"], 0)],
+           576: [("Outer Loop", "loop", ["left", "right"], 0), ("Highland Street Parking", "way", ["right"], 90)],
+           557: [("Outer Loop", "loop", ["left", "right"], 0)],
+           567: [("Outer Loop", "loop", ["ahead", "right"], 0), ("To Upper Charles Rail Trail", "way", ["ahead"], 0),
+                 ("Outer Loop", "loop", ["left"], 180), ("To Idyllbrook Recreation Area", "way", ["ahead"], 180)]}
+W_NOW = {n: sorted({b[0] for b in bs}) for n, bs in W_SIGNS.items()}   # each post's blades there now
 # The paths from the lots to the loop, as the plan's spurs (Jason, 2026-12-15): red dots, the
 # loop's color, from a way in to the loop. [(its way in, where it meets the loop, its name,
 # its blaze now)]: the Highland Street path is red now (in the trail data: not the loop), the
@@ -149,18 +163,23 @@ def wenakeening(net):
     routes[0]["edges"] = sorted(red)
     dests = [{"name": nm, "nodes": ns, "max_m": 2500} for nm, ns in W_DESTS]
     ways = {n: [t for t in now if t in dict(W_DESTS)] for n, now in W_NOW.items()}
-    p = signplan.plan(net, routes, dests, posts=sorted(W_NOW), ways=ways)
+    # its posts stand already (Jason, 2026-12-15): none turned; each faces as its photo has it
+    from signplan import bearing_from
+    lot_end = lot_node(net, ("lot", 571))
+    faces = {}
+    for n, to in W_FACE_TOWARD.items():
+        to = lot_end if to == "lot" else to
+        eid = next(e for e, m in net.adj[n] if m == to)
+        faces[n] = bearing_from(net, eid, n)
+    p = signplan.plan(net, routes, dests, posts=sorted(W_NOW), ways=ways, turn=False, faces=faces)
     assert sorted(p) == sorted(W_NOW), "a post merged or lost"
-    for s in spurs:
-        # where it leaves the loop, the blade there now to its lot is the spur's: in red
-        for b in p[s["at"]]["blades"]:
-            if b["kind"] == "way" and s["name"].startswith(b["text"]):
-                b.update(kind="spur", color=s["color"])
+    color = {r["name"]: r["color"] for r in routes}
     for n, v in p.items():
-        for b in v["blades"]:
-            if b["text"] not in W_NOW[n]:
-                b["add"] = True
         assert {b["text"] for b in v["blades"]} >= set(W_NOW[n]), ("a blade there now is missing", n)
+        # the blades there now, as they are, face by face; then what we'd add, on the front
+        now = [{"text": t, "kind": k, "color": color.get(t) if k != "way" else None, "arrows": a, "face": f}
+               for t, k, a, f in W_SIGNS[n]]
+        v["blades"] = now + [dict(b, add=True, face=0) for b in v["blades"] if b["text"] not in W_NOW[n]]
     loop = routes[0]["edges"]
     order, at, Ltot = loop_order(net, loop)
     ring = ring_xy(net, loop)

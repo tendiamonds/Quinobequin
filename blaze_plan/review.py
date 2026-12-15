@@ -101,6 +101,8 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
                 # a numbered post stands here (on the junction's post_dir side): the signs could go on it
                 o["numbered"] = props["post"]
                 o["side"] = props.get("post_dir")
+            if v.get("tee"):
+                o["tee"] = True                # a T, read from a corner: its stem up
             if v.get("xy"):
                 o["between"] = True            # it stands between its junctions, on the trail joining them
             if v.get("plate_add"):

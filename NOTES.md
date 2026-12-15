@@ -801,6 +801,43 @@ date as things change; dates are when something was learned or decided.
     in signplan.py, from forest.py): B6, C7, F5 (Grand Junction) and R1. The plan page's
     ways out count it for both. The only other pair pointing alike, College Rock Park
     Parking and the rail trail at A10, stays two.
+    **T's read from a corner, the stem up** (Jason, same day: "up arrows make more sense to
+    people"): at a junction with three ways (blazed trails, and the first step to a way
+    out with a blade there), the post faces so one way is left, one right and the third
+    up, the post in a corner of the T (`t_face` in signplan.py: every facing by 5 degrees,
+    each arrow within 70 degrees of its way; the stem up rather than down, `STEM_DOWN`;
+    one trail's two ways left and right where they could be, `ACROSS_OTHER`; the closest
+    fit). Not at a way in (read as you walk in) or a numbered post (its facing as it
+    stands), nor a post standing for two junctions. All the T's now: 52 in the forest, 17
+    in Miller Hill (M19, the Ridge Road way in, not), 4 in Highland, 10 in Wenakeening.
+    **A Y whose base and one arm are one trail is a T** (Jason, same day): that trail left
+    and right, the other arm up, however near its arm (up to 90 degrees off it; the
+    ways' arrows each its own, as on the signs): C2, the College Rock Loop ← →, its spur
+    to the lot ↑. Where a loop turns at the junction instead (its two ways 32-127 degrees
+    apart, the other trail going on straight from one of them: A2, A9, B6, F6, R1 and ten
+    more), the trail going on is across, the loop's two ways up and one side.
+    **Always an up** (Jason, same day): a post whose arrows have a down and none up faces
+    the other way (every arrow its opposite; `turned` in signplan.py): C8, the connector
+    ↑, the cross trail up then right (its hand-set L turned with it). **Posts standing
+    already aren't turned**, by this or the T's: the numbered posts (F2 keeps its downs)
+    and all of Wenakeening's (Jason: preexisting, don't move any; `turn=False` in hm.py),
+    back to their facing before the T's, their cross trails ↓ from the Outer Loop. Then
+    (Jason, same day: "all of the cross trail photos have up arrows") **faced as the photos
+    show** (`W_FACE_TOWARD` in hm.py, the junction straight ahead reading each): every
+    cross trail's post faces up its cross trail, its blade ↑, so the Outer Loop we'd add
+    is ← →; W1 the rail trail ↑, W10 Summer Street Parking ↑, W8's front face the Outer
+    Loop ↑ → and the rail trail ↑. Arrows the trail lines don't give, from the photos
+    (`W_PHOTO_ARROWS`): W5 (Highland Street Parking →, beside the Outer Loop's ← →), W7,
+    and W3's rail trail ↑ (up the Middle Cross Trail). **The signs permanent, face by
+    face** (Jason, same day: leave and acknowledge them): each post's blades as the photos
+    show (`W_SIGNS` in hm.py: text, kind, arrows, face), W3 and W5 with two faces at right
+    angles (W3: the rail trail's blade; W5: Highland Street Parking →), W8 two back to
+    back (front: Outer Loop ↑ →, To Upper Charles Rail Trail ↑; back: Outer Loop ←, To
+    Idyllbrook Recreation Area ↑), nothing to add at W8; the Highland Street and Summer
+    Street blades without a disc, as they are (only the new posts' in the spurs' red).
+    The plan's page draws a post with more than one face face by face, with a top view of
+    the post; what we'd add on the front. The "all on one face" suggestion is dropped for
+    Wenakeening.
     **Miller Hill's signs** (Jason, same day): its lot is **Pinecrest Parking** (was
     "Burnap Road Parking"; the lot behind Pinecrest Golf Course); blades to it at five
     posts, set by hand (`M_LOT_AT`, by data number; Jason, same day: M2, M4, M7, M11 and
