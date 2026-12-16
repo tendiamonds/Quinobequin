@@ -5,9 +5,9 @@ A CR doesn't change who owns the land: the owner keeps it, and the holders have 
 right and duty to enforce the restriction. Signs on CR land carry the holders' logos.
 
 Sources: the recorded CRs, the state's protected open space records (MassGIS), and The
-Trustees' 2013 CR map. Which signs stand on CR land is in sign_logos.csv, worked out from
-those and checked in the field; fix that file if a post turns out to be on the other
-side of a CR line.
+Trustees' 2013 CR map and their Wenakeening Woods CR map (2026). Which signs stand on CR
+land is in sign_logos.csv, worked out from those and checked in the field; fix that file
+if a post turns out to be on the other side of a CR line.
 """
 
 import csv
@@ -26,6 +26,13 @@ CRS = {
         "holders": ["The Trustees", "DCR"],
         "land": "the 210-acre David Reed Fairbanks conservation area (Holliston Map 1 Block 2 Lot 35)",
         "recorded": "Middlesex South Registry of Deeds, Book 40805, Page 64",
+    },
+    # The Trustees' contact, 2026-12-16; the outline the state's (cr_parcels.geojson)
+    "Wenakeening Woods CR": {
+        "holders": ["The Trustees"],
+        "land": "99.1 acres of Wenakeening Woods in Holliston, the Upper Charles Conservation "
+                "Land Trust's land (The Trustees' CR 123)",
+        "recorded": "The Trustees' CR map (2026) and the state's open space records; book and page not yet found",
     },
 }
 

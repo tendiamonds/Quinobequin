@@ -552,7 +552,12 @@ date as things change; dates are when something was learned or decided.
     made by the build). Its owner report, `blaze_plan/owners.html` (Jason, 2026-12-10: posts need
     permission, blazing less so): each post's owner and CR, each owner's blazed length, and
     today's signs on the same land (70 posts on 9 owners' land, against 138 signs on 14; five
-    private owners with signs today would have none; NEMBA 1, against 17). Holliston Map 3 Block 2 Lot 4 (84.5 acres, no
+    private owners with signs today would have none; NEMBA 1, against 17). All four areas
+    since 2026-12-16 (Jason: the forest, Miller Hill, Highland, Wenakeening; was the forest
+    only): 105 posts on 10 owners' land, against all 185 of the zones' signs; the other
+    areas' trails named with their area (Miller Hill and Highland both have a Blue, Yellow
+    and White Trail), Highland's posts counted, not numbered yet, and the zones' report
+    counting all four for its column. Holliston Map 3 Block 2 Lot 4 (84.5 acres, no
     owner or deed on record) is the original Adams Town Forest, with no CR (Jason,
     2026-12-10; today's A4 A7 A8 A10 A12 A15 A16 A18 stand in it, none on CR land): taken
     out of cr_parcels.geojson, where it was the one parcel with no deed. About has a paragraph on it, linking all three (Jason, 2026-12-10; so the
@@ -1103,8 +1108,18 @@ holders' logos (`sign_logos.csv`, `crs.py`). The sign lists below are labels fro
   F1-F19 for certain; A23 A24 N11 R5 R6 R8 depend on which boundary is right (the state's
   open-space polygon and the assessors' parcel disagree; the CR's recorded plan decides).
 - **NEMBA's land ("Vietnam"),** 47 acres next to Fairbanks, owned outright by NEMBA.
-- **Wenakeening Woods,** 100+ acres, owned by the Upper Charles Conservation Land Trust
-  with a Trustees CR. **Waldenwoods** (Milford, private, Trustees CR): none of our signs.
+- **Wenakeening Woods,** 100+ acres, owned by the Upper Charles Conservation Land Trust;
+  The Trustees' CR on 99.1 acres of it in Holliston (their contact, 2026-12-16, with their
+  CR map, CR 123: the main block, the strip east of the warehouse, the strip along the
+  southwest edge; the green shading on OSM's base map). Its outline in cr_parcels.geojson
+  from the state's open-space records (five polygons, 98.5 acres; the Land Trust's 5.3
+  acres by Highland Street have no CR). Signs on it: W1, W3-W9 in the Numbered Zones Plan
+  (W1-W10 in the Blazed Loops Plan), with The Trustees' logo plate (Jason, same day: as on
+  the Adams and Fairbanks posts, though the signs are the Land Trust's own; the plates are
+  added, nothing turned or moved); to check on the ground, W8, 9 m inside the line, and
+  W10, 7 m outside. Their map's CR 124, by the rail trail, is a separate Trustees CR (the
+  state's "Chicken Brook Triangle CR", 3.4 acres, private land): no trail on it.
+  **Waldenwoods** (Milford, private, Trustees CR): none of our signs.
 - Sources: MassGIS open space (CR holders in `OLI_n_ORG`) and tax parcels (`MAP_PAR_ID`).
 
 ## Signs and permissions

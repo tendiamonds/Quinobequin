@@ -45,7 +45,7 @@
   .tri { width: 24px; height: 21px; clip-path: polygon(50% 0, 100% 100%, 0 100%); display: inline-flex; align-items: flex-end; justify-content: center; flex: none; font: 700 11px/1 Arial, sans-serif; }
   .tri span { margin-bottom: 2px; }
   /* Wenakeening: what we'd add to a post, dashed; the rest is there now */
-  .blade.add, .num-plate.add { outline: 2px dashed #ffb300; outline-offset: 1px; }
+  .blade.add, .num-plate.add, .logo-plate.add { outline: 2px dashed #ffb300; outline-offset: 1px; }
   .faces-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; margin: 4px 0; }
   .facelab { font: 700 11px/1 Arial, sans-serif; color: #555; text-transform: uppercase; letter-spacing: 0.4px; margin: 8px 0 0; text-align: center; }
   .addkey { display: inline-block; width: 22px; height: 10px; outline: 2px dashed #ffb300; outline-offset: -1px; background: #173d2b; vertical-align: middle; margin: 0 2px; }
@@ -162,11 +162,12 @@ function bladeHtml(b) {
 // the logos on the plates under the number (tshirt_art/logos/, as on the sign samples)
 const LOGOS = {'The Trustees': 'trustees.png', 'DCR': 'dcr_2026.png', 'NEMBA': 'nemba.png'};
 // all of a post's logos on one plate (Jason, 2026-12-15: The Trustees and DCR together)
-const logosHtml = ls => {
-  const im = ls.filter(l => LOGOS[l]), tx = ls.filter(l => !LOGOS[l]);
-  return (im.length ? `<div class="logo-plate img${im.length > 1 ? ' many' : ''}">` + im.map(l =>
+// (add: a plate we'd add to a post that's there, as at Wenakeening, dashed as its number plate)
+const logosHtml = (ls, add) => {
+  const im = ls.filter(l => LOGOS[l]), tx = ls.filter(l => !LOGOS[l]), a = add ? ' add' : '';
+  return (im.length ? `<div class="logo-plate img${im.length > 1 ? ' many' : ''}${a}">` + im.map(l =>
     `<img src="../tshirt_art/logos/${LOGOS[l]}" class="${LOGOS[l].replace('.png', '')}" alt="${esc(l)}" title="${esc(l)}">`).join('') + `</div>` : '') +
-    tx.map(l => `<div class="logo-plate">${esc(l)}</div>`).join('');
+    tx.map(l => `<div class="logo-plate${a}">${esc(l)}</div>`).join('');
 };
 // the numbered post's number as it's routed into the wood: each digit one round-ended
 // stroke (digits.json), yellow, a dark edge under it
@@ -182,7 +183,7 @@ function signHtml(p) {
   // picture, the front's with the plates, and a top view of the post (Jason, 2026-12-15)
   const faces = [...new Set(p.blades.map(b => b.face || 0))].sort((a, b) => a - b);
   const plates = (p.id ? `<div class="num-plate${p.plate_add ? ' add' : ''}">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
-    logosHtml(p.logos || []);
+    logosHtml(p.logos || [], p.plate_add);
   const one = (f, i) => `<div class="postwrap"><div class="postbar"></div>` + (p.numbered && !i ? postNum(p.numbered) : '') +
     p.blades.filter(b => (b.face || 0) === f).map(bladeHtml).join('') + (i ? '' : plates) + `</div>`;
   if (faces.length < 2) return one(faces[0] || 0, 0);

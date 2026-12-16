@@ -1004,7 +1004,9 @@ ZONES_CARDS_END
     <li><strong>Holliston:</strong> about 600 acres of town conservation land, including the
     Adams Street Town Forest, the 85 acres added to it in 2013 (protected by a conservation
     restriction held by The Trustees), the 210-acre David Reed Fairbanks conservation area
-    (with a conservation restriction co-held by The Trustees and DCR), and Rocky Woods.</li>
+    (with a conservation restriction co-held by The Trustees and DCR), and Rocky Woods; and
+    Wenakeening Woods, the Upper Charles Conservation Land Trust&rsquo;s, 99 acres of it with a
+    conservation restriction held by The Trustees.</li>
     <li><strong>Milford:</strong> about 175 acres of town land, with some 6 miles of trail.</li>
     <li><strong>Hopkinton:</strong> College Rock Park, the network&rsquo;s front door off Route 85.</li>
     <li><strong>NEMBA:</strong> 49 acres owned by the New England Mountain Bike Association, with
@@ -1147,6 +1149,8 @@ ZONES_SECTION_END
     Town Forest isn&rsquo;t under a CR.</li>
     <li><strong>Fairbanks</strong> &mdash; the 210-acre David Reed Fairbanks conservation
     area, with a CR co-held by The Trustees and DCR</li>
+    <li><strong>Wenakeening Woods</strong> &mdash; 99 acres of the Upper Charles Conservation
+    Land Trust&rsquo;s land, with a CR held by The Trustees</li>
   </ul>
   <p>See the <a href="owners.html">Owner Report</a> for the full breakdown of all public
   and private parcels the trail network crosses.</p>
@@ -1291,13 +1295,16 @@ def build_owners_page(rows):
 
     total_pub = sum(len(g["labels"]) for g in public)
     total_priv = sum(len(g["labels"]) for g in private)
-    # the Blazed Loops Plan's posts on the same land, for its column (blaze_plan/plan.json)
+    # the Blazed Loops Plan's posts on the same land, for its column (blaze_plan/plan.json):
+    # all four of its areas, as its owner report (Jason, 2026-12-16)
     loops_by = defaultdict(int)
     try:
-        for p in json.load(open(os.path.join(PROJ, "blaze_plan", "plan.json"), encoding="utf-8"))["forest"]["posts"]:
-            loops_by[p.get("owner")] += 1
-            if p.get("cr"):
-                loops_by[p["cr"]] += 1
+        plan = json.load(open(os.path.join(PROJ, "blaze_plan", "plan.json"), encoding="utf-8"))
+        for view in ("forest", "M", "H", "W"):
+            for p in plan.get(view, {}).get("posts", []):
+                loops_by[p.get("owner")] += 1
+                if p.get("cr"):
+                    loops_by[p["cr"]] += 1
     except (OSError, ValueError, KeyError):
         pass
 

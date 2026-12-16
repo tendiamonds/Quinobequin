@@ -1,7 +1,8 @@
 """The Blazed Loops Plan's owner report (owners.html), as rich as the Numbered Zones Plan's
 (owners.html at the site's root) and laid out the same: the conservation restrictions, then
 public and private owners, each with the posts on their land (linked to the plan's map),
-the blazing across it, and the same owner in the other plan's report. Run after review.py
+the blazing across it, and the same owner in the other plan's report. All four areas: the
+forest, Miller Hill, Highland and Wenakeening (Jason, 2026-12-16). Run after review.py
 (it reads plan.json, where review.py put each post's land, from land.py):
 
     python owners.py
@@ -22,7 +23,10 @@ import plans                    # noqa: E402
 from crs import CRS, holders_text   # noqa: E402
 from land import Land           # noqa: E402
 
-FOREST = set("ABCFNR")
+# the plan's areas (plan.json's views), with the name each is tagged and its trails told by
+# (Miller Hill and Highland both have a Blue, a Yellow and a White Trail)
+AREAS = (("forest", None), ("M", "Miller Hill"), ("H", "Highland"), ("W", "Wenakeening"))
+AREA_TAG = "#607d8b"
 STEP = 2                        # route points are about 5 m apart: every other one
 
 
@@ -34,9 +38,13 @@ def sort_ids(ids):
     return sorted(ids, key=lambda s: (s[0], int(s[1:]) if s[1:].isdigit() else 0))
 
 
-def post_links(ids):
-    return '<span class="int-links">%s</span>' % " ".join('<a href="./?post=%s">%s</a>' % (i, i) for i in sort_ids(ids)) \
-        if ids else "&ndash;"
+def post_links(ids, unnumbered=None):
+    """The posts, linked; and those not numbered yet (Highland's), counted by area"""
+    more = ["%d at %s, not numbered yet" % (n, a) for a, n in (unnumbered or {}).items()]
+    if not ids and not more:
+        return "&ndash;"
+    return '<span class="int-links">%s</span>' % " ".join(
+        ['<a href="./?post=%s">%s</a>' % (i, i) for i in sort_ids(ids)] + more)
 
 
 def blazed_html(b):
@@ -49,26 +57,40 @@ def blazed_html(b):
 
 def main():
     land = Land()
-    plan = json.load(open(os.path.join(HERE, "plan.json"), encoding="utf-8"))["forest"]
+    full = json.load(open(os.path.join(HERE, "plan.json"), encoding="utf-8"))
+    views = [(full[v], tag) for v, tag in AREAS if v in full]
+    plan = {"posts": [p for v, _ in views for p in v["posts"]]}
     owners = OrderedDict()
 
     def owner(name, town, public):
         g = owners.setdefault(name, {"owner": name, "towns": set(), "public": public, "posts": [],
+                                     "unnumbered": defaultdict(int),
                                      "areas": OrderedDict(), "blazed": defaultdict(float), "zones": []})
         if town:
             g["towns"].add(town)
         return g
 
     crs_posts, crs_blazed = defaultdict(list), defaultdict(lambda: defaultdict(float))
-    for p in plan["posts"]:
-        g = owner(p["owner"], p["town"], p["public"])
-        g["posts"].append(p["id"])
-        if p.get("area"):
-            g["areas"][p["area"]["name"]] = p["area"]["color"]
-        if p.get("cr"):
-            crs_posts[p["cr"]].append(p["id"])
+    crs_unnumbered = defaultdict(lambda: defaultdict(int))
+    for v, tag in views:
+        for p in v["posts"]:
+            g = owner(p["owner"], p["town"], p["public"])
+            if p.get("id"):
+                g["posts"].append(p["id"])
+            else:
+                g["unnumbered"][tag] += 1
+            if p.get("area"):
+                g["areas"][p["area"]["name"]] = p["area"]["color"]
+            elif tag:
+                g["areas"][tag] = AREA_TAG
+            if p.get("cr"):
+                if p.get("id"):
+                    crs_posts[p["cr"]].append(p["id"])
+                else:
+                    crs_unnumbered[p["cr"]][tag] += 1
     unknown = 0.0
-    for r in plan["routes"]:
+    for r, tag in [(r, tag) for v, tag in views for r in v["routes"]]:
+        rname = (r.get("full") or r["name"]) + (" (%s)" % tag if tag else "")
         for ln in r["lines"]:
             pts = ln[::STEP] + ([ln[-1]] if (len(ln) - 1) % STEP else [])
             for a, b in zip(pts, pts[1:]):
@@ -79,15 +101,15 @@ def main():
                     unknown += d
                     continue
                 name, town, public = at
-                owner(name, town, public)["blazed"][r.get("full") or r["name"]] += d
+                owner(name, town, public)["blazed"][rname] += d
                 cr = land.cr_on(mlon, mlat)
                 if cr:
-                    crs_blazed[cr][r.get("full") or r["name"]] += d
-    # the Numbered Zones Plan's signs in the forest, on the same land, for its column
+                    crs_blazed[cr][rname] += d
+    # the Numbered Zones Plan's signs, on the same land, for its column
     zones_by_cr = defaultdict(int)
     for f in land.ints["features"]:
         pr = f["properties"]
-        if pr.get("no_sign") or pr.get("zone") not in FOREST:
+        if pr.get("no_sign") or not pr.get("zone"):
             continue
         lon, lat = f["geometry"]["coordinates"][:2]
         name, town, public = bm.classify_owner(bm.find_parcel(lon, lat, land.parcels, land.trails))
@@ -95,17 +117,17 @@ def main():
         cr = land.cr_at(lon, lat, pr["number"])
         if cr:
             zones_by_cr[cr] += 1
-    write(owners, crs_posts, crs_blazed, zones_by_cr, unknown, plan)
+    write(owners, crs_posts, crs_unnumbered, crs_blazed, zones_by_cr, unknown, plan)
 
 
-def write(owners, crs_posts, crs_blazed, zones_by_cr, unknown, plan):
+def write(owners, crs_posts, crs_unnumbered, crs_blazed, zones_by_cr, unknown, plan):
     Z, L = plans.ZONES, plans.LOOPS
-    groups = [g for g in owners.values() if g["posts"] or g["blazed"] or g["zones"]]
+    groups = [g for g in owners.values() if g["posts"] or g["unnumbered"] or g["blazed"] or g["zones"]]
     public = sorted((g for g in groups if g["public"]), key=lambda g: (
         bm.PUBLIC_ORDER.index(g["owner"]) if g["owner"] in bm.PUBLIC_ORDER else 99))
     private = sorted((g for g in groups if not g["public"]), key=lambda g: g["owner"])
     n_posts = len(plan["posts"])
-    n_owners = sum(1 for g in groups if g["posts"])
+    n_owners = sum(1 for g in groups if g["posts"] or g["unnumbered"])
     blazed_total = sum(sum(g["blazed"].values()) for g in groups)
 
     def zones_link(slug, n):
@@ -149,23 +171,23 @@ road, the one its trail goes into). Click a post for it on the plan&rsquo;s map,
              "Signposts on CR land would carry the holders&rsquo; logos.</p>")
     h.append('<table class="report"><thead><tr><th>Restriction</th><th>Held by</th><th>Signposts</th><th>Blazed</th>'
              '<th>%s</th></tr></thead><tbody>' % Z)
-    for name in list(CRS) + [c for c in set(crs_posts) | set(crs_blazed) if c not in CRS]:
+    for name in list(CRS) + [c for c in set(crs_posts) | set(crs_unnumbered) | set(crs_blazed) if c not in CRS]:
         cr = CRS.get(name)
         desc = ('<br><span style="font-size:12px;color:#666">%s.<br>%s</span>' % (cr["land"][0].upper() + cr["land"][1:], cr["recorded"])
                 if cr else "")
         h.append('<tr id="%s"><td><strong>%s</strong>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            bm.slugify(name), name, desc, holders_text(name) if cr else "?", post_links(crs_posts.get(name, [])),
+            bm.slugify(name), name, desc, holders_text(name) if cr else "?", post_links(crs_posts.get(name, []), crs_unnumbered.get(name)),
             blazed_html(crs_blazed.get(name)), zones_link(bm.slugify(name), zones_by_cr.get(name, 0))))
     h.append("</tbody></table>")
     for title, lst, cls in (("Public Parcels", public, "public"), ("Private Parcels", private, "private")):
-        np_ = sum(len(g["posts"]) for g in lst)
+        np_ = sum(len(g["posts"]) + sum(g["unnumbered"].values()) for g in lst)
         h.append('<div class="section-%s"><h2>%s <span class="tag tag-%s">%d signposts</span></h2>' % (cls, title, cls, np_))
         h.append('<table class="report"><thead><tr><th>Owner</th><th>Town</th><th>Signposts</th><th>Blazed</th>'
                  '<th>%s</th></tr></thead><tbody>' % Z)
         for g in lst:
             slug = bm.slugify(g["owner"])
             h.append('<tr id="%s"><td><strong>%s</strong><br>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-                slug, g["owner"], area_tags(g), ", ".join(sorted(g["towns"])), post_links(g["posts"]),
+                slug, g["owner"], area_tags(g), ", ".join(sorted(g["towns"])), post_links(g["posts"], g["unnumbered"]),
                 blazed_html(g["blazed"]), zones_link(slug, len(g["zones"]))))
         h.append("</tbody></table></div>")
     h.append('<p class="note">A few tens of meters of blazing on a parcel may be only where the parcel lines, '

@@ -16,7 +16,10 @@ from crs import CRS             # noqa: E402
 
 
 def cr_of_parcel(props):
-    """Which CR a CR parcel is under (cr_parcels.geojson), by its deed"""
+    """Which CR a CR parcel is under (cr_parcels.geojson), by its deed, or named (the
+    state's open-space outlines)"""
+    if props.get("CR"):
+        return props["CR"]
     if props.get("MAP_PAR_ID") == "001.0-0002-0035.0":
         return "Fairbanks CR"
     if props.get("LS_BOOK") == "50653":
