@@ -778,9 +778,10 @@ def loops_section_html():
     blazes. The loops were picked from GPS tracks of how the trails are used (the most-used
     trails, about 2 to 6 km round, near a way in), then adjusted by hand.</li>
     <li><strong>Cross trails</strong> (%d) and <strong>extensions</strong> (%d): more trails
-    within a loop&rsquo;s area. A cross trail is a shortcut; an extension, a longer way round.
-    Named by direction (the East Cross Trail, the Southeast Cross Trail). White where a loop has
-    one; where it has more, each its own color, none the color of a loop near it.</li>
+    within a loop&rsquo;s area. An extension is a detour, at least twice the way round; the
+    others are cross trails. Named by direction (the East Cross Trail, the Southeast Cross
+    Trail). White where a loop has one; where it has more, each its own color, none the color
+    of a trail it meets.</li>
     <li><strong>Connectors</strong>: join the areas the loops cover to one another, with two
     diamonds, one above the other, in the colors of the areas at its ends: on top the one
     you&rsquo;re headed to, below the one you&rsquo;re coming from, so from the other way they&rsquo;re the

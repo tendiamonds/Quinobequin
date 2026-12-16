@@ -873,15 +873,18 @@ date as things change; dates are when something was learned or decided.
     Adams Loop, 1475 m where the loop's way is 79 m; "extension" till a better word comes:
     jug handle, bonus and side loop were the others; spur is taken). By the test: 10 cross
     trails, 4 extensions (Adams' Burial By-pass and Town Forest Trail, Beaver Brook's
-    Krusher, only just: 783 m to 749, and Fairbanks' Knee Jerk); Three Sisters West, outside
+    Krusher, only just: 783 m to 749, and Fairbanks' Knee Jerk; Jason, 2026-12-16: Krusher
+    reads as a cross trail, so an extension is now a detour **at least twice** the other way
+    round, `EXTENSION_AT`; Burial By-pass 19 times, Knee Jerk 3, the closest cross trail
+    Krusher, 1.05); Three Sisters West, outside
     the Rocky Woods Loop, is a shortcut. Named by direction, as Wenakeening's Upper, Middle
     and Lower (but those rarely fit here), the loop's name left off everywhere (blades, map,
-    lists) but where a loop has just one of a kind (the College Rock and Beaver Brook
-    Cross Trail; the Beaver Brook and Fairbanks Extension: a bare "Cross
+    lists) but where a loop has just one of a kind (the College Rock Cross Trail; the
+    Fairbanks Extension: a bare "Cross
     Trail" reads oddly); trail names kept off but where no direction reads well (Holliston
     Highway, across the Adams Loop's middle, the only one). No "Middle" (the Middle Loop).
-    Now: College Rock Cross Trail; Adams: Holliston Highway, East Cross Trail, North and
-    Southeast Extension; Beaver Brook Cross Trail and Extension; Fairbanks: West, Center,
+    Now: College Rock Cross Trail; Adams: Holliston Highway, East and Southeast Cross Trail,
+    Adams Extension; Beaver Brook: North and South Cross Trail; Fairbanks: West, Center,
     East and South Cross Trail, Fairbanks Extension; Rocky Woods: East and West Cross
     Trail. `CUT_NAMES` in forest.py, by the data numbers of each trail's ends (a new one
     warns). The map, the lists and the owner report add the loop's name where it's left
@@ -905,6 +908,32 @@ date as things change; dates are when something was learned or decided.
     (Jason, 2026-12-14): the Beaver Brook–College Rock West (Challenger), Center (Log Run)
     and East (Dennis Playground) Connector; the Main Trail–Rocky Woods West (Middle Sister
     to Three Sisters West) and East (7-11) Connector.
+    **Colors** (Jason, 2026-12-16; nothing is on the ground, so the best, not the fewest
+    changes): DCR's five, as in the Fells and the Blue Hills (red, orange, yellow, green,
+    blue), and purple (no pink, too near red; no black, hard to see on the trees). Ranked by how
+    alike each two **linked** lines' colors look (a connector or a stretch of trail between
+    them), for normal vision and red-green and blue-yellow color blindness (CIEDE2000 on
+    Machado 2009's simulation; orange-green is the worst pair, then red-green), not by how
+    near they come. The Middle and Adams Loops each their own color; a shared color only
+    between one northern line (the Main Trail, Fairbanks, Rocky Woods) and one southern
+    (Beaver Brook, College Rock). With DCR's five only, the best was Fairbanks and Beaver
+    Brook blue, the Main Trail and College Rock orange, Rocky Woods red, Middle yellow, Adams
+    green (score 2.20; its most alike link the Main Trail and Rocky Woods, orange and red);
+    swapping either blue-orange pair, 4.60 (orange beside Adams' green). With purple (Jason,
+    same day), 0.93: Fairbanks and Beaver Brook **yellow** (1.1 km apart), Rocky Woods and
+    College Rock **purple** (1.3 km), the Main Trail **green**, the Middle Loop **red**,
+    Adams **blue**; no loop orange (too like red, yellow and green). The most alike link:
+    the Main Trail and Fairbanks, green and yellow; all others 25 or more. Purple and blue
+    look nearly the same with red-green color blindness (deutan 3); Adams' blue links to
+    neither purple loop. The cross trails choose again from white, the five and purple, orange
+    among them (Jason, same day): no color twice in a loop, none the color of a line it
+    meets, the fewest the color of a line within 400 m, then the least alike to what each
+    meets, scored as the loops' (`alike.py`;
+    `LOOPS`, `MAIN_COLOR`, `CUT_COLORS`, `cut_colors` in forest.py).
+    **Back burner** (Jason, 2026-12-16): cross trails their own shape, so a dot means only a
+    spur: an equal-armed plus (Monadnock's White Cross Trail is blazed with white crosses;
+    not an X, which reads as closed; a red one may read as first aid), or triangles, as
+    Miller Hill's. For now the blazes stay as they are.
     Miller
     Hill's plan is about where its posts go with its blazing as it is (Jason; "Blue Triangle
     Trail" reads fine on a blade); Highland's needs mapping first. Open: names (placeholders

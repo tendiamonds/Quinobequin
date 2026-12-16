@@ -22,16 +22,17 @@ NOTES.md item 16 has the decisions and what's open.
 ## The vocabulary
 
 - **Loops**: a main loop in each part of the forest, each its own color.
-- **Cross trails** and **extensions**: more trails within a loop's area. A cross trail is
-  a shortcut, shorter than the other way between its ends on the blazed trails; an
-  extension is a longer way round, inside the loop or out (Jason, 2026-12-14: Burial
-  By-pass, inside the Adams Loop, is one). Named by direction, the loop's name left off
+- **Cross trails** and **extensions**: more trails within a loop's area. An extension is a
+  detour, at least twice as long as the other way between its ends on the blazed trails,
+  inside the loop or out (Jason, 2026-12-14: Burial By-pass, inside the Adams Loop, is one;
+  2026-12-16: twice, so Beaver Brook's Krusher, 782 m to 748, is a cross trail); the
+  others are cross trails. Named by direction, the loop's name left off
   (the East Cross Trail, the Southeast Cross Trail; `CUT_NAMES` in `forest.py`, by the data
   numbers of their ends) but where a loop has just one of a kind (the College Rock Cross
   Trail), and a trail's own name only where no direction reads well (Holliston Highway).
   On the map and in the lists, with the loop's name ("Adams East Cross Trail"). White
-  where a loop has one; where it has more, each its own color, none the color of a loop,
-  cross trail or connector within 400 m.
+  where a loop has one; where it has more, each its own color, none the color of a line it
+  meets, as few as can be the color of a loop, cross trail or connector within 400 m.
 - **Connectors**: join the areas the loops cover to one another, not necessarily at the
   loops themselves. Two diamonds, one above the other, in its ends' areas' colors (their
   loops'): on top the area you're headed to, below the one you're coming from, so from
@@ -82,8 +83,9 @@ are used) and what's made from it, kept in `strava_review/blaze/` (gitignored). 
 
 (numpy and scipy; `-X utf8` on Windows.) The design's rules are at the top of `design.py`
 (the areas, the Main Trail, the trails to blaze: `REQUIRED`) and `forest.py` (names,
-colors). The edges are numbered by `heat.py` from the trail data, so a change to the
-trails means running it all again from `heat.py`.
+colors; how alike two colors look, for normal vision and color blindness, in `alike.py`).
+The edges are numbered by `heat.py` from the trail data, so a change to the trails means
+running it all again from `heat.py`.
 
 Without `--public`, `review.py` makes the local review page, which also draws each trail
 as wide as it's used and says what share of the use the blazed trails carry: that's

@@ -1098,7 +1098,7 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
         rs = data["plan_routes"]
         items += [("trail", None, "Trail, unblazed")]
         items += [("blaze", rgb(r["color"]), r["name"]) for r in rs if r["kind"] in ("loop", "trail")]
-        items += [("cut", None, "Cross trail (a shortcut) or extension (a longer way round)")]
+        items += [("cut", None, "Cross trail or extension (a detour)")]
         items += [("conn", None, "Connector: two diamonds, the area ahead's color on top")]
         if any(r["kind"] == "spur" for r in rs):
             items += [("spur", None, "Spur: from a way in, its loop's color")]

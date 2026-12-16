@@ -2,8 +2,8 @@
 vocabulary, and its sign plan. Usage: forest.py heat.pkl design.json OUT.json
 
 Vocabulary: a main loop per area, each its own color (solid rectangle blazes); cross
-trails, more trails within a loop's area that are shortcuts (white where it has one), and
-extensions, those that are a longer way round (blazed alike); connectors, joining the
+trails, more trails within a loop's area (white where it has one), and extensions, those
+that are detours, at least twice the other way round (blazed alike); connectors, joining the
 areas to one another, not necessarily at the loops, two diamonds one above the other in
 the colors of the areas at its ends (on top the one you're headed to, so from the other way
 they're the other way up); spurs, from a way in to its loop, the loop's color both ways
@@ -14,15 +14,30 @@ import sys
 
 from net import Net
 import signplan
+from alike import alike
 
-LOOPS = {"C": ("College Rock Loop", "#f2c200", "yellow"), "A": ("Adams Loop", "#d62828", "red"),
-         "B": ("Beaver Brook Loop", "#1e6fd9", "blue"), "F": ("Fairbanks Loop", "#f07800", "orange"),
-         "R": ("Rocky Woods Loop", "#1f9e4a", "green"), "N": ("NEMBA Loop", "#8c3cc8", "purple"),
-         "A2": ("Middle Loop", "#e6589f", "pink")}
-# No black (Jason, 2026-12-11: not a good blaze color); where that leaves too few, two share
+# The loops' colors (Jason, 2026-12-16): from DCR's five, as on the ground in the Fells and
+# the Blue Hills, and purple (red, orange, yellow, green, blue, purple; no black or pink).
+# Ranked over every assignment by how alike the colors of each two linked lines (a
+# connector or trail between them) look, for normal vision and for red-green and
+# blue-yellow color blindness (CIEDE2000, Machado 2009). The Middle and Adams Loops each
+# their own color; a color shared only by one northern line (the Main Trail, Fairbanks,
+# Rocky Woods) and one southern (Beaver Brook, College Rock): Fairbanks and Beaver Brook
+# yellow, 1.1 km apart, Rocky Woods and College Rock purple, 1.3 km. No loop orange (too
+# like red, yellow and green). The most alike linked pair: the Main Trail and Fairbanks,
+# green and yellow. Purple and blue look alike with red-green color blindness: Adams' blue
+# links to neither purple loop
+LOOPS = {"C": ("College Rock Loop", "#8c3cc8", "purple"), "A": ("Adams Loop", "#1e6fd9", "blue"),
+         "B": ("Beaver Brook Loop", "#f2c200", "yellow"), "F": ("Fairbanks Loop", "#f2c200", "yellow"),
+         "R": ("Rocky Woods Loop", "#8c3cc8", "purple"), "N": ("NEMBA Loop", "#8c3cc8", "purple"),
+         "A2": ("Middle Loop", "#d62828", "red")}
+MAIN_COLOR, MAIN_BLAZE = "#1f9e4a", "green"     # the Main Trail
+# No black (Jason, 2026-12-11: hard to see on the trees); where that leaves too few, two share
 CUT_COLORS = [("white", "#ffffff"), ("yellow", "#f2c200"), ("blue", "#1e6fd9"),
-              ("green", "#1f9e4a"), ("red", "#d62828"), ("pink", "#e6589f"), ("purple", "#8c3cc8"), ("orange", "#f07800")]
+              ("green", "#1f9e4a"), ("red", "#d62828"), ("orange", "#f07800"),
+              ("purple", "#8c3cc8")]   # white, DCR's five and purple (2026-12-16)
 NEAR_M = 400
+MEET_M = 15             # lines this close meet: their colors are seen together
 # The ways in, by data number
 WAYS_IN = {41: "College Rock Park Parking", 361: "Adams Street Parking", 360: "Dunster Road Parking",
            127: "Upper Charles Rail Trail", 362: "Upper Charles Rail Trail", 220: "Adams Street",
@@ -32,7 +47,7 @@ ADAMS_ST, COLLEGE_ROCK, DUNSTER = 361, 41, 360
 # data number: at numbered post 5 (west of its junction), the blue cross trail is ahead
 # At F2 (numbered post 3), the Center Cross Trail behind you, down then left (Jason,
 # 2026-12-15: an L, not a diagonal), the East Cross Trail straight down; and at C8 the
-# Beaver Brook Cross Trail, down then left, where it leaves the connector 12 m behind you
+# Beaver Brook North Cross Trail, down then left, where it leaves the connector 12 m behind you
 # (by the junction it leaves: a post standing for two has both's)
 ARROWS_BY_HAND = {239: {477: "ahead"}, 180: {448: "back>left"}, 650: {12: "back>left"}}
 # Which way you face reading a numbered post, by hand where it isn't toward its side
@@ -51,12 +66,17 @@ COUNTERCLOCKWISE = {"F"}
 # the loop's name left off. By the data numbers of the trail's two ends
 CUT_NAMES = {(121, 124): "Holliston Highway", (46, 55): "East Cross Trail",
              (18, 19): "North Extension",
+             # Beaver Brook (Jason, 2026-12-16: Krusher a cross trail, not an extension)
+             (11, 650): "North Cross Trail", (12, 137): "South Cross Trail",
              # Adams (Jason, 2026-12-15: the loop takes the old Southeast Extension): Sudden Impact
              (122, 208): "Southeast Cross Trail",
              (64, 65): "West Cross Trail", (67, 180): "Center Cross Trail",
              (180, 181): "East Cross Trail", (134, 239): "South Cross Trail",
              # Rocky Woods (Jason, 2026-12-15: the loop changed): its old stretch from R3, and The Gigg
              (200, 458): "West Cross Trail", (110, 184): "East Cross Trail"}
+
+
+EXTENSION_AT = 2        # an extension: at least this many times the other way round
 
 
 def name_connectors(net, routes):
@@ -76,16 +96,18 @@ def name_connectors(net, routes):
 
 
 def name_cuts(net, routes):
-    """Each cross trail a shortcut or an extension (role): shorter or longer than the other
-    way between its ends on the blazed trails, its own left out. Named "<Loop> Cross Trail"
-    or "<Loop> Extension" where its loop has one of the kind, else from CUT_NAMES"""
+    """Each cross trail a cross trail or an extension (role): an extension a detour, at least
+    EXTENSION_AT times the other way between its ends on the blazed trails, its own left
+    out; else a cross trail (Jason, 2026-12-16: not just shorter or longer; Beaver Brook's
+    Krusher, 782 m to 748, is a cross trail). Named "<Loop> Cross Trail" or "<Loop>
+    Extension" where its loop has one of the kind, else from CUT_NAMES"""
     blazed = {e for r in routes for e in r["edges"]}
     cuts = [r for r in routes if r["kind"] == "cut"]
     for r in cuts:
         walk = net.node_walk(r["edges"])
         a, b = walk[0], walk[-1]
         dist, _ = net.dijkstra(a, net.L, allowed=blazed - set(r["edges"]), target=b)
-        r["role"] = "cross" if b in dist and net.length(r["edges"]) < dist[b] else "extension"
+        r["role"] = "cross" if b in dist and net.length(r["edges"]) < EXTENSION_AT * dist[b] else "extension"
         r["ends_at"] = frozenset((a, b))
     for r in cuts:
         same = [c for c in cuts if c["area"] == r["area"] and c["role"] == r["role"]]
@@ -271,19 +293,26 @@ def walk_order(net, eids):
     return [next(e for e in eids if {net.edges[e]["u"], net.edges[e]["v"]} == {a, b}) for a, b in zip(w, w[1:])]
 
 
-def cut_colors(pts, free):
-    """One loop's cross trails' colors, each from its free ones (none near it): the fewest
-    pairs sharing a color, those that do as far apart as can be, then the earliest colors
-    in CUT_COLORS (white first)"""
+def cut_colors(pts, near, meets):
+    """One loop's cross trails' colors (Jason, 2026-12-16): each its own, none the color of a
+    line it meets (meets[i]); then the fewest the color of a line near it (near[i], within
+    NEAR_M); then the least alike to the lines each meets and to each other where they meet,
+    as the loops' colors were chosen; then the earliest in CUT_COLORS (white first). Where
+    there are too few colors for that, the fewest sharing, those that do as far apart as can
+    be"""
     from itertools import combinations, product
     from scipy.spatial import cKDTree
     gap = {(i, j): cKDTree(pts[i]).query(pts[j])[0].min() for i, j in combinations(range(len(pts)), 2)}
     rank = {h: k for k, (b, h) in enumerate(CUT_COLORS)}
+    ok = [[h for b, h in CUT_COLORS if h not in m] or ["#ffffff"] for m in meets]
 
     def score(cs):
         shared = [gap[i, j] for i, j in gap if cs[i] == cs[j]]
-        return (len(shared), -min(shared, default=9e9), sum(rank.get(h, 99) for h in cs))
-    return list(min(product(*free), key=score))
+        look = (sum(alike(c, m) for c, ms in zip(cs, meets) for m in ms)
+                + sum(alike(cs[i], cs[j]) for (i, j), g in gap.items() if g <= MEET_M and cs[i] != cs[j]))
+        return (len(shared), -min(shared, default=9e9), sum(c in n for c, n in zip(cs, near)), round(look, 2),
+                sum(rank.get(h, 99) for h in cs))
+    return list(min(product(*ok), key=score))
 
 
 def main(heat, design, out):
@@ -298,13 +327,13 @@ def main(heat, design, out):
         routes.append({"key": "loop:" + z, "name": name, "kind": "loop", "color": color, "blaze": blaze, "edges": eids, "area": z})
     if d.get("main"):
         nodes = sorted({n for e in d["main"] for n in (net.edges[e]["u"], net.edges[e]["v"])}, key=str)
-        ends["NM"] = {"name": "The Main Trail", "color": "#8c3cc8", "nodes": nodes}
-        routes.append({"key": "trail:NM", "name": "The Main Trail", "kind": "trail", "color": "#8c3cc8",
-                       "blaze": "purple", "edges": d["main"], "area": "NM"})
-    # Cross trails: white where a loop has one; where it has more, each its own color, none
-    # the color of a loop, connector or other cross trail near it (within NEAR_M). Where there
-    # are more than the colors free near them, the fewest share, and those that do are the
-    # farthest apart (Jason, 2026-12-11: two white Fairbanks cross trails 38 m apart)
+        ends["NM"] = {"name": "The Main Trail", "color": MAIN_COLOR, "nodes": nodes}
+        routes.append({"key": "trail:NM", "name": "The Main Trail", "kind": "trail", "color": MAIN_COLOR,
+                       "blaze": MAIN_BLAZE, "edges": d["main"], "area": "NM"})
+    # Cross trails: white where a loop has one; where it has more, each its own color (Jason,
+    # 2026-12-11: two white Fairbanks cross trails 38 m apart; 2026-12-16: no color used twice
+    # in a loop), none the color of a line it meets, the fewest the color of a loop, connector
+    # or other cross trail near it (within NEAR_M), the least alike to what it meets (cut_colors)
     from scipy.spatial import cKDTree
     import numpy as np
     # Named trails kept whole (Jason, 2026-12-11): a loop's cross trails regrouped by name,
@@ -316,7 +345,7 @@ def main(heat, design, out):
     colored = [(routes[i]["color"], cKDTree(pts_of(r["edges"]))) for i, r in enumerate(routes)]
     for c in d["connectors"]:                       # a connector's diamonds: its ends' loops' colors
         for end in c["ends"]:
-            col = LOOPS[end][1] if end in LOOPS else "#8c3cc8" if end == "NM" else None
+            col = LOOPS[end][1] if end in LOOPS else MAIN_COLOR if end == "NM" else None
             if col and c["edges"]:
                 colored.append((col, cKDTree(pts_of(c["edges"]))))
     blaze_of = {h: b for b, h in CUT_COLORS}
@@ -324,11 +353,9 @@ def main(heat, design, out):
         if not paths:
             continue
         pts = [pts_of(p) for p in paths]
-        free = []
-        for P in pts:
-            near = {c for c, tree in colored if tree.query(P, distance_upper_bound=NEAR_M)[0].min() < NEAR_M}
-            free.append([h for b, h in CUT_COLORS if h not in near] or ["#ffffff"])
-        colors = cut_colors(pts, free)
+        near = [{c for c, tree in colored if tree.query(P, distance_upper_bound=NEAR_M)[0].min() < NEAR_M} for P in pts]
+        meets = [{c for c, tree in colored if tree.query(P, distance_upper_bound=MEET_M)[0].min() <= MEET_M} for P in pts]
+        colors = cut_colors(pts, near, meets)
         base = LOOPS[z][0].replace(" Loop", "")
         for i, (p, P, hexc) in enumerate(zip(paths, pts, colors)):
             name = base + " Cross Trail" + (" %d" % (i + 1) if len(paths) > 1 else "")
@@ -356,7 +383,7 @@ def main(heat, design, out):
             # ways, as dots
             routes.append({"key": "spur:%s-%s:%d" % (a[3:], b, len(routes)), "name": "%s to %s" % (ea["name"], eb["name"]),
                            "kind": "spur", "color": eb["color"],
-                           "blaze": (LOOPS[b][2] if b in LOOPS else "purple") + " dots", "edges": c["edges"], "ends": (ea, eb)})
+                           "blaze": (LOOPS[b][2] if b in LOOPS else MAIN_BLAZE) + " dots", "edges": c["edges"], "ends": (ea, eb)})
             continue
         # named by its ends, in alphabetical order with a dash, no direction in it: "Beaver
         # Brook–College Rock Connector"; its blades just the two areas, "Beaver
