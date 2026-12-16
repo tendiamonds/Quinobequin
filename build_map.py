@@ -619,6 +619,9 @@ PAGE_CSS = COMMON_CSS + """
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
   .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
   .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
+  .cdia { width: 17px; height: 17px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 5px; flex: none; border: 1px solid #fff; }
+  .cdia > span { transform: rotate(-45deg); font: 700 13px/1 Arial, sans-serif; display: flex; }
+  .cdia svg { width: 12px; height: 12px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
   table.plans { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
   table.plans th, table.plans td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid #eee; }
@@ -703,10 +706,15 @@ def blade_html(b):
         if b["kind"] == "way":
             return '<span class="plain">%s</span>' % arrow[a]
         if b["kind"] == "connector":
-            # its two diamonds at each arrow, the color of the area that way first
-            pair = "".join('<i style="background:%s"></i>' % (c or "#777") for c in (b.get("pairs") or {}).get(a, [None, None]))
-            return ('<span class="pair"><span class="plain">%s</span>%s</span>' % (arrow[a], pair) if "left" in a
-                    else '<span class="pair">%s<span class="plain">%s</span></span>' % (pair, arrow[a]))
+            # each arrow inside the diamond of the area it goes to (Jason, 2026-12-16); where it
+            # leaves the post, the other area's diamond plain beside it, on the text's side;
+            # where it goes through, one diamond at each arrow
+            to, fro = [c or "#777" for c in ((b.get("pairs") or {}).get(a) or [None, None])]
+            dia = '<span class="cdia" style="background:%s;color:%s"><span>%s</span></span>' % (to, ink(to), arrow[a])
+            if len(b["arrows"]) > 1:
+                return dia
+            plain = '<i style="background:%s"></i>' % fro
+            return '<span class="pair">%s</span>' % (dia + plain if "left" in a else plain + dia)
         return ('<span class="disc" style="background:%s;color:%s;%s">%s</span>'
                 % (b["color"], ink(b["color"]), "border:1px solid #999" if b["color"] == "#ffffff" else "", arrow[a]))
     left = "".join(mark(a) for a in b["arrows"] if "left" in a)

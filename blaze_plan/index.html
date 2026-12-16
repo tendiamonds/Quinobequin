@@ -37,6 +37,9 @@
   .diamond span { transform: rotate(-45deg); font: 700 12px/1 Arial, sans-serif; }
   .pair { display: inline-flex; align-items: center; gap: 3px; flex: none; }
   .pair i { display: block; width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #fff; margin: 0 2px; }
+  .cdia { width: 17px; height: 17px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 5px; flex: none; border: 1px solid #fff; }
+  .cdia > span { transform: rotate(-45deg); font: 700 13px/1 Arial, sans-serif; display: flex; }
+  .cdia svg { width: 12px; height: 12px; }
   .plain { font: 700 15px/1 Arial, sans-serif; }
   /* a triangle-blazed trail's marker (Miller Hill), not a disc: told apart from a solid blaze's */
   .tri { width: 24px; height: 21px; clip-path: polygon(50% 0, 100% 100%, 0 100%); display: inline-flex; align-items: flex-end; justify-content: center; flex: none; font: 700 11px/1 Arial, sans-serif; }
@@ -140,11 +143,15 @@ function bladeHtml(b) {
     const r = arrows.filter(a => !a.includes('left')).map(a => `<span class="plain">${glyph(a)}</span>`).join('');
     return `<div class="blade${b.add ? ' add' : ''}">${l}<span class="t">${b.text}</span>${r}</div>`;
   }
-  // a connector: its two diamonds at each arrow, the color of the area that way first
-  const pair = a => ((b.pairs || {})[a] || [b.color, b.color]).map(c => `<i style="background:${c || '#777'}"></i>`).join('');
+  // a connector (Jason, 2026-12-16): each arrow inside the diamond of the area it goes to;
+  // where it leaves the post, the other area's diamond plain beside it, on the text's side;
+  // where it goes through (B11), one diamond at each arrow
+  const thru = b.kind === 'connector' && arrows.length > 1;
+  const cols = a => ((b.pairs || {})[a] || [b.color, b.color]).map(c => c || '#777');
+  const dia = a => `<span class="cdia" style="background:${cols(a)[0]};color:${ink(cols(a)[0])}"><span>${glyph(a)}</span></span>`;
+  const from = a => `<i style="background:${cols(a)[1]}"></i>`;
   const mk = a => b.kind === 'connector'
-    ? (a.includes('left') ? `<span class="pair"><span class="plain">${glyph(a)}</span>${pair(a)}</span>`
-                          : `<span class="pair">${pair(a)}<span class="plain">${glyph(a)}</span></span>`)
+    ? (thru ? dia(a) : a.includes('left') ? `<span class="pair">${dia(a)}${from(a)}</span>` : `<span class="pair">${from(a)}${dia(a)}</span>`)
     : b.shape === 'triangle'
     ? `<span class="tri" style="background:${b.color};color:${ink(b.color)}"><span>${glyph(a)}</span></span>`
     : `<span class="disc" style="background:${b.color};color:${ink(b.color)};${b.color === '#ffffff' ? 'border:1px solid #999' : ''}">${glyph(a)}</span>`;

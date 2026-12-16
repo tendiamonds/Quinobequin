@@ -896,8 +896,11 @@ date as things change; dates are when something was learned or decided.
     direction, and the diamonds give that); its blades are a named trail's (Jason, 2026-12-14: were "To
     Beaver Brook Loop"), but short: just its two areas, "Beaver Brook–College Rock", no
     West/Center/East and no "Connector" (the diamonds say that; "To Beaver Brook" both
-    ways), and its two diamonds at each arrow, the color of the
-    area that way first, the other second, so they swap from one arrow to the other.
+    ways), and its two diamonds at each arrow, so they swap from one arrow to the other:
+    the arrow inside the diamond of the area it goes to, as a loop's in its disc, outermost,
+    the other area's plain beside it, on the text's side (Jason, 2026-12-16; the arrow was
+    beside the two); where a connector goes through a post (B11, the only one now), one
+    diamond at each arrow, that way's color.
     **The plan's page** (Jason, 2026-12-14): a trail clicked on the map opens its panel, as
     a post's (kind, blazes, length, what its blades say, its posts in order); each sign is
     drawn on the top of its 4x4 post, brown, to scale (the 3.5 in plates as wide as the
