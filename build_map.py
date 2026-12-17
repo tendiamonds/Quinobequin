@@ -1528,7 +1528,13 @@ def write_shared(ints, trails):
     that show them (a NEMBA chapter's trail work app), so they always have our numbering
     and names. Version v: fields are added freely, never renamed or removed without a new v.
       signs   each sign: id (its data number: permanent, while labels can change until the
-              signs are up), label, zone, lat, lon, entrance
+              signs are up), label, zone, lat, lon, entrance, and temporary: what the
+              temporary sign standing there reads, where one does (POSTED_SIGNS)
+      temporary_signs
+              every temporary sign (Kevin, 2026-12-16: his app shows them): text (what it
+              reads), id (the data number where it stands), sign (today's label there, or
+              null at a junction the plan no longer signs), lat, lon; empty once the real
+              signs are up
       trails  each trail: id (permanent: our reports carry it), our name, the signs along
               it in order, its blazes (key, from label, to label: "start"/"end" for a trail
               end), and its line [[lon, lat], ...]
@@ -1556,13 +1562,22 @@ def write_shared(ints, trails):
         "zones": {z: ZONE_NAMES[z] for z in sorted(ZONE_NAMES)},
         "signs": [{"id": f["properties"]["number"], "label": f["properties"]["label"], "zone": f["properties"]["zone"],
                    "lat": round(f["geometry"]["coordinates"][1], 6), "lon": round(f["geometry"]["coordinates"][0], 6),
-                   "entrance": bool(f["properties"].get("entry"))} for f in signs],
+                   "entrance": bool(f["properties"].get("entry")),
+                   **({"temporary": f["properties"]["posted_sign"]} if f["properties"].get("posted_sign") else {})}
+                  for f in signs],
+        "temporary_signs": [{"text": f["properties"]["posted_sign"], "id": f["properties"]["number"],
+                             "sign": None if f["properties"].get("no_sign") else f["properties"]["label"],
+                             "lat": round(f["geometry"]["coordinates"][1], 6),
+                             "lon": round(f["geometry"]["coordinates"][0], 6)}
+                            for f in sorted((f for f in ints["features"] if f["properties"].get("posted_sign")),
+                                            key=lambda f: f["properties"]["number"])],
         "trails": out_trails,
     }
     with open(SHARED_JSON, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, separators=(",", ":"))
         fh.write("\n")
-    print("Wrote upper_charles.json (%d signs, %d trails)" % (len(data["signs"]), len(out_trails)))
+    print("Wrote upper_charles.json (%d signs, %d temporary, %d trails)" % (
+        len(data["signs"]), len(data["temporary_signs"]), len(out_trails)))
 
 
 # ---------------------------------------------------------------------------

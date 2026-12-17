@@ -157,6 +157,19 @@ date as things change; dates are when something was learned or decided.
       Maintenance). Fixed issues show for about two
       weeks.
     Nothing to build on our side until his two endpoints are live.
+    **His reply (2026-12-16): agreed to all of it.** Obstruction reports only, signs once
+    they're up; anything outside his area comes back skipped (so it reaches us by email),
+    Miller Hill, Highland and Wenakeening included. His app switches to `upper_charles.json`
+    and matches on our trail ids. At his request, the file now has the temporary signs
+    (were only in map.html): `temporary` on each sign where one stands, and
+    `temporary_signs`, all 24 with where they stand (five at junctions the plan no longer
+    signs, `sign` null). Still to do: send him the Town's site address when the map moves,
+    for him to allow; he'll say when the endpoints are ready to test (then build ours).
+    Told him (same day) the file follows the Numbered Zones Plan; with the Blazed Loops
+    Plan, the signs (105 posts, other labels) and blazes would change before any go up,
+    the trail ids and sign ids (data numbers) not: match on those. That plan's loops,
+    cross trails and connectors would go in as a new `routes` list (name, kind, color,
+    trail ids; its edges carry their trails); its `plan.json` isn't for him (no stable format).
 11. **Signing Holliston's other trails** (raised at the committee meeting, 2026-11-23). From
     OSM (paths and tracks in Holliston outside the Upper Charles area, grouped where they
     connect; a local review map, `holliston_review.html`), the three to plan on
