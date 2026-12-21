@@ -41,7 +41,11 @@ LOOPS_BY_HAND = {"A2": [209, 125, 114, 355, 145, 146, 209],
                  "R": [8, 202, 184, 108, 109, 110, 255, 201, 22, 200, 6, 141, 8],
                  # the Adams Loop (Jason, 2026-12-15): round by what was its Southeast Extension
                  # (A5 to A3 by the Town Forest Trail), not by A4
-                 "A": [173, 449, 121, 459, 206, 207, 208, 204, 46, 209, 125, 124, 149, 18, 19, 55, 172, 173]}
+                 "A": [173, 449, 121, 459, 206, 207, 208, 204, 46, 209, 125, 124, 149, 18, 19, 55, 172, 173],
+                 # the Beaver Brook Loop (Jason, 2026-12-21): shares Gulley with the College Rock
+                 # Loop (16-113-112) instead of crossing it by North Star and Uberberm, a new
+                 # trail, where Gulley is a main one; loops share a boundary, not overlap
+                 "B": [14, 470, 15, 16, 113, 112, 11, 351, 353, 150, 116, 354, 454, 137, 471, 14]}
 # and these after the fill (blazed first, they'd change what it finds: this one took the
 # place of the black cross trail it leads to): the Main Trail to Fairbanks' black cross
 # trail, down One Ledges (Jason, 2026-12-10)

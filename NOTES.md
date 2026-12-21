@@ -562,7 +562,22 @@ date as things change; dates are when something was learned or decided.
     Three Ledges to F16: Jason, same day), blazed after the fill (`REQUIRED_LATE`: before
     it, it took the black trail's place). Giggity was blazed already (the Rocky Woods Loop,
     R8-R3, and a white cross trail, R3-R1). Also an 11 x 17 of it (`upper_charles_map_plan_11x17.pdf`,
-    made by the build). Its owner report, `blaze_plan/owners.html` (Jason, 2026-12-10: posts need
+    made by the build), and **letter sheets, one for each loop** (Jason, 2026-12-21: to hand
+    out at a trailhead, at town hall, or print at home; `upper_charles_map_plan_<loop>.pdf`,
+    `SIZES`' sheets in `pdf_map.py`): College Rock 1:5,600, Beaver Brook 1:4,400, Adams
+    1:5,200, Middle 1:5,000, Rocky Woods with the Main Trail 1:4,600 (side by side, and the
+    Main Trail too long alone), Fairbanks 1:6,000, about twice the tabloid's 1:10,300, with
+    its text and lines; upright or sideways, whichever is bigger. By area, three sheets,
+    was tried first: 1:7,500-10,100, the south as wide as the forest (the Main Trail and
+    Fairbanks side by side), so no better than the tabloid. Each: the loop whole, with its
+    cross trails and spurs; the rest of the forest to the page's edge under a white fade
+    (`SHEET_FADE`, past a hull of the loop's trails), so nothing looks cut off; "to the
+    Adams Loop" where a connector leaves; a small map of the whole forest with this
+    sheet's part outlined; the legend without its Map section, its loops those drawn in
+    the sheet's own part (a shared stretch's too), shrunk (to 72%) till it fits clear of
+    the sheet's own trails and signs, as the scale and small map (the poster's More
+    information placement); Rocky Woods' has no clear room, its legend on the faded
+    Fairbanks Loop. About's Print the Map lists them. Its owner report, `blaze_plan/owners.html` (Jason, 2026-12-10: posts need
     permission, blazing less so): each post's owner and CR, each owner's blazed length, and
     today's signs on the same land (70 posts on 9 owners' land, against 138 signs on 14; five
     private owners with signs today would have none; NEMBA 1, against 17). All four areas
@@ -711,6 +726,31 @@ date as things change; dates are when something was learned or decided.
     posts 3 and 4, 2026-12-14): each digit one round-ended stroke, a flat-topped 3, an
     open 4 with two uprights (`blaze_plan/digits.json`, drawn by the plan's page and
     About's samples).
+    **Post height** (Jason, 2026-12-21; open): the numbered posts are shorter than
+    Wenakeening's, and new posts should match Wenakeening's. From Jason's photo beside
+    post 3 (2022, kept local) it stands about 40 in; Wenakeening's about 4.5-5 ft (the
+    photo at J576, likely a little high). Post 4 (F5, Grand Junction) is the worst: 5
+    blades, the number and logo plates and its routed 4, ~29 in of sign, its lowest blade
+    ~19 in off the ground on a 40 in post. Jason will measure the posts, then we'll talk
+    again. Decided: the numbered posts aren't replaced; where the blades don't fit on
+    one, it stays for posterity and a new post goes in at that spot (not much saved by
+    reusing them). **All of a post's signs on one face** (a design goal Jason is happy
+    with): no plates moved to a side, no number on two faces. A new post at 3 or 4 could
+    stand across the trail, so up arrows, not down (Jason, same day). Tried (not kept):
+    at F2 (post 3, standing south, `FACING_BY_HAND` 180 "S", its L `ahead>right`) every
+    arrow is up or across: the loop ← →, the Center Cross Trail ↑ then →, the East ↑. At
+    F5 (post 4, standing north) the Fairbanks-Rocky Woods connector goes ↑, but the loop
+    and the West Cross Trail, leaving at Grand Junction's other junctions, become across
+    then down (← then ↓, → then ↓): one down for two.
+    The plan page's sign mockup draws a numbered post as it stands, to scale, a line
+    where the dirt is (`POST_IN` in review_template.html, 40 in from the photo, for all
+    five till measured; Jason, 2026-12-21; all of it as to scale as we can: Jason will want
+    it when we discuss plans). The lowest plate's bottom: post 4 (F5) 12 in off the
+    ground, post 1 (A15) 26, post 2 (A5) 23, post 3 (F2) 19, post 5 (F10) 22. Not yet
+    measured: the routed digits (drawn 1.8 in tall) and the gaps between blades (0.5 in).
+    Each post's panel has **Print it to scale** (`printSign`, Jason, 2026-12-21: better than
+    a screenshot): its sign on a letter page of its own at 1:5 (`PRINT_SCALE`), a numbered
+    post with a ruler in inches off the ground, every post a 12 in scale bar.
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
     day); Wenakeening's posts could have them too, if it's done there. The logos on a
@@ -798,6 +838,51 @@ date as things change; dates are when something was learned or decided.
     Trail** (blue, 191 m). Burial By-pass, the loop's one extension now, is the Adams
     Extension (was North Extension). The A posts renumbered round the loop: old A4 is A14,
     and numbered post 2 stands at A5 (was A6); still 69 posts.
+    **The Beaver Brook Loop shares Gulley** (Jason, 2026-12-21; labels as they were
+    before): loops share a boundary, not overlap, as the Middle and Adams Loops. It crossed
+    the College Rock Loop: its north side, North Star and Uberberm (C6-C9, 449 m, a new
+    trail), lay inside College Rock, and College Rock's Gulley (C9-C8-C7, 379 m, a main
+    one) inside it, so the Center Connector (Log Run, C8-B8) was all inside Beaver Brook.
+    Now set by hand (`LOOPS_BY_HAND`) by Gulley: 2.0 km (was 2.2), sharing C9-C8-C7 with
+    College Rock (C7-C6 is College Rock's alone). Log Run is Beaver Brook's **Center Cross
+    Trail** (white, 403 m); North Star and Uberberm are dropped, as the design left them
+    (Jason: if it drops them, that's probably for the best). Knock-ons in the colors:
+    the North Cross Trail (Battle Scar) blue, the South (Krusher) and the College Rock
+    Cross Trail green (were green, white, white). The three meet at B11 but stay three:
+    each a named trail, kept whole. 65 posts (one fewer: old C6 goes), 29.7 km blazed
+    (was 30.2). **Double blazed** (Jason, same day): a stretch two blazed trails share
+    is drawn in both colors, side by side (not one over the other, as a connector's two
+    colors are), on the PDF (`plan_bands`, `offset_line` in pdf_map.py) and the plan's
+    page (`offsetLine` in review_template.html, redrawn at each zoom): Gulley, the Middle
+    and Adams Loops' A7-A8, and Miller Hill's White Trail with the Orange (M4-M6) and the
+    Blue Triangle (M6-M8).
+    **North to south** (Jason, same day: the lists' order was hard to follow): the forest's
+    routes are listed north to south (`north_to_south` in review.py, so plan.json, the
+    page's lists, the PDF's legend and About's table): the loops and the Main Trail by
+    how far north each lies (College Rock, Beaver Brook, Adams, Middle, Rocky Woods, the
+    Main Trail, Fairbanks); cross trails, extensions and spurs loop by loop in that order,
+    north to south in each; connectors grouped by the two areas they join (the three Main
+    Trail-Rocky Woods together, West, Center, East), the groups in their ends' order.
+    **Against Wenakeening** (2026-12-21; trails from the plan's network, land from the
+    parcels the trails cross, 30 m or more, counted whole): Upper Charles 61.1 km of trail
+    on ~1,280 acres (680 town), ~4.8 km per 100 acres; Wenakeening 8.1 km on ~290 (89
+    the Land Trust's, 24 town, the rest three private parcels with 2.7 km), ~2.8 (~4.0 on
+    the Land Trust's and town land). Posts per km blazed: Wenakeening 3.2 (11 on ~3.5 km,
+    one every ~310 m), the Blazed Loops Plan 2.2 (65 on 29.7 km, ~460 m). Per 100 acres:
+    Wenakeening ~10, the Numbered Zones Plan 11, the Blazed Loops Plan 5. Jason: so
+    (1) Upper Charles likely has too many trails; expect the spring trail audit to propose
+    closing some (about half its trail km on private or NEMBA land, so those by talks with
+    the owners; Strava use could rank town-land candidates for it); (2) the Blazed Loops
+    Plan's post density is reasonable. **The Land Trust is trying to close unblazed trails
+    at Wenakeening** (its contact, to Jason, 2026-12-21): those inside the Outer Loop and
+    to the north, which Jason had left out of the plan. The grey trails on the plan's
+    Wenakeening tab stay as they are (Jason: the connectors off the loop, not those being
+    closed). So blazed trails only, NEMBA's land
+    left out: Upper Charles 29.2 km on ~1,070 acres (640 town, 430 private), ~2.7 km per
+    100 acres (3.0 on town land); Wenakeening 3.45 km on the Land Trust's 89 acres (99.1 by
+    the CR map), ~3.5-3.9. The plan's blazed network is about right, a little sparser than
+    Wenakeening's; what's extra is the unblazed: 47.5 km of trail without NEMBA's, ~18 km
+    of it unblazed, ~9 km of that on town land (the audit's to propose), the rest private.
     **Grand Junction, and posts between junctions** (Jason, 2026-12-15; labels as they
     were before): the forest's junctions within 40 m of each other on the blazed trails
     (was 20; `one_post_m` in forest.py, Miller Hill, Highland and Wenakeening stay at 20)
@@ -902,7 +987,7 @@ date as things change; dates are when something was learned or decided.
     Trail" reads oddly); trail names kept off but where no direction reads well (Holliston
     Highway, across the Adams Loop's middle, the only one). No "Middle" (the Middle Loop).
     Now: College Rock Cross Trail; Adams: Holliston Highway, East and Southeast Cross Trail,
-    Adams Extension; Beaver Brook: North and South Cross Trail; Fairbanks: West, Center,
+    Adams Extension; Beaver Brook: North, Center and South Cross Trail; Fairbanks: West, Center,
     East and South Cross Trail, Fairbanks Extension; Rocky Woods: East and West Cross
     Trail. `CUT_NAMES` in forest.py, by the data numbers of each trail's ends (a new one
     warns). The map, the lists and the owner report add the loop's name where it's left
@@ -922,7 +1007,8 @@ date as things change; dates are when something was learned or decided.
     **The plan's page** (Jason, 2026-12-14): a trail clicked on the map opens its panel, as
     a post's (kind, blazes, length, what its blades say, its posts in order); each sign is
     drawn on the top of its 4x4 post, brown, to scale (the 3.5 in plates as wide as the
-    post; the blades 250 px, about 19 in), the numbered post's yellow number above the
+    post; the blades 3 x 17 in, 39 x 223 px, as the W1 blade by Jason's hand, since
+    2026-12-21; were 2.1 x 19 in), the numbered post's yellow number above the
     blades where one stands, else the blades near the top; the logo plates show the logos
     (`tshirt_art/logos/`, white marks, so on dark green plates). About's samples alike.
     Where two areas have more than one, told apart by direction, by how far east each lies

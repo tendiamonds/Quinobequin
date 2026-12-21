@@ -46,6 +46,26 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
             o["ends"] = r["ends"]
         return o
 
+    def north_to_south(routes):
+        """The forest's routes listed north to south (Jason, 2026-12-21): the loops and the
+        Main Trail by how far north each lies; the cross trails, extensions and spurs by
+        their loop, in that order, then north to south; connectors grouped by the two areas
+        they join, the groups by their ends' places in that order, West, Center, East in each"""
+        lat = lambda r: sum(q[0] for ln in r["lines"] for q in ln) / max(1, sum(len(ln) for ln in r["lines"]))
+        mains = sorted((r for r in routes if r["kind"] in ("loop", "trail")), key=lat, reverse=True)
+        rank = {r["area"]: i for i, r in enumerate(mains)}
+        rank_name = {r["name"]: i for i, r in enumerate(mains)}
+        area_of = lambda r: r["area"] if r.get("area") else r["key"].split("-")[-1].split(":")[0]
+        side = lambda r: next((i for i, w in enumerate(("West", "Center", "East")) if " %s Connector" % w in r["name"]), 0)
+        def key(r):
+            if r["kind"] in ("loop", "trail"):
+                return (0, rank[r["area"]], 0, 0)
+            if r["kind"] == "connector":
+                ends = sorted(rank_name.get(e["name"], len(mains)) for e in r["ends"])
+                return (3, ends[0], ends[1], side(r))
+            return ({"cut": 1, "spur": 2}.get(r["kind"], 4), rank.get(area_of(r), len(mains)), -lat(r), 0)
+        return sorted(routes, key=key)
+
     land = Land()
     num = lambda k: int(k) if str(k).lstrip("-").isdigit() else k
 
@@ -137,7 +157,7 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
         stats["use"] = round(100 * sum(net.heat[e] * net.edges[e]["len"] for e in blazed) /
                              sum(net.heat[e] * net.edges[e]["len"] for e in forest_edges))
     data = {"trails": trails,
-            "forest": {"routes": [route_json(r) for r in fo["routes"]], "posts": posts_json(fo["posts"], fo["routes"]),
+            "forest": {"routes": north_to_south([route_json(r) for r in fo["routes"]]), "posts": posts_json(fo["posts"], fo["routes"]),
                        "options": opts, "stats": stats},
             "M": {"routes": [route_json(r) for r in hm["M"]["routes"]], "posts": posts_json(hm["M"]["posts"], hm["M"]["routes"]),
                   "unblazed_km": round(hm["M"]["unblazed_m"] / 1000, 1)},

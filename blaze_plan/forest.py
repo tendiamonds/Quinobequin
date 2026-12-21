@@ -68,6 +68,8 @@ CUT_NAMES = {(121, 124): "Holliston Highway", (46, 55): "East Cross Trail",
              (18, 19): "North Extension",
              # Beaver Brook (Jason, 2026-12-16: Krusher a cross trail, not an extension)
              (11, 650): "North Cross Trail", (12, 137): "South Cross Trail",
+             # and Log Run, a connector till the loop took Gulley (Jason, 2026-12-21)
+             (113, 454): "Center Cross Trail",
              # Adams (Jason, 2026-12-15: the loop takes the old Southeast Extension): Sudden Impact
              (122, 208): "Southeast Cross Trail",
              (64, 65): "West Cross Trail", (67, 180): "Center Cross Trail",

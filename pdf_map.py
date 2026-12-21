@@ -25,6 +25,7 @@ import datetime
 import json
 import math
 import os
+from collections import defaultdict
 
 import numpy as np
 import pymupdf
@@ -52,6 +53,26 @@ SIZES = [
     {"name": "tabloid, the Blazed Loops Plan", "page": (11, 17), "file": "upper_charles_map_plan_11x17.pdf",
      "text": 0.5, "line": 0.42, "plan": "blaze_plan/plan.json"},
 ]
+# The Blazed Loops Plan on letter paper, a sheet for each loop (Jason, 2026-12-21: to hand
+# out at a trailhead or print at home; the Main Trail with the Rocky Woods Loop, beside it):
+# the loop whole, with its cross trails and spurs, at about twice the tabloid's scale, the
+# tabloid's text and lines, upright or sideways, whichever is bigger; the rest of the forest,
+# faded, to the page's edge, a connector named where it leaves for another loop, and a
+# small map of the whole forest with this sheet's part on it. Areas: the plan's (a route's
+# area, a spur's from its key, a connector's from its ends).
+for _file, _areas, _loops in (
+        ("college_rock", ("C",), "College Rock Loop"),
+        ("beaver_brook", ("B",), "Beaver Brook Loop"),
+        ("adams", ("A",), "Adams Loop"),
+        ("middle", ("A2",), "Middle Loop"),
+        ("rocky_woods", ("R", "NM"), "Rocky Woods Loop and the Main Trail"),
+        ("fairbanks", ("F",), "Fairbanks Loop")):
+    SIZES.append({"name": "letter, the %s" % _loops, "page": (8.5, 11),
+                  "file": "upper_charles_map_plan_%s.pdf" % _file, "text": 0.5, "line": 0.42,
+                  "plan": "blaze_plan/plan.json", "sheet": {"areas": _areas, "loops": _loops}})
+SHEET_PAD_M = 90       # map shown past a sheet's own trails
+SHEET_FADE = 0.6       # the white over the rest of the forest
+SHEET_BUF = 28         # points: a sheet's own part, past its trails
 POST = (0.09, 0.24, 0.17)        # the plan's signposts: the blades' dark green
 WHITE_EDGE, WHITE_EDGE_W = (0.38, 0.38, 0.38), 1.8   # a white blaze band's edge (when it was fainter, on paper a white trail looked unblazed: Jason)
 
@@ -724,11 +745,15 @@ def draw_map(page, view, data, size, fonts):
     taken = Taken(view.w, view.h, res=1.0 if kl >= 0.9 else 0.5)
     trails = data["trails"]
     sh = page.new_shape()
-    for kind, color, other, p in data.get("plan") or []:
+    for kind, color, other, p, side in data.get("plan") or []:
         if not visible(view, p):
             continue
         wb = W("blaze_band") * (0.7 if kind == "cut" else 1)
         taken.take_line(p, wb + 0.6 * kl)
+        if side:                        # double blazed: its share of the band, on its side
+            k, n = side
+            wb = W("blaze_band") * 1.2 / n
+            p = offset_line(p, (k - (n - 1) / 2) * wb)
         if kind == "spur":
             line(sh, p, wb * 1.15, color, dashes="[0 %g] 0" % (wb * 1.7), cap=1)
             continue
@@ -965,17 +990,40 @@ def draw_map(page, view, data, size, fonts):
 
 
 def plan_bands(plan, view):
-    """The plan's routes as bands under the trails: (kind, color, other color, page line)"""
+    """The plan's routes as bands under the trails: (kind, color, other color, page line,
+    side), side (k, n) where n blazed trails share the line (double blazed, Jason,
+    2026-12-21: both, side by side), the line then running the same way for each"""
+    def key(ln):
+        a, b = tuple(ln[0]), tuple(ln[-1])
+        return (min(a, b), max(a, b), len(ln))
+    routes = plan["forest"]["routes"]
+    sharing = defaultdict(list)
+    for i, r in enumerate(routes):
+        if r["kind"] != "connector":
+            for ln in r["lines"]:
+                sharing[key(ln)].append(i)
     out = []
-    for r in plan["forest"]["routes"]:
+    for i, r in enumerate(routes):
         for ln in r["lines"]:
-            pts = view.pts([(q[1], q[0]) for q in ln])
             if r["kind"] == "connector":
+                pts = view.pts([(q[1], q[0]) for q in ln])
                 a, b = [rgb(e["color"]) if e.get("color") else (0.45, 0.45, 0.45) for e in r["ends"]]
-                out.append(("connector", a, b, pts))
-            else:
-                out.append((r["kind"], rgb(r["color"]), None, pts))
+                out.append(("connector", a, b, pts, None))
+                continue
+            by = sharing[key(ln)]
+            if len(by) > 1 and tuple(ln[0]) > tuple(ln[-1]):
+                ln = ln[::-1]
+            pts = view.pts([(q[1], q[0]) for q in ln])
+            out.append((r["kind"], rgb(r["color"]), None, pts, (by.index(i), len(by)) if len(by) > 1 else None))
     return out
+
+
+def offset_line(p, d):
+    """Page line p moved d to its left"""
+    p = np.asarray(p, float)
+    t = np.gradient(p, axis=0)
+    t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-9)[:, None]
+    return [tuple(q) for q in p + d * np.column_stack([-t[:, 1], t[:, 0]])]
 
 
 def plan_posts(plan, ints):
@@ -1119,10 +1167,11 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
     if data["posted"]:
         items += [("posted", None, "Temporary sign up now (older number)")]
     items += [("parking", None, "Parking")]
-    items += [("head", "Map")]
-    items += [("summit", None, "Hilltop, its height"), ("water", None, "Pond or stream"), ("wetland", None, "Swamp or marsh"),
-              ("wall", None, "Stone wall"), ("contour", None, "Contours every %d ft" % CONTOUR_FT),
-              ("open", None, "Conservation land"), ("town", None, "Town line")]
+    if not size.get("sheet"):     # a letter sheet: no room, and they're clear without
+        items += [("head", "Map")]
+        items += [("summit", None, "Hilltop, its height"), ("water", None, "Pond or stream"), ("wetland", None, "Swamp or marsh"),
+                  ("wall", None, "Stone wall"), ("contour", None, "Contours every %d ft" % CONTOUR_FT),
+                  ("open", None, "Conservation land"), ("town", None, "Town line")]
     width = tab + pad * 2 + sym + fs * 0.6 + max(fonts.width(it[-1], "reg", fs) for it in items if it[0] != "head")
     height = pad * 2 + sum(row * (1.25 if it[0] == "head" else 1) for it in items)
     rect = pymupdf.Rect(x0, y0, x0 + width, y0 + height)
@@ -1518,24 +1567,219 @@ def north_arrow(page, cx, cy, r, size):
     sh.commit()
 
 
+# ---------------------------------------------------------------------------
+# A sheet of part of the forest (letter, the Blazed Loops Plan)
+# ---------------------------------------------------------------------------
+
+def route_area(r):
+    return r["key"].split("-")[-1].split(":")[0] if r["kind"] == "spur" else r.get("area")
+
+
+def sheet_routes(plan, areas):
+    """A sheet's own routes (its areas' loops, the Main Trail, cross trails, spurs, and the
+    connectors between them), and the connectors leaving for another sheet's: (route, the
+    other end's name)"""
+    routes = plan["forest"]["routes"]
+    area_of = {r["name"]: r["area"] for r in routes if r["kind"] in ("loop", "trail")}
+    own, leaving = [], []
+    for r in routes:
+        if r["kind"] == "connector":
+            ins = [area_of.get(e["name"]) in areas for e in r["ends"]]
+            if all(ins):
+                own.append(r)
+            elif any(ins):
+                leaving.append((r, r["ends"][ins.index(False)]["name"]))
+        elif route_area(r) in areas:
+            own.append(r)
+    return own, leaving
+
+
+def sheet_box(own):
+    lats = [q[0] for r in own for ln in r["lines"] for q in ln]
+    lons = [q[1] for r in own for ln in r["lines"] for q in ln]
+    pad_lon, pad_lat = SHEET_PAD_M / 82000, SHEET_PAD_M / 111000
+    return min(lons) - pad_lon, min(lats) - pad_lat, max(lons) + pad_lon, max(lats) + pad_lat
+
+
+def hull(pts):
+    """The convex hull, counterclockwise (Andrew's monotone chain)"""
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for q in pts:
+        while len(lo) > 1 and cross(lo[-2], lo[-1], q) <= 0:
+            lo.pop()
+        lo.append(q)
+    for q in reversed(pts):
+        while len(hi) > 1 and cross(hi[-2], hi[-1], q) <= 0:
+            hi.pop()
+        hi.append(q)
+    return lo[:-1] + hi[:-1]
+
+
+def sheet_ring(view, own, buf):
+    """The sheet's own part of the page: round its own trails (not the connectors), buf
+    past them"""
+    pts = [view.pt(q[1], q[0]) for r in own if r["kind"] != "connector" for ln in r["lines"] for q in ln]
+    h = hull(pts)
+    return hull([(x + buf * math.cos(a), y + buf * math.sin(a)) for x, y in h
+                 for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)])
+
+
+def fade_outside(page, ring):
+    sh = page.new_shape()
+    sh.draw_rect(page.rect)
+    sh.draw_polyline(ring + [ring[0]])
+    sh.finish(color=None, fill=(1, 1, 1), fill_opacity=SHEET_FADE, even_odd=True, closePath=True, width=0)
+    sh.commit()
+
+
+def inside(ring, x, y):
+    """Whether (x, y), arrays, are inside ring (even-odd)"""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    out = np.zeros(np.broadcast(x, y).shape, bool)
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if y1 == y2:
+            continue
+        hit = ((y1 > y) != (y2 > y)) & (x < x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+        out ^= hit
+    return out
+
+
+def clear_outside(taken, ring):
+    """The faded part counts as empty, so the legend and the rest go there first"""
+    H, W = taken.a.shape
+    Y, X = np.mgrid[0:H, 0:W]
+    out = ~inside(ring, (X + 0.5) * taken.res, (Y + 0.5) * taken.res)
+    taken.a[out] = False
+    if taken.keep is not None:
+        taken.keep[out] = False
+
+
+def leaving_labels(page, fonts, taken, view, leaving, ring, size):
+    """Where a connector leaves the sheet's part for another's: "to" the loop it goes to,
+    in italic, just past the edge of the fade"""
+    kt = size["text"]
+    fs = 13 * kt
+    lab = Labeler(page, fonts, taken, "m")
+    done, rects = [], []
+    for r, to in leaving:
+        for ln in r["lines"]:
+            p = view.pts([(q[1], q[0]) for q in ln])
+            ins = inside(ring, [q[0] for q in p], [q[1] for q in p])
+            for i in range(1, len(p)):
+                if ins[i - 1] == ins[i]:
+                    continue
+                o, q = (p[i], p[i - 1]) if ins[i - 1] else (p[i - 1], p[i])   # o outside, q in
+                if not (0 <= o[0] <= view.w and 0 <= o[1] <= view.h):
+                    continue
+                if any(n == to and math.hypot(o[0] - a, o[1] - b) < fs * 8 for n, a, b in done):
+                    continue
+                done.append((to, o[0], o[1]))
+                text = "to the %s" % (to[4:] if to.startswith("The ") else to)
+                w = fonts.width(text, "ital", fs)
+                dx, dy = o[0] - q[0], o[1] - q[1]
+                x = o[0] + fs * 0.6 if dx >= 0 else o[0] - w - fs * 0.6
+                y = o[1] + (fs * 1.2 if dy > 0 else -fs * 0.5)
+                x = min(max(x, 2), view.w - w - 2)
+                lab.text(x, y, text, "ital", fs, INK)
+                rects.append((x - 2, y - fs, x + w + 2, y + fs * 0.4))
+    lab.flush()
+    return rects
+
+
+def locator(page, lab, fonts, x0, y0, w, plan, view, own, sheet, size):
+    """The whole forest, small, in a box: its loops and the Main Trail grey, this sheet's
+    in their colors, the sheet's map outlined; returns its height (with page None, only
+    that)"""
+    kt, kl = size["text"], size["line"]
+    fs = 11 * kt
+    pad = fs * 0.8
+    routes = [r for r in plan["forest"]["routes"] if r["kind"] in ("loop", "trail")]
+    lats = [q[0] for r in routes for ln in r["lines"] for q in ln]
+    lons = [q[1] for r in routes for ln in r["lines"] for q in ln]
+    box = (min(lons), min(lats), max(lons), max(lats))
+    small = View(box, w - 2 * pad, 10 ** 6)
+    bh = (box[3] - box[1]) * small.ky * small.s
+    small = View(box, w - 2 * pad, bh)
+    h = bh + 2 * pad + fs * 1.6
+    if page is None:
+        return h
+    sh = page.new_shape()
+    sh.draw_rect(pymupdf.Rect(x0, y0, x0 + w, y0 + h))
+    sh.finish(color=(0.5, 0.5, 0.5), fill=(1, 1, 1), width=0.8 * kl)
+    sh.commit()
+    ox, oy = x0 + pad, y0 + pad + fs * 1.6
+    mine = {r["key"] for r in own}
+    for grey in (True, False):
+        sh = page.new_shape()
+        for r in routes:
+            if (r["key"] in mine) == grey:
+                continue
+            for ln in r["lines"]:
+                pts = [(ox + a, oy + b) for a, b in small.pts([(q[1], q[0]) for q in ln])]
+                sh.draw_polyline(pts)
+                sh.finish(color=(0.7, 0.7, 0.7) if grey else rgb(r["color"]), width=(0.9 if grey else 1.5) * kl / 0.42,
+                          closePath=False, lineCap=1, lineJoin=1)
+        sh.commit()
+    west, south, east, north = view.box()
+    a, b = small.pt(west, north)
+    c, d = small.pt(east, south)
+    sh = page.new_shape()
+    sh.draw_rect(pymupdf.Rect(max(ox + a, x0 + 1), max(oy + b, oy - pad * 0.5), min(ox + c, x0 + w - 1), min(oy + d, y0 + h - 1)))
+    sh.finish(color=INK, width=1.0 * kl / 0.42)
+    sh.commit()
+    lab.text(x0 + pad, y0 + pad + fs * 0.8, "THIS SHEET, IN THE FOREST", "bold", fs * 0.9, BAND_DARK, halo=False)
+    return h
+
+
+def sheet_page(size):
+    """A sheet's letter page, upright or sideways: whichever shows its part bigger"""
+    with open(os.path.join(PROJ, size["plan"]), encoding="utf-8") as fh:
+        own, _ = sheet_routes(json.load(fh), size["sheet"]["areas"])
+    west, south, east, north = sheet_box(own)
+    bw, bh = (east - west) * 82000, (north - south) * 111000
+    fit = lambda w, h: min((w - 0.5) / bw, (h - 1.6) / bh)
+    return (8.5, 11) if fit(8.5, 11) >= fit(11, 8.5) else (11, 8.5)
+
+
 def build_one(ints, trails, region, out_dir, size, fonts):
     PW, PH = size["page"][0] * 72, size["page"][1] * 72
     kt, kl = size["text"], size["line"]
     m = 0.5 * 72 * (0.6 if kt < 1 else 1)
     band_h = 1.55 * 72 * kt
-    foot_h = 0.6 * 72 * kt
+    foot_h = 0.6 * 72 * kt * (1.4 if size.get("sheet") else 1)
     frame = pymupdf.Rect(m, m + band_h + 0.12 * 72 * kt, PW - m, PH - m - foot_h)
-    view = View(forest_box(ints), frame.width, frame.height)
     plan = None
     if size.get("plan"):
         with open(os.path.join(PROJ, size["plan"]), encoding="utf-8") as fh:
             plan = json.load(fh)
+    sheet = size.get("sheet")
+    own, leaving = sheet_routes(plan, sheet["areas"]) if sheet else (None, None)
+    view = View(sheet_box(own) if sheet else forest_box(ints), frame.width, frame.height)
     data = map_data(ints, trails, region, view, plan)
+    if sheet:
+        data["plan_routes"] = [r for r in own if r["kind"] in ("loop", "trail")] + \
+            [r for r in plan["forest"]["routes"] if r["kind"] not in ("loop", "trail")]
 
     # The map on a page of its own, the frame's size, placed into the frame (cut off there)
     mdoc = pymupdf.open()
     mpage = mdoc.new_page(width=frame.width, height=frame.height)
     taken = draw_map(mpage, view, data, size, fonts)
+    if sheet:
+        ring = sheet_ring(view, own, SHEET_BUF)
+        fade_outside(mpage, ring)
+        clear_outside(taken, ring)
+        leaving_rects = leaving_labels(mpage, fonts, taken, view, leaving, ring, size)
+        # in the legend: the sheet's own loops, and any other drawn in its own part (sharing a stretch)
+        near = {r["key"] for r in plan["forest"]["routes"] if r["kind"] in ("loop", "trail") and any(
+            inside(ring, [x for x, _ in view.pts([(q[1], q[0]) for q in ln])], [y for _, y in view.pts([(q[1], q[0]) for q in ln])]).any()
+            for ln in r["lines"])}
+        mine = {r["key"] for r in own}
+        data["plan_routes"] = [r for r in plan["forest"]["routes"] if r["kind"] in ("loop", "trail") and r["key"] in mine | near] + \
+            [r for r in plan["forest"]["routes"] if r["kind"] not in ("loop", "trail")]
     doc = pymupdf.open()
     page = doc.new_page(width=PW, height=PH)
     page.show_pdf_page(frame, mdoc, 0)
@@ -1556,6 +1800,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     import plans
     sub = ("The %s: %s" % (plans.LOOPS, plans.status("LOOPS")) if plan else
            "Holliston  \u00b7  Hopkinton  \u00b7  Milford")
+    if sheet:
+        sub = "The %s  \u00b7  %s" % (sheet["loops"], sub)
     ss = 20 * kt
     sw = fonts.width(sub, "reg", ss, ss * 0.12)
     sx = (PW - sw) / 2
@@ -1566,20 +1812,51 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     # Legend and scale in the emptiest corners of the map
     lw = legend(None, lab, fonts, 0, 0, data, region, size)
     inset = 0.25 * 72 * kt
-    corner, cx, cy = emptiest_corner(taken, view.w, view.h, lw.width + inset, lw.height + inset)
-    lx = frame.x0 + (inset if corner[1] == "l" else cx)
-    ly = frame.y0 + (inset if corner[0] == "t" else cy)
-    legend(page, lab, fonts, lx, ly, data, region, size)
     sb_w, sb_h = 0.3 * view.w, 70 * kt
-    corner2, cx2, cy2 = emptiest_corner(taken, view.w, view.h, sb_w, sb_h, avoid=(corner,))
-    sx0 = frame.x0 + (inset if corner2[1] == "l" else cx2 + inset)
-    sy0 = frame.y0 + (inset + 20 * kt if corner2[0] == "t" else cy2 + 18 * kt)
+    placed = list(leaving_rects) if sheet else []
+
+    def spot_for(cw, ch, what):
+        """On a sheet: where a box covers none of its own trails and signs (the faded rest
+        counts as free) nor what's placed already"""
+        found = clearest_spot(taken, view.w, view.h, cw, ch, placed)
+        if found is None:
+            print("  no clear room on the %s for its %s" % (size["name"], what))
+            _, x, y = emptiest_corner(taken, view.w, view.h, cw, ch)
+            return x, y
+        placed.append((found[1], found[2], found[1] + cw, found[2] + ch))
+        return found[1], found[2]
+
+    if sheet:
+        # the legend smaller till it fits clear of the sheet's own trails
+        for f in (1, 0.85, 0.72):
+            lsize = dict(size, text=kt * f, line=kl * f)
+            lw = legend(None, lab, fonts, 0, 0, data, region, lsize)
+            if clearest_spot(taken, view.w, view.h, lw.width + inset, lw.height + inset, placed):
+                break
+        x, y = spot_for(lw.width + inset, lw.height + inset, "legend")
+        lx, ly = frame.x0 + x + inset / 2, frame.y0 + y + inset / 2
+        legend(page, lab, fonts, lx, ly, data, region, lsize)
+        x, y = spot_for(sb_w, sb_h, "scale")
+        sx0, sy0 = frame.x0 + x + 8 * kt, frame.y0 + y + 22 * kt
+    else:
+        corner, cx, cy = emptiest_corner(taken, view.w, view.h, lw.width + inset, lw.height + inset)
+        lx = frame.x0 + (inset if corner[1] == "l" else cx)
+        ly = frame.y0 + (inset if corner[0] == "t" else cy)
+        legend(page, lab, fonts, lx, ly, data, region, size)
+        corner2, cx2, cy2 = emptiest_corner(taken, view.w, view.h, sb_w, sb_h, avoid=(corner,))
+        sx0 = frame.x0 + (inset if corner2[1] == "l" else cx2 + inset)
+        sy0 = frame.y0 + (inset + 20 * kt if corner2[0] == "t" else cy2 + 18 * kt)
     sh = page.new_shape()
     sh.draw_rect(pymupdf.Rect(sx0 - 8 * kt, sy0 - 22 * kt, sx0 + sb_w - inset, sy0 + 40 * kt))
     sh.finish(color=None, fill=(1, 1, 1), fill_opacity=0.85, width=0)
     sh.commit()
     end = scale_bar(page, lab, fonts, sx0, sy0, view, size)
     north_arrow(page, min(end + 22 * kt, sx0 + sb_w - inset - 26 * kt), sy0 + 6 * kt, 17 * kt, size)
+    if sheet:
+        loc_w = 1.2 * 72
+        loc_h = locator(None, lab, fonts, 0, 0, loc_w, plan, view, own, sheet, size)
+        x, y = spot_for(loc_w + inset, loc_h + inset, "small map")
+        locator(page, lab, fonts, frame.x0 + x + inset / 2, frame.y0 + y + inset / 2, loc_w, plan, view, own, sheet, size)
 
     # More information (the kiosk flyers, short): at the top right, or else where there's room
     info = False
@@ -1616,6 +1893,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
               "conservation land from MassGIS." % format(int(round(view.scale(), -2)), ","))
     fy = frame.y1 + foot_h * 0.5
     lab.text(frame.x0, fy, left, "reg", fs, INK, halo=False)
+    if frame.x0 + fonts.width(left, "reg", fs) + fs * 3 > frame.x1 - fonts.width(right, "bold", fs):
+        fy += fs * 1.25
     lab.text(frame.x1 - fonts.width(right, "bold", fs), fy, right, "bold", fs, INK, halo=False)
     if temp:
         fy += fs * 1.25
@@ -1625,7 +1904,8 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     lab.flush()
     path = os.path.join(out_dir, size["file"])
     import plans
-    doc.set_metadata({"title": "Upper Charles Forest Trail Map" + (": the %s" % plans.LOOPS if plan else ""),
+    doc.set_metadata({"title": "Upper Charles Forest Trail Map" + (": the %s" % plans.LOOPS if plan else "") +
+                      (", the %s" % sheet["loops"] if sheet else ""),
                       "subject": "Holliston, Hopkinton and Milford, MA",
                       "creator": "pdf_map.py (Quinobequin)"})
     try:
@@ -1643,6 +1923,8 @@ def build(ints, trails, region, out_dir, sizes=None):
         if size.get("plan") and not os.path.exists(os.path.join(PROJ, size["plan"])):
             print("  WARNING: no %s, so no %s" % (size["plan"], size["file"]))
             continue
+        if size.get("sheet"):
+            size = dict(size, page=sheet_page(size))
         path, scale = build_one(ints, trails, region, out_dir, size, fonts)
         if not path:
             continue

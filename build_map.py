@@ -593,14 +593,16 @@ PAGE_CSS = COMMON_CSS + """
   .sample-id { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .sample-id .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
   /* a sign on the top of its post, to scale: a 4x4's 3.5 in face is the plate's width (46 px) */
-  .postwrap { position: relative; width: 250px; margin: 4px auto 0; padding: 8px 0 26px; display: flex; flex-direction: column; align-items: stretch; }
+  .postwrap { position: relative; width: 223px; margin: 4px auto 0; padding: 8px 0 26px; display: flex; flex-direction: column; align-items: stretch; }
   .postwrap .postbar { position: absolute; top: 0; bottom: 0; left: 50%; width: 46px; margin-left: -23px; border-radius: 2px 2px 0 0;
     background: linear-gradient(#8a6a42, #9c7a4f 6px, #9c7a4f 75%, rgba(156, 122, 79, 0)); }
   .postwrap > :not(.postbar) { position: relative; }
   /* the numbered post's number, as it's routed into the wood (digits.json) */
   .postwrap .postnum { align-self: center; display: flex; gap: 3px; margin: 0 0 8px; }
   .postwrap .postnum svg { display: block; overflow: visible; }
-  .postwrap .blade { min-width: 0; }
+  /* to scale as the plates (13.1 px an inch): a blade 3 x 17 in, as the Land Trust's at W1
+     (Jason's hand for scale, 2026-12-14; to be measured) */
+  .postwrap .blade { min-width: 0; height: 39px; box-sizing: border-box; }
   .postwrap .sample-id, .postwrap .sample-logo { align-self: center; }
   .sample-logo img { max-width: 40px; max-height: 40px; display: block; }
   .sample-logo img.trustees { max-height: 26px; }   /* its tall "t" looked huge at full size (Jason) */
@@ -771,11 +773,18 @@ def loops_section_html():
         logos(posts[i].get("logos", []))) for i in samples)
     n_cuts = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role", "cross") == "cross")
     n_ext = sum(1 for r in f["routes"] if r["kind"] == "cut" and r.get("role") == "extension")
-    return head + """  <h3>Print the Map</h3>
+    return head + """  <h3 id="loops-print">Print the Map</h3>
   <p>The %s as a map to print, made fresh with every change to it:</p>
   <ul style="margin:8px 0 8px 20px">
     <li><a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a> (tabloid, for a printer at
     home or the office)</li>
+    <li>Letter, a sheet for each loop, about twice the tabloid&rsquo;s scale (to hand out at a
+    trailhead or print at home): <a href="upper_charles_map_plan_college_rock.pdf">College Rock</a>,
+    <a href="upper_charles_map_plan_beaver_brook.pdf">Beaver Brook</a>,
+    <a href="upper_charles_map_plan_adams.pdf">Adams</a>,
+    <a href="upper_charles_map_plan_middle.pdf">Middle</a>,
+    <a href="upper_charles_map_plan_rocky_woods.pdf">Rocky Woods and the Main Trail</a>,
+    <a href="upper_charles_map_plan_fairbanks.pdf">Fairbanks</a></li>
   </ul>
 
   <h3>Blazing Philosophy</h3>
@@ -892,7 +901,8 @@ def two_plans_html(rows):
             '<a href="blaze_plan/">The plan&rsquo;s map</a>, with every signpost; <a href="blaze_plan/">the loops</a>'),
         row("To print", '<a href="upper_charles_map_11x17.pdf">11 &times; 17 in</a>, '
             '<a href="upper_charles_map.pdf">24 &times; 36 in poster</a>',
-            '<a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>'),
+            '<a href="upper_charles_map_plan_11x17.pdf">11 &times; 17 in</a>; letter, '
+            '<a href="#loops-print">a sheet for each loop</a>'),
         row("Owners", '<a href="owners.html">Owner report</a>', '<a href="blaze_plan/owners.html">Owner report</a>'),
         row("More", '<a href="#zones-plan">The %s, below</a>' % Z, '<a href="#loops-plan">The %s, below</a>' % L))
 

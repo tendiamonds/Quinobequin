@@ -100,7 +100,8 @@ there's no test suite yet (NOTES.md).
 - **The PDF maps** (`pdf_map.py`, called by the build): the forest as a 24 x 36 in kiosk
   poster (with a More information panel: the kiosk flyers, short) and an 11 x 17,
   `upper_charles_map*.pdf` (NOTES item 15); and an 11 x 17 of the Blazed Loops Plan
-  (`upper_charles_map_plan_11x17.pdf`, from `blaze_plan/plan.json`: NOTES item 16).
+  (`upper_charles_map_plan_11x17.pdf`, from `blaze_plan/plan.json`: NOTES item 16), and
+  a letter sheet of it for each loop (`upper_charles_map_plan_<loop>.pdf`).
 - **Two sign plans, by name** (`plans.py`): the **Numbered Zones Plan** (the map's numbered
   signs and zones) and the **Blazed Loops Plan** (`blaze_plan/`). Pages say each by name
   and refer to each other; About compares them. **Neither is adopted or being signed:
