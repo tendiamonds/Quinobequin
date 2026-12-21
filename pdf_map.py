@@ -1002,6 +1002,15 @@ def plan_bands(plan, view):
         if r["kind"] != "connector":
             for ln in r["lines"]:
                 sharing[key(ln)].append(i)
+    # each on the side its loop lies (review.py's inside: 1, its loop to the line's left as it
+    # runs), left first, as the plan's page
+    def side_of(j, k):
+        R = routes[j]
+        li = next(x for x, l2 in enumerate(R["lines"]) if key(l2) == k)
+        s = (R.get("inside") or [0] * len(R["lines"]))[li]
+        return s if tuple(R["lines"][li][0]) <= tuple(R["lines"][li][-1]) else -s
+    for k in sharing:
+        sharing[k].sort(key=lambda j: -side_of(j, k))
     out = []
     for i, r in enumerate(routes):
         for ln in r["lines"]:
@@ -1011,7 +1020,7 @@ def plan_bands(plan, view):
                 out.append(("connector", a, b, pts, None))
                 continue
             by = sharing[key(ln)]
-            if len(by) > 1 and tuple(ln[0]) > tuple(ln[-1]):
+            if len(by) > 1 and tuple(ln[0]) > tuple(ln[-1]):   # each shared line one way, as on the page
                 ln = ln[::-1]
             pts = view.pts([(q[1], q[0]) for q in ln])
             out.append((r["kind"], rgb(r["color"]), None, pts, (by.index(i), len(by)) if len(by) > 1 else None))

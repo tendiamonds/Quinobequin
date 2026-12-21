@@ -6,6 +6,7 @@ With --public, the plan alone (no use counts, which are never published), for
 blaze_plan/index.html, and the plan's data as PLAN.json."""
 import json
 import os
+import math
 import sys
 from collections import defaultdict
 
@@ -45,6 +46,105 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
         if r.get("ends"):
             o["ends"] = r["ends"]
         return o
+
+    def with_sides(routes):
+        """On a stretch blazed trails share, each one's blaze on the side its loop lies
+        (Jason, 2026-12-21: the College Rock Loop's purple north of the Beaver Brook Loop's
+        yellow on Gulley): a loop's "inside", for each line, 1 where its inside is to the
+        line's left as it runs (on the ground, north up), -1 to its right; 0 for a line
+        no other trail shares, or a trail not a loop (the renderers put it on the other side)"""
+        key = lambda ln: (min(tuple(ln[0]), tuple(ln[-1])), max(tuple(ln[0]), tuple(ln[-1])), len(ln))
+        count = {}
+        for r in routes:
+            if r["kind"] != "connector":
+                for ln in r["lines"]:
+                    count[key(ln)] = count.get(key(ln), 0) + 1
+        for r in routes:
+            if r["kind"] == "connector":
+                continue
+            c = math.cos(math.radians(r["lines"][0][0][0]))
+            xy = lambda q: (q[1] * c, q[0])
+            segs = [(xy(a), xy(b)) for ln in r["lines"] for a, b in zip(ln, ln[1:])]
+
+            def inside(x, y):
+                n = 0
+                for (x1, y1), (x2, y2) in segs:
+                    if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                        n += 1
+                return n % 2 == 1
+
+            sides = []
+            for ln in r["lines"]:
+                if r["kind"] != "loop" or count[key(ln)] < 2:
+                    sides.append(0)
+                    continue
+                i = max(1, len(ln) // 2)
+                (x1, y1), (x2, y2) = xy(ln[i - 1]), xy(ln[i])
+                d = math.hypot(x2 - x1, y2 - y1) or 1e-12
+                e = 3 / 111000          # 3 m to the left of the line's middle
+                mx, my = (x1 + x2) / 2 - (y2 - y1) / d * e, (y1 + y2) / 2 + (x2 - x1) / d * e
+                sides.append(1 if inside(mx, my) else -1)
+            if any(sides):
+                r["inside"] = sides
+
+        # A stretch shared by trails that aren't all loops (Miller Hill's): each on the side it
+        # goes off to where they fork (Jason, 2026-12-21), by how far left it turns there, at
+        # the end where they differ most; on the line as each has it
+        groups = defaultdict(list)
+        for i, r in enumerate(routes):
+            if r["kind"] != "connector":
+                for li, ln in enumerate(r["lines"]):
+                    groups[key(ln)].append((i, li))
+        c = math.cos(math.radians(routes[0]["lines"][0][0][0])) if routes and routes[0]["lines"] else 1
+        xy = lambda q: (q[1] * c, q[0])
+        far = lambda ln, k=3: ln[min(k, len(ln) - 1)]    # a few points along, for a steadier direction
+
+        def turn(i, k, at, came):
+            """Route i, walking its shared stretch on from point at (arriving from came), till
+            it leaves the stretch: how far left it turns there (radians), None if it ends"""
+            r = routes[i]
+            seen = set()
+            while True:
+                nxt = [ln for ln in r["lines"] if key(ln) not in seen and key(ln) != k and
+                       (tuple(ln[0]) == at or tuple(ln[-1]) == at)]
+                if not nxt:
+                    return None
+                ln = nxt[0] if tuple(nxt[0][0]) == at else nxt[0][::-1]
+                if len(groups[key(ln)]) > 1 and {g for g, _ in groups[key(ln)]} == {g for g, _ in groups[k]}:
+                    seen.add(key(ln))
+                    came, at = ln[-2], tuple(ln[-1])
+                    continue
+                (x0, y0), (x1, y1), (x2, y2) = xy(came), xy(at), xy(far(ln))
+                d, v = (x1 - x0, y1 - y0), (x2 - x1, y2 - y1)
+                return math.atan2(d[0] * v[1] - d[1] * v[0], d[0] * v[0] + d[1] * v[1])
+
+        for k, members in groups.items():
+            if len(members) < 2 or all(routes[i]["kind"] == "loop" for i, _ in members):
+                continue
+            a0, a1 = k[0], k[1]                              # the line as keyed: from a0 to a1
+            fwd = lambda i, li: tuple(routes[i]["lines"][li][0]) == a0
+            line = lambda i, li: routes[i]["lines"][li] if fwd(i, li) else routes[i]["lines"][li][::-1]
+            ends = []
+            for at_end in (True, False):
+                t = []
+                for i, li in members:
+                    ln = line(i, li)
+                    if at_end:
+                        a = turn(i, k, a1, ln[-2])
+                    else:
+                        a = turn(i, k, a0, ln[1])
+                        a = None if a is None else -a        # walking back: its left is the line's right
+                    t.append(a)
+                if all(x is not None for x in t):
+                    ends.append((max(t) - min(t), t))
+            if not ends:
+                continue
+            _, t = max(ends)
+            for (i, li), a in zip(members, t):
+                r = routes[i]
+                r.setdefault("inside", [0] * len(r["lines"]))
+                r["inside"][li] = round(a if fwd(i, li) else -a, 3)
+        return routes
 
     def north_to_south(routes):
         """The forest's routes listed north to south (Jason, 2026-12-21): the loops and the
@@ -157,13 +257,13 @@ def main(heat, forest_p, hm_p, design_p, out, public=False, plan_out=None):
         stats["use"] = round(100 * sum(net.heat[e] * net.edges[e]["len"] for e in blazed) /
                              sum(net.heat[e] * net.edges[e]["len"] for e in forest_edges))
     data = {"trails": trails,
-            "forest": {"routes": north_to_south([route_json(r) for r in fo["routes"]]), "posts": posts_json(fo["posts"], fo["routes"]),
+            "forest": {"routes": with_sides(north_to_south([route_json(r) for r in fo["routes"]])), "posts": posts_json(fo["posts"], fo["routes"]),
                        "options": opts, "stats": stats},
-            "M": {"routes": [route_json(r) for r in hm["M"]["routes"]], "posts": posts_json(hm["M"]["posts"], hm["M"]["routes"]),
+            "M": {"routes": with_sides([route_json(r) for r in hm["M"]["routes"]]), "posts": posts_json(hm["M"]["posts"], hm["M"]["routes"]),
                   "unblazed_km": round(hm["M"]["unblazed_m"] / 1000, 1)},
-            "H": {"routes": [route_json(r) for r in hm["H"]["routes"]], "posts": posts_json(hm["H"]["posts"], hm["H"]["routes"]),
+            "H": {"routes": with_sides([route_json(r) for r in hm["H"]["routes"]]), "posts": posts_json(hm["H"]["posts"], hm["H"]["routes"]),
                   "unblazed_km": round(hm["H"]["unblazed_m"] / 1000, 1)},
-            "W": {"routes": [route_json(r) for r in hm["W"]["routes"]], "posts": posts_json(hm["W"]["posts"], hm["W"]["routes"])}}
+            "W": {"routes": with_sides([route_json(r) for r in hm["W"]["routes"]]), "posts": posts_json(hm["W"]["posts"], hm["W"]["routes"])}}
     data["public"] = public
     html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_template.html"), encoding="utf-8").read()
     html = html.replace("<!--ROBOTS-->", "")      # the About page links to it

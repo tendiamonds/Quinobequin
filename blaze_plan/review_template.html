@@ -131,7 +131,13 @@
 const D = /*DATA*/null;
 const map = L.map('map', {zoomControl: true});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', opacity: 0.45}).addTo(map);
+// under the trails' lines, in order: a picked trail's white glow, then every trail's dark
+// edge (a shared stretch's one edge for both), so neither ever covers a line (Jason, 2026-12-21:
+// the edge was over the other half of a double blaze, or not, by which trail drew it)
+map.createPane('selhalo').style.zIndex = 380;
+map.createPane('casing').style.zIndex = 390;
 let layer = L.layerGroup().addTo(map), base = L.layerGroup().addTo(map), halo = L.layerGroup().addTo(map);
+let casings = [];   // each edge and the routes it's under: {pl, owners}
 let cur = 'forest', byRoute = [], postMarks = [], sel = null;   // the view; each route's lines; the picked route
 let wayOn = null;                                               // the way out whose signs are shown
 const ARROW = {ahead: '↑', left: '←', right: '→', back: '↓', 'ahead-left': '↖', 'ahead-right': '↗', 'back-left': '↙', 'back-right': '↘',
@@ -437,7 +443,7 @@ function offsetLine(ln, px) {
 map.on('zoomend', () => sideBySide.forEach(o => o.pl.setLatLngs(offsetLine(o.ln, o.px))));
 function draw(v) {
   layer.clearLayers(); halo.clearLayers();
-  cur = v; sel = null; postMarks = []; wayOn = null; selPost = null; hovered = []; sideBySide = [];
+  cur = v; sel = null; postMarks = []; wayOn = null; selPost = null; hovered = []; sideBySide = []; casings = [];
   const V = D[v], all = [];
   byRoute = V.routes.map(() => []);
   const sharing = {};
@@ -452,25 +458,35 @@ function draw(v) {
       byRoute[i].push(pl.addTo(layer));
       return pl;
     };
+    const edge = (ln, weight, owners) => {
+      const pl = L.polyline(ln, {color: '#222', weight, opacity: 0.6, pane: 'casing'}).addTo(layer);
+      pl.base = 0.6;
+      pl.on('click', e => { L.DomEvent.stopPropagation(e); showRoute(owners[0]); });
+      casings.push({pl, owners});
+    };
     for (const ln of r.lines) {
       all.push(...ln);
       if (r.kind === 'connector') {
         const a = (r.ends && r.ends[0].color) || '#444', b = (r.ends && r.ends[1].color) || '#444';
-        add(L.polyline(ln, {color: '#222', weight: 7, opacity: 0.6}));
+        edge(ln, 7, [i]);
         add(L.polyline(ln, {color: a, weight: 5}));
         add(L.polyline(ln, {color: b, weight: 5, dashArray: '10 10'}).bindTooltip(r.name));
       } else {
-        const by = sharing[lineKey(ln)], n = by.length, k = by.indexOf(i);
-        const w = n > 1 ? 4 : r.kind === 'cut' ? 4 : 6;
-        // each of the trails sharing it on its own side, the same side whichever way its line runs
+        const w = (sharing[lineKey(ln)] || []).length > 1 ? 4 : r.kind === 'cut' ? 4 : 6;
+        // each of the trails sharing it on its own side, the same side whichever way its line runs:
+        // its loop's side (review.py's inside: 1 its loop to the left as it runs), left first
         const fwd = ln[0].join() <= ln[ln.length - 1].join(), own = fwd ? ln : ln.slice().reverse();
+        const sideOf = j => { const R = V.routes[j], li = R.lines.findIndex(x => lineKey(x) === lineKey(ln));
+          const s = (R.inside || [])[li] || 0, f = R.lines[li][0].join() <= R.lines[li][R.lines[li].length - 1].join();
+          return f ? s : -s; };
+        const by = sharing[lineKey(ln)].slice().sort((a, b) => sideOf(b) - sideOf(a)), n = by.length, k = by.indexOf(i);
         const px = (k - (n - 1) / 2) * w;
         const put = (opts, tip) => {
           const pl = L.polyline(n > 1 ? offsetLine(own, px) : ln, opts);
           if (n > 1) sideBySide.push({pl, ln: own, px});
           return add(tip ? pl.bindTooltip(tip) : pl);
         };
-        if (k === 0) add(L.polyline(ln, {color: '#222', weight: n * w + 2, opacity: 0.6}));
+        if (k === 0) edge(ln, n * w + 2, by);
         const tri = (r.blaze || '').includes('triangle');
         const dash = tri ? '9 7' : (r.blaze || '').includes('dot') ? '1 7' : null;
         // triangles: long square dashes on white, so they don't read as a solid line (Jason, 2026-12-15)
@@ -534,10 +550,11 @@ function pick(i) {
   sel = sel === i ? null : i;
   halo.clearLayers();
   byRoute.forEach((pls, j) => pls.forEach(pl => pl.setStyle({opacity: sel === null || j === sel ? pl.base : pl.base * 0.2})));
+  casings.forEach(c => c.pl.setStyle({opacity: sel === null || c.owners.includes(sel) ? c.pl.base : c.pl.base * 0.2}));
   document.querySelectorAll('#panel tr.pick').forEach(tr => tr.classList.toggle('sel', +tr.dataset.i === sel));
   if (sel === null) return;
   const r = D[cur].routes[sel];
-  for (const ln of r.lines) L.polyline(ln, {color: '#fff', weight: 15, opacity: 0.95, interactive: false}).addTo(halo);
+  for (const ln of r.lines) L.polyline(ln, {color: '#fff', weight: 15, opacity: 0.95, interactive: false, pane: 'selhalo'}).addTo(halo);
   byRoute[sel].forEach(pl => pl.bringToFront());
   postMarks.forEach(mk => mk.bringToFront());
   const b = L.latLngBounds(r.lines.flat());

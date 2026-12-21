@@ -855,7 +855,18 @@ date as things change; dates are when something was learned or decided.
     colors are), on the PDF (`plan_bands`, `offset_line` in pdf_map.py) and the plan's
     page (`offsetLine` in review_template.html, redrawn at each zoom): Gulley, the Middle
     and Adams Loops' A7-A8, and Miller Hill's White Trail with the Orange (M4-M6) and the
-    Blue Triangle (M6-M8).
+    Blue Triangle (M6-M8). Each color on the side its loop lies (Jason, same day): on
+    Gulley the College Rock Loop's purple north of the Beaver Brook Loop's yellow, on A7-A8
+    the Adams Loop's blue east of the Middle Loop's red (`with_sides` in review.py, each
+    loop's `inside` in plan.json, by which side of the line is inside its ring; both
+    renderers sort by it). Where they aren't all loops (Miller Hill's), each on the side it
+    goes off to where they fork (Jason, same day), by how far left it turns there, at the
+    end where they differ most: the Orange west of the White on M4-M6 (it goes north at M4,
+    the White east), the Blue Triangle west of it on M6-M8 (on southwest at M8, the White east).
+    On the page, the trails' dark edges are in a pane of their own under every line (a
+    shared stretch's one edge for both trails), and a picked trail's white glow under
+    that (Jason, same day: the edge had been over the other half, or the glow, by which
+    trail drew it): a picked loop on a shared stretch, its half bright, the other faded.
     **North to south** (Jason, same day: the lists' order was hard to follow): the forest's
     routes are listed north to south (`north_to_south` in review.py, so plan.json, the
     page's lists, the PDF's legend and About's table): the loops and the Main Trail by
