@@ -753,6 +753,8 @@ date as things change; dates are when something was learned or decided.
     post with a ruler in inches off the ground, every post a 12 in scale bar. The post and
     the ground drawn there as SVG, not CSS gradients (Jason, same day: post 4 printed with
     them white, a printer leaving backgrounds out); checked printed with backgrounds off.
+    The ground there solid, its line a solid strip (no fade, no border: its faded dirt
+    didn't print, Jason, same day).
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
     day); Wenakeening's posts could have them too, if it's done there. The logos on a

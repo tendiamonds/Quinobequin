@@ -268,9 +268,13 @@ function printSign(i) {
     e.innerHTML = svgFill('post' + n, stands ? [[0, '#8a6a42', 1], [0.015, '#9c7a4f', 1], [1, '#9c7a4f', 1]]
       : [[0, '#8a6a42', 1], [0.03, '#9c7a4f', 1], [0.75, '#9c7a4f', 1], [1, '#9c7a4f', 0]]);
   });
-  w.document.querySelectorAll('.ground').forEach((e, n) => {
+  // the ground solid, its line a solid strip, no fade (Jason, same day: the faded dirt didn't print)
+  w.document.querySelectorAll('.ground').forEach(e => {
     e.style.background = 'none';
-    e.insertAdjacentHTML('afterbegin', svgFill('dirt' + n, [[0, '#795548', 0.75], [1, '#795548', 0]]));
+    e.style.borderTop = 'none';
+    e.insertAdjacentHTML('afterbegin', '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;display:block" ' +
+      'viewBox="0 0 10 100" preserveAspectRatio="none"><rect width="10" height="100" fill="#bcaaa4"/>' +
+      '<rect width="10" height="10" fill="#4e342e"/></svg>');
   });
 }
 // A post's panel, as the trail map's sign panel: what it is, whose land, its sign, its trails
