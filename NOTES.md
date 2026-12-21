@@ -750,7 +750,9 @@ date as things change; dates are when something was learned or decided.
     measured: the routed digits (drawn 1.8 in tall) and the gaps between blades (0.5 in).
     Each post's panel has **Print it to scale** (`printSign`, Jason, 2026-12-21: better than
     a screenshot): its sign on a letter page of its own at 1:5 (`PRINT_SCALE`), a numbered
-    post with a ruler in inches off the ground, every post a 12 in scale bar.
+    post with a ruler in inches off the ground, every post a 12 in scale bar. The post and
+    the ground drawn there as SVG, not CSS gradients (Jason, same day: post 4 printed with
+    them white, a printer leaving backgrounds out); checked printed with backgrounds off.
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
     day); Wenakeening's posts could have them too, if it's done there. The logos on a
