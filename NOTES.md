@@ -582,7 +582,9 @@ date as things change; dates are when something was learned or decided.
     out (the credit names only the sources a map draws). Linked from the plan's Miller Hill
     and Highland tabs and About's Print the Map. **Wenakeening links to the Land Trust's own
     map** instead (their 2024 PDF, Jason: https://storage.googleapis.com/juniper-media-library/117/2025/12/Wenakeening-map-2024-3.pdf),
-    from the plan's Wenakeening tab and About. Not yet: Miller Hill's kiosk (where?).
+    from the plan's Wenakeening tab and About. Miller Hill has no kiosk, but a couple of
+    trail map boards (Jason, 2026-12-23: what "the kiosk map" in these notes means; they
+    stay off the map).
     **Later, fun** (Jason, 2026-12-23): Teetering Rock (the web map's landmark, R1 in F, by
     `mark`; the PDFs draw no landmarks yet), drawn in the PDF's style. The bridges stay as
     they are (Jason: "great the way they are").
