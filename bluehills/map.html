@@ -193,8 +193,14 @@
     border-radius: 2px; margin: 0 -1px; }
   .seg-dist { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
     font-size: 11px; color: #333; white-space: nowrap; }
-  .seg-bridge { position: absolute; top: 50%; transform: translate(-50%, -50%); line-height: 0; }
-  .seg-bridge svg { display: block; width: 18px; height: 12px; }
+  /* a crossing on the strip, to the strip's scale (Jason, 2026-12-23: on a bridge, you should
+     be on it): at least a few pixels long, centered on its middle */
+  .seg-cross { position: absolute; top: 50%; height: 12px; min-width: 7px; transform: translate(-50%, -50%);
+    box-sizing: border-box; }
+  .seg-cross.bridge { background: repeating-linear-gradient(90deg, #9c7a4f 0 2px, #c8b08a 2px 3.5px);
+    border-top: 2px solid #5d4425; border-bottom: 2px solid #5d4425; }
+  .seg-cross.stones { height: 10px; background: radial-gradient(circle at 50% 50%, #9e9e9e 0 3px, #616161 3px 3.8px, transparent 4px) 0 0 / 8px 10px repeat-x; }
+  .seg-cross.logs { background: repeating-linear-gradient(90deg, #7b5b3a 0 3px, #b08d62 3px 4px); border-radius: 2px; }
   .seg-you { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #1e88e5;
     border: 3px solid #fff; box-shadow: 0 0 0 1px #1e88e5; position: relative; z-index: 1; }
   .seg-you-slot { flex: none; display: flex; position: relative; z-index: 1; }
@@ -2986,8 +2992,9 @@ function showTrailInfo(feature, layer, ll, k) {
     }).join('') + '</td></tr>';
   }
   var crossings = bridgesOn(slices, !ends);
-  var bridges = crossings.filter(function(b) { return b[5] !== "stones"; });
+  var bridges = crossings.filter(function(b) { return !b[5]; });
   var stones = crossings.filter(function(b) { return b[5] === "stones"; });
+  var logs = crossings.filter(function(b) { return b[5] === "logs"; });
   if (bridges.length) {
     html += '<tr><td>' + (bridges.length > 1 ? 'Bridges' : 'Bridge') + '</td><td><div class="blaze-row">' + BRIDGE_SVG + '<div>' +
       bridges.map(function(b) { return b[2] ? b[2] + ' ft' : 'length not measured yet'; }).join(', ') + '</div></div></td></tr>';
@@ -2995,6 +3002,10 @@ function showTrailInfo(feature, layer, ll, k) {
   if (stones.length) {
     html += '<tr><td>Crossing</td><td><div class="blaze-row">' + STONES_SVG + '<div>Stepping stones' +
       (stones.length > 1 ? ' (' + stones.length + ')' : '') + '</div></div></td></tr>';
+  }
+  if (logs.length) {
+    html += '<tr><td>Crossing</td><td><div class="blaze-row">' + LOGS_SVG + '<div>A row of logs' +
+      (logs.length > 1 ? ' (' + logs.length + ')' : '') + '</div></div></td></tr>';
   }
 
   // A few meters of another terrain where a stretch begins or ends isn't worth saying
@@ -4040,7 +4051,8 @@ if (blazeKeys.length) {
 // kind?] stretches (build_map.py's bridges_on_trails), drawn under the trail line like a
 // railroad track: brown planks across it (the posts' brown) and a dark brown rail each
 // side. Stepping stones (kind "stones") are a row of grey stones under it, wider than the
-// line so they show both sides. That's in pixels, so they're drawn again as the zoom
+// line so they show both sides; a row of logs (kind "logs"), thick brown logs across it, no
+// rails. That's in pixels, so they're drawn again as the zoom
 // changes; one too short to see is drawn BRIDGE_MIN_PX long (stones STONE_MIN_PX). Only up
 // close (DETAIL_ZOOM), like the blazes.
 var BRIDGE_TIE_PX = 8, BRIDGE_TIE_STEP_PX = 5, BRIDGE_RAIL_PX = 5.5, BRIDGE_MIN_PX = 14;
@@ -4054,7 +4066,12 @@ var STONES_SVG = '<svg width="20" height="14" viewBox="0 0 20 14" style="vertica
   '<circle cx="3.8" cy="7" r="3.3"/><circle cx="10" cy="7" r="3.3"/><circle cx="16.2" cy="7" r="3.3"/></g>' +
   '<path d="M0 7 H20" stroke="#2c3e50" stroke-opacity="0.6" stroke-width="3"/></svg>';
 Array.prototype.forEach.call(document.querySelectorAll(".legend-bridge"), function(el) { el.innerHTML = BRIDGE_SVG; });
+var LOG_WOOD = "#7b5b3a";
+var LOGS_SVG = '<svg width="20" height="14" viewBox="0 0 20 14" style="vertical-align:middle;flex:none">' +
+  '<path d="M3 1.5V12.5M7.7 1.5V12.5M12.3 1.5V12.5M17 1.5V12.5" stroke="' + LOG_WOOD + '" stroke-width="3.4" stroke-linecap="round"/>' +
+  '<path d="M0 7 H20" stroke="#2c3e50" stroke-opacity="0.6" stroke-width="3"/></svg>';
 Array.prototype.forEach.call(document.querySelectorAll(".legend-stones"), function(el) { el.innerHTML = STONES_SVG; });
+Array.prototype.forEach.call(document.querySelectorAll(".legend-logs"), function(el) { el.innerHTML = LOGS_SVG; });
 var bridgeLayer = L.layerGroup().addTo(map);
 map.createPane("crossingPane").style.zIndex = 390;   // under the trails (the overlay pane, 400)
 
@@ -4106,6 +4123,15 @@ function drawBridge(pts) {
                                   L.extend({}, line, {color: BRIDGE_RAIL, weight: 1.5, lineJoin: "round"})));
 }
 
+function drawLogs(pts) {
+  var logs = evenlyAlong(pts, Math.max(3, Math.round(pxLength(pts) / 6) + 1)).map(function(q) {
+    var nx = -q.u.y * BRIDGE_TIE_PX, ny = q.u.x * BRIDGE_TIE_PX;
+    return [map.layerPointToLatLng(L.point(q.p.x - nx, q.p.y - ny)), map.layerPointToLatLng(L.point(q.p.x + nx, q.p.y + ny))];
+  });
+  bridgeLayer.addLayer(L.polyline(logs, {pane: "crossingPane", interactive: false, opacity: 1, color: LOG_WOOD,
+                                         weight: 4, lineCap: "round"}));
+}
+
 function drawBridges() {
   bridgeLayer.clearLayers();
   if (map.getZoom() < DETAIL_ZOOM) return;
@@ -4120,6 +4146,7 @@ function drawBridges() {
       var pts = sliceTrail(ti, a, z).map(function(ll) { return map.latLngToLayerPoint(ll); });
       if (pts.length < 2) return;
       if (b[5] === "stones") drawStones(pts);
+      else if (b[5] === "logs") drawLogs(pts);
       else drawBridge(pts);
     });
   });
@@ -4542,16 +4569,25 @@ function userPlace(ll) {
   var a = end(ends.before, true), b = end(ends.after, false);
   // The blazes expected between the two ends; no direction here, so none count as against
   var blazes = blazesOn(snap.ti, snap.along - a.dist, snap.along + b.dist).map(function(o) { return {key: o.key}; });
-  // The bridges and stepping stones between the two ends, each by how far its middle is
-  // from you along the trail (+ toward the after end)
+  // The crossings between the two ends, each its two ends by how far they are from you along
+  // the trail (+ toward the after end), and whether you're on it
+  var on = null;
   var crossings = (trailData.features[snap.ti].properties.bridges || []).map(function(br) {
-    return {off: (br[0] + br[1]) / 2 - snap.along, ft: br[2], stones: br[5] === "stones"};
-  }).filter(function(cr) { return cr.off >= -a.dist && cr.off <= b.dist; });
+    var cr = {s0: br[0] - snap.along, s1: br[1] - snap.along, ft: br[2], kind: br[5] || "bridge"};
+    cr.off = (cr.s0 + cr.s1) / 2;
+    cr.away = Math.max(cr.s0, -cr.s1, 0);         // 0 on it
+    if (cr.away <= ON_CROSSING_M && (!on || cr.away < on.away)) on = cr;
+    return cr;
+  }).filter(function(cr) { return cr.s1 >= -a.dist && cr.s0 <= b.dist; });
   // Lay the strip out west to east so it matches the map
   var west = a.ll.lng <= b.ll.lng ? a : b;
   return {type: "seg", trail: snap.name, trailId: trailData.features[snap.ti].properties.id, off: snap.d, left: west, right: west === a ? b : a,
-          tan: snap.tan, afterIsRight: west === a, blazes: blazes, crossings: crossings};
+          tan: snap.tan, afterIsRight: west === a, blazes: blazes, crossings: crossings, on: on};
 }
+
+var ON_CROSSING_M = 2;   // this near a crossing's end (the phone's fix as good as 3 m), you're on it
+var CROSSING_WHAT = {bridge: "Bridge", stones: "Stepping stones", logs: "A row of logs"};
+var CROSSING_ON = {bridge: "on a bridge", stones: "on the stepping stones", logs: "on the row of logs"};
 
 // Which way the strip's "you" marker should point: 1 right, -1 left, 0 no heading
 function stripDir(place) {
@@ -4595,14 +4631,19 @@ function locateHtml(place) {
     var endHtml = function(e) {
       return e.label ? intPill(e.label) : '<span class="int-link seg-end" title="Trail ends here">end</span>';
     };
-    // One side of the strip, from its end to you, with the bridges on it in their places
-    // (sign: which way along the trail that side is, as crossings' off)
+    // One side of the strip, from its end to you, with the crossings on it to its scale (one
+    // you're on, both sides of you), each at least a few pixels (sign: which way along the
+    // trail that side is, as crossings' s0 and s1)
     var partHtml = function(e, sign, youOnRight) {
-      var marks = (place.crossings || []).filter(function(cr) { return sign > 0 ? cr.off >= 0 : cr.off < 0; }).map(function(cr) {
-        var t = Math.min(1, Math.abs(cr.off) / Math.max(e.dist, 1));
-        var what = cr.stones ? 'Stepping stones' : 'Bridge' + (cr.ft ? ', ' + cr.ft + ' ft' : '');
-        return '<span class="seg-bridge" style="left:' + (100 * (youOnRight ? 1 - t : t)).toFixed(1) + '%" title="' + what + '">' +
-          (cr.stones ? STONES_SVG : BRIDGE_SVG) + '</span>';
+      var len = Math.max(e.dist, 1);
+      var marks = (place.crossings || []).map(function(cr) {
+        var d0 = Math.max(0, Math.min(sign * cr.s0, sign * cr.s1)), d1 = Math.min(len, Math.max(sign * cr.s0, sign * cr.s1));
+        if (d1 < d0 || (d1 === 0 && cr !== place.on)) return '';
+        var x0 = 100 * d0 / len, x1 = 100 * d1 / len;
+        var mid = youOnRight ? 100 - (x0 + x1) / 2 : (x0 + x1) / 2;
+        var what = CROSSING_WHAT[cr.kind] + (cr.kind === "bridge" && cr.ft ? ', ' + cr.ft + ' ft' : '');
+        return '<span class="seg-cross ' + cr.kind + '" style="left:' + mid.toFixed(1) + '%;width:' + (x1 - x0).toFixed(1) +
+          '%" title="' + what + '"></span>';
       }).join('');
       return '<div class="seg-part" style="flex-grow:' + Math.max(e.dist, 1) + '">' + marks +
         '<span class="seg-dist">' + formatDist(e.dist) + '</span></div>';
@@ -4616,6 +4657,7 @@ function locateHtml(place) {
         endHtml(place.right) +
       '</div>' +
       '<div class="seg-trail">on <em>' + esc(place.trail) + '</em>' + blazeChipsHtml(place.blazes || []) +
+        (place.on ? ' · ' + CROSSING_ON[place.on.kind] + (place.on.kind === "bridge" && place.on.ft ? ', ' + place.on.ft + ' ft' : '') : '') +
         (place.off > 25 ? ' · about ' + formatDist(place.off) + ' off the trail' : '') + '</div>' +
     '</div>';
   }

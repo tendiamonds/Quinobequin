@@ -25,7 +25,13 @@ date as things change; dates are when something was learned or decided.
 6. **Ideas for another day:** "Save track" as GPX (phones stop GPS with the screen off, so
    tracks have gaps; the map fills them along trails, but it can't replace Strava);
    a direction-up map (Leaflet can't rotate: a plugin like leaflet-rotate, or rotating
-   the container, which turns labels sideways).
+   the container, which turns labels sideways). **The PDF's look for the phone map**
+   (Jason, 2026-12-23, for later): its quiet base (contours, water, wetlands, walls,
+   buildings, conservation tint) as our own basemap tiles under the app's trails, signs and
+   blazes, which stay live; made by pdf_map.py's base drawing, the forest's box only, about
+   zoom 14-19 (a few thousand 256 px tiles, tens of MB), OSM's tiles outside it and farther
+   out. Also works offline once cached. Or drawn live in Leaflet from osm_base.json and the
+   contours (crisper, heavier on a phone).
 7. Expect the conservation commission to ask to rename **Giggity**.
 8. **Bridges on the map** (the point of the bridge reports; on the map since 2026-12-05).
    Every bridge gets reported again on every walk (2026-11-17), so the reports pile up on
@@ -87,7 +93,22 @@ date as things change; dates are when something was learned or decided.
    took both ends at one spot (42.196974,-71.450663, 13 m on), so no length from it. 2026-12-05
    (zone C): The Intro C7–C9, 3 ft (42.188635,-71.501679 to 42.188630,-71.501675), OSM's
    short boardwalk at C7 (8 m from its point); College Rock Run C3–C6 again, 36 ft
-   (42.189322,-71.496283 to 42.189402,-71.496356; 43 ft on 11/15).
+   (42.189322,-71.496283 to 42.189402,-71.496356; 43 ft on 11/15). 2026-12-20: Middle
+   Earth R22–A22, 28 ft (42.175612,-71.499588 to 42.175559,-71.499662). 2026-12-23 (zone R,
+   Middle Earth R22–A22): the 28 ft one again, 20 ft (42.175529,-71.499737 to
+   42.175560,-71.499677; Jason: a re-recording), its ends taken differently, so end to end
+   with the first, not overlapping: both marked `same` in bridges.json (reports marked
+   the same are one bridge, whatever their overlap), now one, 24 ft; and, 150 m east, three back
+   to back, reported as bridges, then by Jason's note: a stone water crossing, 10 ft
+   (`kind` "stones"), a row of logs, 3 ft (**`kind` "logs"**, new: thick brown logs across
+   the trail, no rails, on the map, the strip, the legend, trail details and the PDFs), and
+   a little bridge, 7 ft. Reports group as one crossing only with their own kind (these
+   are 1-3 m apart, within `BRIDGE_SAME_M`). 39 reports make 31.
+   **The you-are-here strip draws crossings to its scale** (Jason, 2026-12-23, on the Main
+   Trail's boardwalk: "I'm on it. That should show"): each a span from end to end (at
+   least 7 px, centered), not an icon at its middle, so on one you're inside it, and the
+   line under the strip says so ("on a bridge, 280 ft", "on the row of logs"); on one
+   means within 2 m of it (`ON_CROSSING_M`), the nearest if two.
 9. **Blue in zone F** (2026-11-17; a route since 2026-11-21): Tonto F3–A16, The Main Trail
    F3–F2 (with the red), Toejam F2–F7, and the Fairbanks Trail F7–F10. Seen on Toejam, and
    just past F7 heading west (twice); nothing seen for the rest of the way, marked anyway as
@@ -475,7 +496,13 @@ date as things change; dates are when something was learned or decided.
     trail, not worth intersections, but may as well connect": junctions, no signs). And
     Condo Rock in R, from Middle Sister to the top (72 m, a dead end: OSM 130212058's
     east end and 1380319243, the top by the lidar at 114 m; Jason: "a trail, at least to
-    the top"; the way around the back, down to Middle Sister again, left off). And from
+    the top"; the way around the back, down to Middle Sister again, left off). And
+    (2026-12-23, Jason's report: "this red trail on OSM seems like the main way now") OSM
+    1380319242, a 39 m cut across Middle Sister's 45 m bend by R22, as a section of Middle
+    Sister (`osm_1380319242`), with junctions 664 (J368) and 665 (J369) at its ends; the
+    old bend kept for now (Jason; Condo Rock starts on it, at J339). The plan rerun from
+    `heat.py`: the Middle-Rocky Woods Connector takes the cut, not the bend (the Middle
+    Loop doesn't come this way); no post or label moved. And from
     a walk (2026-12-05), two OSM paths from The Intro across to the Cliffwalk north of C7
     (1380865701, 1380913339; Jason: "the osm lines to the cliff walk are real trails"):
     four junctions, no labels moved; OSM's 18 m stub west off The Intro at C7
@@ -522,6 +549,43 @@ date as things change; dates are when something was learned or decided.
     sign): the map on your phone (a QR code to the live map: the kiosk is at an entrance) and
     the signs (the plan; zone A's temporary ones, the white tags with an example; the footer's
     temporary-sign line then goes). Not on the tabloid (Jason): it keeps the footer line.
+    **From the Land Trust's Wenakeening map** (Jason, 2026-12-23, after a trial of
+    Wenakeening drawn by pdf_map.py, kept local): **property lines**, dash-dot, the
+    boundaries of the assessors' parcels the trails cross (uc_data/parcels.geojson, no
+    names; each boundary once, joined end to end: `property_lines`); **information
+    kiosks**, an "i" in a brown circle beside the lot's P (or at the spot), from an
+    intersection's `kiosk` (Wenakeening's five: the rail trail W1, Summer Street's two
+    lots, the south kiosk J367 from the 12-13 walk, Highland Street from their 2024 map);
+    the forest's four (Jason, same day): A1, F1, the Route 85 rail trail lot (L1), and
+    College Rock's, on the College Rock Lot Trail just west of the summit (Jason: "the
+    College Rock Connector"; not at an intersection, so region()'s `kiosks`, a spot of its
+    own); **stone walls** in their style, a chain of stones, but filled
+    in a soft warm stone color with no outline and small gaps (Jason, same day: as grey
+    open rings, bolder, they looked like a white-blazed trail's band and an unblazed
+    trail's dots); and
+    **the legend only what the map draws** (`drawn`, recorded by draw_map: a sheet
+    without a closed trail or a road link doesn't list them). Pages may also set their
+    own title, subtitle and footer, `clear_panels` (the legend clear of every trail and
+    sign) and `cuts_by_name` (each cross trail in the legend by its color), for the
+    trial. The trial: the plan's W view (the Land Trust's trails and posts, not our new
+    two), OSM's base for it downloaded on its own, letter sideways at 1:5,200; next for it,
+    if wanted: their landmarks as labels, a frame turned to the property.
+    **Miller Hill and Highland on letter paper** (Jason, 2026-12-23): `miller_hill_map.pdf`
+    (1:6,600) and `highland_map.pdf` (1:5,900, sideways), each the plan's view of it (`view`
+    in `SIZES`: its trails as blazed, its signposts; Highland's not yet numbered, the legend
+    says so), framed on its trails; triangle and dot blazes drawn as on the plan's page
+    (`blaze_style`: square dashes or dots of the color on white), so Miller Hill's Blue and
+    Blue Triangle, Orange and Orange Triangle are told apart. Their base map: OSM's for a
+    second box (Miller Hill, Highland, Wenakeening: 42.168,-71.468,42.218,-71.420), added to
+    uc_data/osm_base.json (`uc_osm_base.py --add`; the file 1.7 MB to 3.3); no conservation
+    tint there (openspace.geojson stops west of them), so the legend and credit leave it
+    out (the credit names only the sources a map draws). Linked from the plan's Miller Hill
+    and Highland tabs and About's Print the Map. **Wenakeening links to the Land Trust's own
+    map** instead (their 2024 PDF, Jason: https://storage.googleapis.com/juniper-media-library/117/2025/12/Wenakeening-map-2024-3.pdf),
+    from the plan's Wenakeening tab and About. Not yet: Miller Hill's kiosk (where?).
+    **Later, fun** (Jason, 2026-12-23): Teetering Rock (the web map's landmark, R1 in F, by
+    `mark`; the PDFs draw no landmarks yet), drawn in the PDF's style. The bridges stay as
+    they are (Jason: "great the way they are").
 16. **The Blazed Loops Plan: blazes and signs like Wenakeening's** (Jason, 2026-12-10; a
     draft, not adopted: "may be a much better plan than my original"; named 2026-12-11, and
     the numbered plan the Numbered Zones Plan: "be prepared to make this the plan, and the
@@ -755,6 +819,11 @@ date as things change; dates are when something was learned or decided.
     them white, a printer leaving backgrounds out); checked printed with backgrounds off.
     The ground there solid, its line a solid strip (no fade, no border: its faded dirt
     didn't print, Jason, same day).
+    **Measured** (Jason, 2026-12-23, out of the ground): post 1 (A15) 45¾ in, post 2 (A5)
+    46¾, post 3 (F2) 42¼, post 4 (F5) 41¾; post 5 (F10) not yet (drawn at 44, about the
+    others', marked not measured). The photo's 40 was low. `POST_IN_BY` in
+    review_template.html. The lowest plate's bottom now: post 4 (F5) 14 in off the
+    ground, post 3 (F2) 21, post 5 (F10) 26, post 2 (A5) 29, post 1 (A15) 32.
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
     day); Wenakeening's posts could have them too, if it's done there. The logos on a

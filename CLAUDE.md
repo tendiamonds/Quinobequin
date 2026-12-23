@@ -101,7 +101,8 @@ there's no test suite yet (NOTES.md).
   poster (with a More information panel: the kiosk flyers, short) and an 11 x 17,
   `upper_charles_map*.pdf` (NOTES item 15); and an 11 x 17 of the Blazed Loops Plan
   (`upper_charles_map_plan_11x17.pdf`, from `blaze_plan/plan.json`: NOTES item 16), and
-  a letter sheet of it for each loop (`upper_charles_map_plan_<loop>.pdf`).
+  a letter sheet of it for each loop (`upper_charles_map_plan_<loop>.pdf`); and Miller Hill's and
+  Highland's, letter, from the plan's views (`miller_hill_map.pdf`, `highland_map.pdf`).
 - **Two sign plans, by name** (`plans.py`): the **Numbered Zones Plan** (the map's numbered
   signs and zones) and the **Blazed Loops Plan** (`blaze_plan/`). Pages say each by name
   and refer to each other; About compares them. **Neither is adopted or being signed:

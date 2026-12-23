@@ -191,8 +191,14 @@ const postNum = n => `<div class="postnum" title="${esc(n)}">` + [...String(n)].
   `</svg>`).join('') + `</div>`;
 // a numbered post's height out of the ground, in inches: from Jason's photo beside post 3
 // (2026-12-21), taken for them all till they're measured; the mockup's scale, a 3.5 in face 46 px
-const POST_IN = 40, PX_IN = 46 / 3.5;
-const ground = () => `<div class="ground" style="top:${Math.round(POST_IN * PX_IN)}px"><span>the ground (${POST_IN} in)</span></div>`;
+// each numbered post's height out of the ground, in inches, as Jason measured them (2026-12-23);
+// post 5 not yet, so about the others'
+const POST_IN_BY = {1: 45.75, 2: 46.75, 3: 42.25, 4: 41.75}, POST_IN_GUESS = 44, PX_IN = 46 / 3.5;
+const postIn = p => POST_IN_BY[p.numbered] || POST_IN_GUESS;
+const inches = x => Math.floor(x) + ({0.25: '&frac14;', 0.5: '&frac12;', 0.75: '&frac34;'}[x - Math.floor(x)] || '');
+const heightNote = p => POST_IN_BY[p.numbered] ? `${inches(postIn(p))} inches out of the ground (measured, December 2026)`
+  : `about ${inches(postIn(p))} inches out of the ground (not measured yet: the others are 41&frac34;&ndash;46&frac34;)`;
+const ground = p => `<div class="ground" style="top:${Math.round(postIn(p) * PX_IN)}px"><span>the ground (${inches(postIn(p))} in${POST_IN_BY[p.numbered] ? '' : ', not measured'})</span></div>`;
 // a post's sign on the top of its post: the numbered post's yellow number above the blades
 // where one stands (else the blades near the top), the plates under them
 function signHtml(p) {
@@ -203,7 +209,7 @@ function signHtml(p) {
     logosHtml(p.logos || [], p.plate_add);
   const stands = p.numbered && cur !== 'W';
   const one = (f, i) => (stands && !i
-    ? `<div class="postwrap standing" style="height:${Math.round(POST_IN * PX_IN) + 28}px;box-sizing:border-box"><div class="postbar" style="bottom:auto;height:${Math.round(POST_IN * PX_IN)}px"></div>` + ground()
+    ? `<div class="postwrap standing" style="height:${Math.round(postIn(p) * PX_IN) + 28}px;box-sizing:border-box"><div class="postbar" style="bottom:auto;height:${Math.round(postIn(p) * PX_IN)}px"></div>` + ground(p)
     : `<div class="postwrap"><div class="postbar"></div>`) + (p.numbered && !i ? postNum(p.numbered) : '') +
     p.blades.filter(b => (b.face || 0) === f).map(bladeHtml).join('') + (i ? '' : plates) + `</div>`;
   if (faces.length < 2) return one(faces[0] || 0, 0);
@@ -226,11 +232,11 @@ const sideName = s => SIDES[s] || s;
 const PRINT_SCALE = 5;
 function printSign(i) {
   const p = D[cur].posts[i], stands = p.numbered && cur !== 'W';
-  const zoom = 96 / PRINT_SCALE / PX_IN, H = Math.round(POST_IN * PX_IN);
+  const zoom = 96 / PRINT_SCALE / PX_IN, H = Math.round(postIn(p) * PX_IN);
   let ruler = '';
   if (stands) {
     let t = '';
-    for (let n = 0; n <= POST_IN; n++) {
+    for (let n = 0; n <= postIn(p); n++) {
       const y = H - n * PX_IN, big = n % 6 === 0;
       t += `<line x1="${big ? 26 : 32}" x2="40" y1="${y}" y2="${y}" stroke="#333" stroke-width="${big ? 1.2 : 0.7}"/>` +
         (big ? `<text x="22" y="${y + 4}" text-anchor="end" font-size="11" font-family="Arial">${n}</text>` : '');
@@ -252,7 +258,7 @@ function printSign(i) {
     `.printsign .postwrap{margin-left:0}@media print{.noprint{display:none}}` +
     `*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><div class="sheet">` +
     `<h2>${esc(title)}: its sign, to scale</h2><div class="note">1:${PRINT_SCALE}, an inch on the page for ${PRINT_SCALE} on the post: print at actual size (100%), on letter paper.` +
-    `${stands ? ` The post ${POST_IN} in out of the ground, from a photo, till it&rsquo;s measured; the ruler, inches off the ground.` : ''}` +
+    `${stands ? ` The post ${heightNote(p)}; the ruler, inches off the ground.` : ''}` +
     ` Blades 3 &times; 17 in, plates 3&frac12; in square.</div><button class="noprint" onclick="print()">Print</button>` +
     `<div style="zoom:${zoom.toFixed(4)}"><div class="printsign">${ruler}${signHtml(p)}</div>${bar}</div></div></body></html>`);
   w.document.close();
@@ -294,7 +300,7 @@ function postPanelHtml(i) {
       ? 'A new post, all of it to add: a numbered post at every way in (for illustration; where there&rsquo;s a kiosk, it might carry the sign).'
       : '<span class="addkey"></span> dashed: what we&rsquo;d add. The rest is on the Land Trust&rsquo;s post now (December 2026).'}</div>` : '') + signHtml(p) +
     `<div class="note"><a class="back" onclick="printSign(${i})">Print it to scale</a> (1:${PRINT_SCALE}, a page of its own)</div>` +
-    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? `; under it, a plate of the same size with ${p.logos.length > 1 ? 'its logos' : 'its logo'}` : ''}${p.numbered ? `; above the blades, the number of the post that stands here now; the line, where the dirt is, taking the post as ${POST_IN} inches out of the ground, from a photo, till it&rsquo;s measured` : ''}). ${cur === 'W' ? 'Arrows as on the post, each face as you face it; what we&rsquo;d add, on its front.' : p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : p.between ? 'It stands for the junctions either side of it, on the trail between them: arrows as you face it from that trail.'
+    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? `; under it, a plate of the same size with ${p.logos.length > 1 ? 'its logos' : 'its logo'}` : ''}${p.numbered ? `; above the blades, the number of the post that stands here now; the line, where the dirt is, the post ${heightNote(p)}` : ''}). ${cur === 'W' ? 'Arrows as on the post, each face as you face it; what we&rsquo;d add, on its front.' : p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : p.between ? 'It stands for the junctions either side of it, on the trail between them: arrows as you face it from that trail.'
     : p.tee ? 'It stands in a corner of a T: arrows as you face it from the trail through, the one that ends here going on ahead of you.' : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}${p.blades.some(b => b.arrows.some(a => a.includes('>'))) ? ' A bent arrow: that way to the next junction, then up or down there (or on that way, a straight one).' : ''}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
@@ -639,7 +645,7 @@ function panel(v) {
   } else if (v === 'W') {
     const n = V.posts.filter(p => !p.new_post).reduce((a, p) => a + p.blades.filter(b => b.add).length, 0);
     const have = V.posts.filter(p => !p.new_post && p.blades.some(b => b.add)).length;
-    h += `<h2>Wenakeening Woods: its signs, and what we&rsquo;d add</h2><div class="note">The Upper Charles Conservation Land Trust&rsquo;s trails and posts, as they are. Click a trail to pick it out on the map, a post for its sign.</div><table>`;
+    h += `<h2>Wenakeening Woods: its signs, and what we&rsquo;d add</h2><div class="note">The Upper Charles Conservation Land Trust&rsquo;s trails and posts, as they are. Click a trail to pick it out on the map, a post for its sign. To print: <a href="https://storage.googleapis.com/juniper-media-library/117/2025/12/Wenakeening-map-2024-3.pdf">the Land Trust&rsquo;s own map</a> (2024).</div><table>`;
     for (const r of V.routes) h += row(V, r, `<td><span class="sw" style="background:${r.kind === 'spur' ? `radial-gradient(circle,${r.color} 2px,transparent 2.5px) 0 0/7px 8px` : r.color}"></span></td><td>${r.name}${r.kind === 'spur' ? `<div class="note">${r.blazed_now ? `${esc(r.blazed_now)} now` : 'not blazed now'}; we&rsquo;d blaze it red dots</div>` : ''}</td><td class="km">${km(r.km)}</td>`);
     h += `</table><div style="margin-top:6px">${V.posts.length} posts. What we&rsquo;d add (<span class="addkey"></span> dashed on each post&rsquo;s sign):</div><ul class="note">
       <li><strong>Every blazed trail at every post</strong>, the one you&rsquo;re on too: the Outer Loop on ${have} of them (${n} blades), the cross trails&rsquo; posts and the ways in. Today a cross trail&rsquo;s post has only its own blade, as a street sign names only the side street.</li>
@@ -651,7 +657,7 @@ function panel(v) {
       <ul class="note"><li>The posts and their blades are permanent: shown as they stand (from photos, December 2026), face by face where a post has more than one (W3 and W5, two at right angles; W8, two back to back), their blades to parking, the rail trail and Idylbrook as they are. W1&rsquo;s, broken in two, needs a new one.</li><li>The arrows on what we&rsquo;d add are from the trail lines, as you face its front.</li><li>Medway&rsquo;s part, the white trail to Idylbrook, isn&rsquo;t here: not the Land Trust&rsquo;s.</li></ul>`;
   } else {
     const nm = v === 'M' ? 'Miller Hill' : 'Highland';
-    h += `<h2>${nm}: signs to match Wenakeening</h2><div class="note">Click a trail to pick it out on the map.</div><table>`;
+    h += `<h2>${nm}: signs to match Wenakeening</h2><div class="note">Click a trail to pick it out on the map. To print: <a href="../${v === 'M' ? 'miller_hill' : 'highland'}_map.pdf">a letter-size map</a>, its trails and these signposts.</div><table>`;
     // the swatch as the map draws it: triangles dashed, dots dotted
     const swbg = r => (r.blaze || '').includes('triangle') ? `repeating-linear-gradient(90deg,${r.color} 0 6px,#fff 6px 9px)`
       : (r.blaze || '').includes('dot') ? `radial-gradient(circle,${r.color} 2px,transparent 2.5px) 0 0/7px 8px` : r.color;

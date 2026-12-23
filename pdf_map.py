@@ -36,6 +36,7 @@ from trailmap import dist_m, find_summits
 PROJ = os.path.dirname(os.path.abspath(__file__))
 BASE_JSON = os.path.join(PROJ, "uc_data", "osm_base.json")
 OPENSPACE = os.path.join(PROJ, "openspace.geojson")
+PARCELS = os.path.join(PROJ, "uc_data", "parcels.geojson")
 
 FOREST_ZONES = "ABCFNR"
 MARGIN_M = 220          # map shown past the forest's outermost signs
@@ -71,6 +72,19 @@ for _file, _areas, _loops in (
                   "file": "upper_charles_map_plan_%s.pdf" % _file, "text": 0.5, "line": 0.42,
                   "plan": "blaze_plan/plan.json", "sheet": {"areas": _areas, "loops": _loops}})
 SHEET_PAD_M = 90       # map shown past a sheet's own trails
+# Miller Hill and Highland on letter paper (Jason, 2026-12-23): another of the plan's views
+# (`view`: its trails as blazed, its signposts), framed on its trails (`AREA_PAD_M` past
+# them), upright or sideways, whichever is bigger. (Wenakeening has the Land Trust's own map.)
+AREA_PAD_M = 120
+for _view, _file, _name, _left in (
+        ("M", "miller_hill_map.pdf", "Miller Hill",
+         "Miller Hill's trails as blazed (the kiosk map's, 2024); the signposts are the %s's (December %d), %s."),
+        ("H", "highland_map.pdf", "Highland",
+         "Highland's trails as OpenStreetMap names them, the blazes not yet checked on the ground; the signposts "
+         "are the %s's (December %d), %s, not yet numbered.")):
+    SIZES.append({"name": "letter, %s" % _name, "page": (8.5, 11), "file": _file, "text": 0.5, "line": 0.42,
+                  "plan": "blaze_plan/plan.json", "view": _view, "title": "%s Trail Map" % _name,
+                  "left_fmt": _left, "clear_panels": True})
 SHEET_FADE = 0.6       # the white over the rest of the forest
 SHEET_BUF = 28         # points: a sheet's own part, past its trails
 POST = (0.09, 0.24, 0.17)        # the plan's signposts: the blades' dark green
@@ -87,7 +101,9 @@ OPEN_SPACE = (0.94, 0.965, 0.92)
 ROAD = (0.89, 0.89, 0.89)
 ROAD_EDGE = (0.80, 0.80, 0.80)
 BUILDING = (0.84, 0.84, 0.84)
-WALL = (0.66, 0.66, 0.66)
+WALL = (0.70, 0.65, 0.57)         # stone walls, a chain of stones as on the Land Trust's map (Jason, 2026-12-23),
+                                  # filled, warm and soft, no outline: not like a white-blazed or unblazed trail
+PROPERTY = (0.42, 0.42, 0.42)      # property lines, dash-dot (theirs too)
 CONTOUR = (0.84, 0.84, 0.84)
 CONTOUR_INDEX = (0.74, 0.74, 0.74)
 LABEL = (0.18, 0.18, 0.18)
@@ -96,6 +112,7 @@ WATER_LABEL = (0.25, 0.48, 0.66)
 PARKING = (0.62, 0.45, 0.10)
 BRIDGE_WOOD = (0.61, 0.48, 0.31)
 BRIDGE_RAIL = (0.36, 0.27, 0.15)
+LOG_WOOD = (0.48, 0.36, 0.23)       # a row of logs (the map's #7b5b3a)
 
 CONTOUR_FT, INDEX_FT = 10, 50
 
@@ -104,7 +121,7 @@ STYLE = {
     "trail_dot": 1.7, "trail_gap": 3.6, "blaze_band": 4.6,
     "rail_trail": 2.6, "road_link": 1.1,
     "road": {"highway": 11, "major": 8, "minor": 6, "service": 3},
-    "stream": 0.9, "contour": 0.35, "contour_index": 0.7, "wall_r": 0.9, "wall_step": 2.6,
+    "stream": 0.9, "contour": 0.35, "contour_index": 0.7, "wall_r": 0.95, "wall_step": 2.7,
     "town_line": 2.4,
     "trail_label": 9.5, "road_label": 9, "water_label": 9, "town_label": 16, "summit_label": 9,
     "sign_text": 7.5, "parking": 11, "bridge": 4.8,
@@ -643,22 +660,26 @@ def draw_map(page, view, data, size, fonts):
     T = lambda key: STYLE[key] * kt
     sh = page.new_shape()
     base = data["base"]
+    drawn = data["drawn"] = set()     # what's on the page, for the legend (only what's used)
 
     # Protected land, a faint green; then water and wetlands
     for ring in data["open_space"]:
         p = view.pts(ring)
         if visible(view, p):
             area(sh, p, OPEN_SPACE)
+            drawn.add("open")
     for f in base:
         if f["kind"] == "wetland" and "ring" in f:
             p = view.pts(f["ring"])
             if visible(view, p):
                 area(sh, p, WETLAND)
+                drawn.add("wetland")
     for f in base:
         if f["kind"] == "water" and "ring" in f:
             p = view.pts(f["ring"])
             if visible(view, p):
                 area(sh, p, WATER)
+                drawn.add("water")
     sh.commit()
 
     # Marsh marks in the wetlands: little tufts on a staggered grid
@@ -694,6 +715,15 @@ def draw_map(page, view, data, size, fonts):
         if index:
             line(sh, p, STYLE["contour_index"] * kl, CONTOUR_INDEX)
     sh.commit()
+    if data["contours"]:
+        drawn.add("contour")
+
+    # Property lines: dash-dot, as on the Land Trust's map
+    sh = page.new_shape()
+    for p in data.get("property") or []:
+        line(sh, p, 0.6 * kl, PROPERTY, dashes="[%g %g %g %g] 0" % (6 * kl, 1.6 * kl, 1.2 * kl, 1.6 * kl), cap=0)
+        drawn.add("property")
+    sh.commit()
 
     # Buildings, streams, roads, walls
     sh = page.new_shape()
@@ -707,6 +737,7 @@ def draw_map(page, view, data, size, fonts):
             p = view.pts(f["line"])
             if visible(view, p):
                 line(sh, p, W("stream"), WATER_LINE)
+                drawn.add("water")
     sh.commit()
     roads = [(f, view.pts(f["line"])) for f in base if f["kind"].startswith("road_") and "line" in f]
     roads = [(f, p) for f, p in roads if visible(view, p)]
@@ -730,7 +761,8 @@ def draw_map(page, view, data, size, fonts):
             q = resample(p, STYLE["wall_step"] * kl)
             for x, y in q:
                 sh.draw_circle((x, y), STYLE["wall_r"] * kl)
-    sh.finish(width=0.4 * kl, color=WALL, fill=(1, 1, 1), closePath=False)
+            drawn.add("wall")
+    sh.finish(width=0, color=None, fill=WALL, closePath=False)
     sh.commit()
 
     # Town lines, each once (two towns' outlines share it: drawn twice, the dashes fill
@@ -739,6 +771,7 @@ def draw_map(page, view, data, size, fonts):
     for p in town_lines_once(view, data["towns"]):
         if visible(view, p):
             line(sh, p, W("town_line"), (0.1, 0.1, 0.1), dashes="[%g %g] 0" % (16 * kl, 7 * kl), cap=0)
+            drawn.add("town")
     sh.commit()
 
     # Trails: blaze bands, then the dots (the rail trail as long dashes)
@@ -748,6 +781,7 @@ def draw_map(page, view, data, size, fonts):
     for kind, color, other, p, side in data.get("plan") or []:
         if not visible(view, p):
             continue
+        drawn.add({"cut": "cut", "connector": "conn", "spur": "spur"}.get(kind, "blaze"))
         wb = W("blaze_band") * (0.7 if kind == "cut" else 1)
         taken.take_line(p, wb + 0.6 * kl)
         if side:                        # double blazed: its share of the band, on its side
@@ -759,7 +793,10 @@ def draw_map(page, view, data, size, fonts):
             continue
         if color == (1, 1, 1):
             line(sh, p, wb + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
-        line(sh, p, wb, color, cap=0)
+        if kind == "connector":
+            line(sh, p, wb, color, cap=0)
+        else:
+            blaze_band(sh, p, wb, color, other, kl)
         if kind == "connector":
             line(sh, p, wb, other, dashes="[%g %g] 0" % (7 * kl, 7 * kl), cap=0)
         elif kind == "spur":            # spurs: the loop's color as dots (drawn over the band's halo)
@@ -779,6 +816,7 @@ def draw_map(page, view, data, size, fonts):
         p = t["page"]
         if not visible(view, p):
             continue
+        drawn.add(t["kind"])            # rail, road, closed, trail
         if t["kind"] == "rail":
             line(sh, p, W("rail_trail"), (0, 0, 0), dashes="[%g %g] 0" % (11 * kl, 5 * kl), cap=0)
         elif t["kind"] == "road":
@@ -794,6 +832,9 @@ def draw_map(page, view, data, size, fonts):
     sh = page.new_shape()
     for b in data["bridges"]:
         p = b["page"]
+        if not visible(view, p, 0):
+            continue
+        drawn.add("bridge")
         if page_length(p) < 7 * kl:
             mx, my = p[len(p) // 2]
             (ax, ay), (bx, by) = p[0], p[-1]
@@ -805,6 +846,9 @@ def draw_map(page, view, data, size, fonts):
             for x, y in resample(p, 2.6 * kl):
                 sh.draw_circle((x, y), 1.4 * kl)
             sh.finish(width=0.4 * kl, color=(0.38, 0.38, 0.38), fill=(0.62, 0.62, 0.62), closePath=False)
+            continue
+        if b["logs"]:                 # a row of logs: thick brown logs across, no rails
+            line(sh, p, W("bridge") + 1.6 * kl, LOG_WOOD, dashes="[%g %g] 0" % (0.9 * kl, 0.6 * kl), cap=0)
             continue
         line(sh, p, W("bridge") + 1.6 * kl, BRIDGE_RAIL, cap=0)
         line(sh, p, W("bridge"), BRIDGE_WOOD, cap=0)
@@ -826,6 +870,7 @@ def draw_map(page, view, data, size, fonts):
         r = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
         signs.append((s, r, size_))
         taken.take_rect(r, grow=1.0 * kt)
+        drawn.add(("entry" if s["entrance"] else "sign", s["color"]))
     parking = []
     for pk in data["parking"]:
         x, y = view.pt(pk[0], pk[1])
@@ -839,6 +884,25 @@ def draw_map(page, view, data, size, fonts):
                     r = (sr[2] + gap, (sr[1] + sr[3] - ps) / 2, sr[2] + gap + ps, (sr[1] + sr[3] + ps) / 2)
             parking.append(r)
             taken.take_rect(r, grow=1.0 * kt)
+            drawn.add("parking")
+    # Kiosks: an "i" in a brown circle, beside its lot's P (as on the Land Trust's map), or at it
+    kiosks = []
+    for kq in data.get("kiosks") or []:
+        x, y = view.pt(kq["lon"], kq["lat"])
+        if not (0 <= x <= view.w and 0 <= y <= view.h):
+            continue
+        ks = T("parking")
+        r = (x - ks / 2, y - ks / 2, x + ks / 2, y + ks / 2)
+        if kq["at_lot"]:
+            lot = min(parking, key=lambda q: math.hypot((q[0] + q[2]) / 2 - x, (q[1] + q[3]) / 2 - y), default=None)
+            if lot:
+                r = (lot[2] + 1.2 * kt, lot[1], lot[2] + 1.2 * kt + ks, lot[3])
+        for _, sr, _ in signs:                 # not over a sign
+            if r[0] < sr[2] and sr[0] < r[2] and r[1] < sr[3] and sr[1] < r[3]:
+                r = (sr[2] + 1.5 * kt, (sr[1] + sr[3] - ks) / 2, sr[2] + 1.5 * kt + ks, (sr[1] + sr[3] + ks) / 2)
+        kiosks.append(r)
+        taken.take_rect(r, grow=1.0 * kt)
+        drawn.add("kiosk")
     # The temporary signs up now (zone A's, numbered from an earlier plan): a small white
     # tag beside the sign, saying what it reads, as on the web map (beside the spot, at a
     # junction the plan doesn't sign)
@@ -863,6 +927,7 @@ def draw_map(page, view, data, size, fonts):
         x, y = view.pt(sm["lon"], sm["lat"])
         if 0 <= x <= view.w and 0 <= y <= view.h:
             summits.append((sm, x, y))
+            drawn.add("summit")
             taken.take_rect((x - 3 * kt, y - 3 * kt, x + 3 * kt, y + 3 * kt))
     taken.keep = taken.a.copy()   # trails and signs: what the page's panels mustn't cover
 
@@ -968,6 +1033,9 @@ def draw_map(page, view, data, size, fonts):
     for r in parking:
         sh.draw_rect(pymupdf.Rect(*r), radius=0.12)
         sh.finish(color=(1, 1, 1), fill=PARKING, width=0.5 * kt)
+    for r in kiosks:
+        sh.draw_circle(((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), (r[2] - r[0]) / 2)
+        sh.finish(color=(1, 1, 1), fill=PARKING, width=0.5 * kt)
     for ps_, r, size_, dot in tags:
         if dot:
             sh.draw_circle(dot, 1.8 * kt)
@@ -984,6 +1052,10 @@ def draw_map(page, view, data, size, fonts):
         ps = r[2] - r[0]
         w = fonts.width("P", "bold", ps * 0.82)
         lab.text((r[0] + r[2]) / 2 - w / 2, (r[1] + r[3]) / 2 + ps * 0.29, "P", "bold", ps * 0.82, (1, 1, 1), halo=False)
+    for r in kiosks:
+        ks = r[2] - r[0]
+        w = fonts.width("i", "bold", ks * 0.82)
+        lab.text((r[0] + r[2]) / 2 - w / 2, (r[1] + r[3]) / 2 + ks * 0.29, "i", "bold", ks * 0.82, (1, 1, 1), halo=False)
     lab.flush()
     print("  trail names: %d placed, %d not (%s)" % (lab.placed, len(lab.missed), ", ".join(lab.missed[:12])))
     return taken
@@ -1023,8 +1095,29 @@ def plan_bands(plan, view):
             if len(by) > 1 and tuple(ln[0]) > tuple(ln[-1]):   # each shared line one way, as on the page
                 ln = ln[::-1]
             pts = view.pts([(q[1], q[0]) for q in ln])
-            out.append((r["kind"], rgb(r["color"]), None, pts, (by.index(i), len(by)) if len(by) > 1 else None))
+            out.append((r["kind"], rgb(r["color"]), blaze_style(r), pts, (by.index(i), len(by)) if len(by) > 1 else None))
     return out
+
+
+def blaze_style(r):
+    """A trail blazed in triangles or dots (Miller Hill's), so told from a solid blaze of its
+    color: "triangle", "dot", or None"""
+    b = r.get("blaze") or ""
+    return "triangle" if "triangle" in b else "dot" if "dot" in b and r["kind"] != "spur" else None
+
+
+def blaze_band(sh, p, wb, color, style, kl):
+    """A blaze band: solid; triangles, long square dashes of its color on white; dots, its
+    color's dots on white (both edged, so the white shows)"""
+    if not style:
+        line(sh, p, wb, color, cap=0)
+        return
+    line(sh, p, wb + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
+    line(sh, p, wb, (1, 1, 1), cap=0)
+    if style == "triangle":
+        line(sh, p, wb, color, dashes="[%g %g] 0" % (wb * 1.6, wb * 0.9), cap=0)
+    else:
+        line(sh, p, wb * 0.85, color, dashes="[0 %g] 0" % (wb * 1.3), cap=1)
 
 
 def offset_line(p, d):
@@ -1039,6 +1132,64 @@ def plan_posts(plan, ints):
     """The plan's signposts, drawn as signs are, with the plan's numbers (ringed at a way in)"""
     return [{"label": p.get("id") or "", "lon": p["ll"][1], "lat": p["ll"][0], "entrance": bool(p.get("entry")), "color": POST}
             for p in plan["forest"]["posts"]]
+
+
+def property_lines(view, trails):
+    """The lines of the parcels the map's trails cross (the assessors', uc_data/parcels.geojson;
+    no names), as page lines, each boundary once (two parcels share it: drawn once, so its
+    dash-dot runs on), joined end to end (Jason, 2026-12-23: as the Land Trust's map has)"""
+    if not os.path.exists(PARCELS):
+        return []
+    with open(PARCELS, encoding="utf-8") as fh:
+        feats = json.load(fh)["features"]
+    pts = np.array([q for t in trails if t["kind"] != "road" for q in t["page"]
+                    if -50 <= q[0] <= view.w + 50 and -50 <= q[1] <= view.h + 50])
+    if not len(pts):
+        return []
+    rings = []
+    for f in feats:
+        g = f.get("geometry") or {}
+        polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
+        for poly in polys:
+            ring = view.pts(poly[0])
+            r = np.asarray(ring)
+            near = pts[(pts[:, 0] >= r[:, 0].min()) & (pts[:, 0] <= r[:, 0].max()) &
+                       (pts[:, 1] >= r[:, 1].min()) & (pts[:, 1] <= r[:, 1].max())]
+            if len(near) and point_in_ring(near[:, 0], near[:, 1], ring).any() and visible(view, ring):
+                rings.append(ring)
+    key = lambda q: (round(q[0], 1), round(q[1], 1))
+    edges = {}
+    for ring in rings:
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            ka, kb = key(a), key(b)
+            if ka != kb:
+                edges[frozenset((ka, kb))] = (a, b)
+    nbr = defaultdict(list)
+    for e in edges:
+        a, b = tuple(e)
+        nbr[a].append(b)
+        nbr[b].append(a)
+    seen, out = set(), []
+    for e in list(edges):
+        if e in seen:
+            continue
+        a, b = tuple(e)
+        seen.add(e)
+        line_ = [a, b]
+        for end in (0, 1):                 # on from each end, through points where only two meet
+            while True:
+                tip = line_[-1] if end else line_[0]
+                prev = line_[-2] if end else line_[1]
+                nxt = [q for q in nbr[tip] if q != prev and frozenset((tip, q)) not in seen]
+                if len(nbr[tip]) != 2 or not nxt:
+                    break
+                seen.add(frozenset((tip, nxt[0])))
+                if end:
+                    line_.append(nxt[0])
+                else:
+                    line_.insert(0, nxt[0])
+        out.append(line_)
+    return out
 
 
 def map_data(ints, trails, region, view, plan=None):
@@ -1062,7 +1213,8 @@ def map_data(ints, trails, region, view, plan=None):
             if col and r[2] > r[1]:
                 bands.append((rgb(col), view.pts(slice_line(c, cum, r[1], r[2]))))
         for b in pr.get("bridges") or []:
-            bridges.append({"page": view.pts(slice_line(c, cum, b[0], b[1])), "stones": len(b) > 5 and b[5] == "stones"})
+            bridges.append({"page": view.pts(slice_line(c, cum, b[0], b[1])), "stones": len(b) > 5 and b[5] == "stones",
+                            "logs": len(b) > 5 and b[5] == "logs"})
         out_trails.append({"name": name, "kind": kind, "page": p, "bands": bands})
     zones = region.get("zones", {})
     signs, parking, posted = [], [], []
@@ -1091,9 +1243,20 @@ def map_data(ints, trails, region, view, plan=None):
         for t in out_trails:
             t["bands"] = []
         signs, posted = plan_posts(plan, ints), []
+    # Information kiosks (an intersection's kiosk: beside its lot's P, or at it; and the
+    # region's, at a spot of their own)
+    kiosks = [{"lon": k["lon"], "lat": k["lat"], "at_lot": False} for k in region.get("kiosks", [])]
+    for f in ints["features"]:
+        pr = f["properties"]
+        if pr.get("kiosk"):
+            lon, lat = f["geometry"]["coordinates"][:2]
+            at_lot = bool((pr.get("parking") or pr.get("lot")) and pr.get("drive_to"))
+            kiosks.append({"lon": (pr["drive_to"] if at_lot else (lon, lat))[0],
+                           "lat": (pr["drive_to"] if at_lot else (lon, lat))[1], "at_lot": at_lot})
     return {"trails": out_trails, "bridges": bridges, "signs": signs, "parking": parking, "posted": posted, "base": base,
             "plan": plan_bands(plan, view) if plan else None, "plan_routes": plan["forest"]["routes"] if plan else None,
-            "open_space": open_space, "towns": region.get("towns", []),
+            "open_space": open_space, "towns": region.get("towns", []), "kiosks": kiosks,
+            "property": property_lines(view, out_trails),
             "summits": find_summits(region.get("summits", []), region.get("dem")),
             "contours": contours(view, region.get("dem"))}
 
@@ -1150,37 +1313,52 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
     used = {r for t in data["trails"] for r, _ in t["bands"]}
     blz = [(k, v) for k, v in region.get("blazes", {}).items() if rgb(v["color"]) in used and v.get("style") == "blazes"]
     zones = region.get("zones", {})
+    # only what the map draws (Jason, 2026-12-23: trimmed to what's used; with no record of
+    # it, everything)
+    drawn = data.get("drawn")
+    has = lambda k: drawn is None or k in drawn
+    signs_drawn = {k for k in (drawn or ()) if isinstance(k, tuple)}
     items = [("head", "Trails")]
     if data.get("plan_routes"):
         rs = data["plan_routes"]
         items += [("trail", None, "Trail, unblazed")]
-        items += [("blaze", rgb(r["color"]), r["name"]) for r in rs if r["kind"] in ("loop", "trail")]
-        items += [("cut", None, "Cross trail or extension (a detour)")]
-        items += [("conn", None, "Connector: two diamonds, the area ahead's color on top")]
-        if any(r["kind"] == "spur" for r in rs):
+        items += [("blaze" + ("_" + blaze_style(r) if blaze_style(r) else ""), rgb(r["color"]), r["name"])
+                  for r in rs if r["kind"] in ("loop", "trail")]
+        # a map whose cross trails each have their own color (Wenakeening's) lists them by name
+        if size.get("cuts_by_name"):
+            items += [("blaze", rgb(r["color"]), r["name"]) for r in rs if r["kind"] == "cut"]
+        elif has("cut"):
+            items += [("cut", None, "Cross trail or extension (a detour)")]
+        if has("conn"):
+            items += [("conn", None, "Connector: two diamonds, the area ahead's color on top")]
+        if has("spur") and any(r["kind"] == "spur" for r in rs):
             items += [("spur", None, "Spur: from a way in, its loop's color")]
     else:
         items += [("trail", None, "Trail")]
         items += [("blaze", rgb(v["color"]), v["name"]) for k, v in blz]
-    items += [("rail", None, "Upper Charles Rail Trail"), ("road", None, "Trail along a road")]
-    if any(t["kind"] == "closed" for t in data["trails"]):
-        items += [("closed", None, "Closed (impassable)")]
-    items += [("bridge", None, "Bridge or boardwalk")]
+    items += [it for it in (("rail", None, "Upper Charles Rail Trail"), ("road", None, "Trail along a road"),
+                            ("closed", None, "Closed (impassable)"), ("bridge", None, "Bridge or boardwalk")) if has(it[0])]
     items += [("head", "Signs")]
     if data.get("plan_routes"):
-        items += [("post", None, "Signpost: its number, and a blade for each blazed trail"),
-                  ("postentry", None, "Signpost at a way in")]
+        unnumbered = data["signs"] and not any(s["label"] for s in data["signs"])   # Highland's, so far
+        items += [it for it in (("post", None, "Signpost, not yet numbered: a blade for each blazed trail" if unnumbered
+                                 else "Signpost: its number, and a blade for each blazed trail"),
+                                ("postentry", None, "Signpost at a way in"))
+                  if drawn is None or ("sign" if it[0] == "post" else "entry") in {k[0] for k in signs_drawn}]
     else:
-        items += [("sign", rgb(zones[z]["color"]), "%s  %s" % (z, zones[z]["name"])) for z in FOREST_ZONES if z in zones]
-        items += [("entry", None, "Entrance sign")]
+        items += [("sign", rgb(zones[z]["color"]), "%s  %s" % (z, zones[z]["name"])) for z in FOREST_ZONES if z in zones
+                  if drawn is None or any(c == rgb(zones[z]["color"]) for _, c in signs_drawn)]
+        if drawn is None or "entry" in {k[0] for k in signs_drawn}:
+            items += [("entry", None, "Entrance sign")]
     if data["posted"]:
         items += [("posted", None, "Temporary sign up now (older number)")]
-    items += [("parking", None, "Parking")]
+    items += [it for it in (("parking", None, "Parking"), ("kiosk", None, "Information kiosk")) if has(it[0])]
     if not size.get("sheet"):     # a letter sheet: no room, and they're clear without
-        items += [("head", "Map")]
-        items += [("summit", None, "Hilltop, its height"), ("water", None, "Pond or stream"), ("wetland", None, "Swamp or marsh"),
-                  ("wall", None, "Stone wall"), ("contour", None, "Contours every %d ft" % CONTOUR_FT),
-                  ("open", None, "Conservation land"), ("town", None, "Town line")]
+        mp = [it for it in (("summit", None, "Hilltop, its height"), ("water", None, "Pond or stream"),
+                            ("wetland", None, "Swamp or marsh"), ("wall", None, "Stone wall"),
+                            ("contour", None, "Contours every %d ft" % CONTOUR_FT), ("open", None, "Conservation land"),
+                            ("property", None, "Property line"), ("town", None, "Town line")) if has(it[0])]
+        items += [("head", "Map")] + mp if mp else []
     width = tab + pad * 2 + sym + fs * 0.6 + max(fonts.width(it[-1], "reg", fs) for it in items if it[0] != "head")
     height = pad * 2 + sum(row * (1.25 if it[0] == "head" else 1) for it in items)
     rect = pymupdf.Rect(x0, y0, x0 + width, y0 + height)
@@ -1211,10 +1389,10 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
         a, b = (sx, my), (sx + sym, my)
         if kind == "trail":
             line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
-        elif kind == "blaze":
+        elif kind.startswith("blaze"):
             if color == (1, 1, 1):
                 line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2 + WHITE_EDGE_W * kl, WHITE_EDGE, cap=0)
-            line(sh, [a, b], STYLE["blaze_band"] * kl * 1.2, color, cap=0)
+            blaze_band(sh, [a, b], STYLE["blaze_band"] * kl * 1.2, color, kind[6:] or None, kl)
             line(sh, [a, b], STYLE["trail_dot"] * kl * 1.2, (0, 0, 0), dashes="[0 %g] 0" % (STYLE["trail_gap"] * kl * 1.2))
         elif kind in ("cut", "conn"):
             wb = STYLE["blaze_band"] * kl * 1.2 * (0.7 if kind == "cut" else 1)
@@ -1282,6 +1460,16 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
             w = fonts.width("P", "bold", ps * 0.82)
             lab.text(r.x0 + ps / 2 - w / 2, my + ps * 0.29, "P", "bold", ps * 0.82, (1, 1, 1), halo=False)
             sh = page.new_shape()
+        elif kind == "kiosk":
+            ps = STYLE["parking"] * kt * 1.1
+            sh.draw_circle((sx + sym / 2, my), ps / 2)
+            sh.finish(color=None, fill=PARKING, width=0)
+            sh.commit()
+            w = fonts.width("i", "bold", ps * 0.82)
+            lab.text(sx + sym / 2 - w / 2, my + ps * 0.29, "i", "bold", ps * 0.82, (1, 1, 1), halo=False)
+            sh = page.new_shape()
+        elif kind == "property":
+            line(sh, [a, b], 0.6 * kl * 1.2, PROPERTY, dashes="[%g %g %g %g] 0" % (6 * kl, 1.6 * kl, 1.2 * kl, 1.6 * kl), cap=0)
         elif kind == "summit":
             q = 3.2 * kt * 1.2
             cx = sx + sym / 2
@@ -1304,7 +1492,7 @@ def legend(page, lab, fonts, x0, y0, data, region, size):
         elif kind == "wall":
             for x, yy in resample([a, b], STYLE["wall_step"] * kl * 1.2):
                 sh.draw_circle((x, yy), STYLE["wall_r"] * kl * 1.2)
-            sh.finish(width=0.4 * kl, color=WALL, fill=(1, 1, 1), closePath=False)
+            sh.finish(width=0, color=None, fill=WALL, closePath=False)
         elif kind == "contour":
             line(sh, [(sx, my - fs * 0.25), (sx + sym, my - fs * 0.35)], STYLE["contour"] * kl * 1.3, CONTOUR)
             line(sh, [(sx, my + fs * 0.25), (sx + sym, my + fs * 0.15)], STYLE["contour_index"] * kl * 1.3, CONTOUR_INDEX)
@@ -1603,10 +1791,10 @@ def sheet_routes(plan, areas):
     return own, leaving
 
 
-def sheet_box(own):
+def sheet_box(own, pad=SHEET_PAD_M):
     lats = [q[0] for r in own for ln in r["lines"] for q in ln]
     lons = [q[1] for r in own for ln in r["lines"] for q in ln]
-    pad_lon, pad_lat = SHEET_PAD_M / 82000, SHEET_PAD_M / 111000
+    pad_lon, pad_lat = pad / 82000, pad / 111000
     return min(lons) - pad_lon, min(lats) - pad_lat, max(lons) + pad_lon, max(lats) + pad_lat
 
 
@@ -1745,10 +1933,13 @@ def locator(page, lab, fonts, x0, y0, w, plan, view, own, sheet, size):
 
 
 def sheet_page(size):
-    """A sheet's letter page, upright or sideways: whichever shows its part bigger"""
+    """A sheet's letter page (or an area's), upright or sideways: whichever shows its part bigger"""
     with open(os.path.join(PROJ, size["plan"]), encoding="utf-8") as fh:
-        own, _ = sheet_routes(json.load(fh), size["sheet"]["areas"])
-    west, south, east, north = sheet_box(own)
+        plan = json.load(fh)
+    if size.get("view"):
+        west, south, east, north = sheet_box(plan[size["view"]]["routes"], AREA_PAD_M)
+    else:
+        west, south, east, north = sheet_box(sheet_routes(plan, size["sheet"]["areas"])[0])
     bw, bh = (east - west) * 82000, (north - south) * 111000
     fit = lambda w, h: min((w - 0.5) / bw, (h - 1.6) / bh)
     return (8.5, 11) if fit(8.5, 11) >= fit(11, 8.5) else (11, 8.5)
@@ -1767,7 +1958,12 @@ def build_one(ints, trails, region, out_dir, size, fonts):
             plan = json.load(fh)
     sheet = size.get("sheet")
     own, leaving = sheet_routes(plan, sheet["areas"]) if sheet else (None, None)
-    view = View(sheet_box(own) if sheet else forest_box(ints), frame.width, frame.height)
+    if size.get("view"):              # another of the plan's areas: its trails and posts, as the forest's
+        v = plan[size["view"]]
+        plan = {"forest": {"routes": v["routes"], "posts": [p for p in v["posts"] if not p.get("new_post")]}}
+    box = (sheet_box(own) if sheet else sheet_box(plan["forest"]["routes"], AREA_PAD_M) if size.get("view")
+           else forest_box(ints))
+    view = View(box, frame.width, frame.height)
     data = map_data(ints, trails, region, view, plan)
     if sheet:
         data["plan_routes"] = [r for r in own if r["kind"] in ("loop", "trail")] + \
@@ -1801,7 +1997,7 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     sh.draw_rect(pymupdf.Rect(0, m, PW, m + band_h))
     sh.finish(color=None, fill=BAND, width=0)
     sh.commit()
-    title = "Upper Charles Forest Trail Map"
+    title = size.get("title", "Upper Charles Forest Trail Map")   # a size may name its own (another area's)
     ts = 64 * kt
     tw = small_caps_width(fonts, title, ts, ts * 0.06)
     tx = (PW - tw) / 2
@@ -1811,6 +2007,9 @@ def build_one(ints, trails, region, out_dir, size, fonts):
            "Holliston  \u00b7  Hopkinton  \u00b7  Milford")
     if sheet:
         sub = "The %s  \u00b7  %s" % (sheet["loops"], sub)
+    if size.get("view"):
+        sub = "Holliston  \u00b7  with the %s's signposts: %s" % (plans.LOOPS, plans.status("LOOPS"))
+    sub = size.get("sub", sub)
     ss = 20 * kt
     sw = fonts.width(sub, "reg", ss, ss * 0.12)
     sx = (PW - sw) / 2
@@ -1835,8 +2034,9 @@ def build_one(ints, trails, region, out_dir, size, fonts):
         placed.append((found[1], found[2], found[1] + cw, found[2] + ch))
         return found[1], found[2]
 
-    if sheet:
-        # the legend smaller till it fits clear of the sheet's own trails
+    if sheet or size.get("clear_panels"):
+        # the legend smaller till it fits clear of the sheet's own trails (or, clear_panels,
+        # any trail or sign)
         for f in (1, 0.85, 0.72):
             lsize = dict(size, text=kt * f, line=kl * f)
             lw = legend(None, lab, fonts, 0, 0, data, region, lsize)
@@ -1898,8 +2098,14 @@ def build_one(ints, trails, region, out_dir, size, fonts):
         left = ("The %s (%s %d), %s. On the ground today, the trails are blazed and signed as "
                 "the trail map shows them." % (plans.LOOPS, today.strftime("%B"), today.year, plans.status("LOOPS")))
         right = "The %s, with each signpost's blades: %s/blaze_plan/" % (plans.LOOPS, SITE)
-    credit = ("Scale 1:%s.  Base map \u00a9 OpenStreetMap contributors; contours from USGS 3DEP lidar; "
-              "conservation land from MassGIS." % format(int(round(view.scale(), -2)), ","))
+    if size.get("left_fmt"):
+        left = size["left_fmt"] % (plans.LOOPS, today.year, plans.status("LOOPS"))
+    left, right = size.get("left", left), size.get("right", right)
+    drawn = data.get("drawn") or set()   # its sources, only those it draws
+    credit = ("Scale 1:%s.  Base map \u00a9 OpenStreetMap contributors" % format(int(round(view.scale(), -2)), ",") +
+              ("; contours from USGS 3DEP lidar" if "contour" in drawn else "") +
+              ("; conservation land from MassGIS" if "open" in drawn else "") +
+              ("; property lines from the assessors' parcels (MassGIS)" if "property" in drawn else "") + ".")
     fy = frame.y1 + foot_h * 0.5
     lab.text(frame.x0, fy, left, "reg", fs, INK, halo=False)
     if frame.x0 + fonts.width(left, "reg", fs) + fs * 3 > frame.x1 - fonts.width(right, "bold", fs):
@@ -1913,7 +2119,7 @@ def build_one(ints, trails, region, out_dir, size, fonts):
     lab.flush()
     path = os.path.join(out_dir, size["file"])
     import plans
-    doc.set_metadata({"title": "Upper Charles Forest Trail Map" + (": the %s" % plans.LOOPS if plan else "") +
+    doc.set_metadata({"title": size.get("title", "Upper Charles Forest Trail Map") + (": the %s" % plans.LOOPS if plan else "") +
                       (", the %s" % sheet["loops"] if sheet else ""),
                       "subject": "Holliston, Hopkinton and Milford, MA",
                       "creator": "pdf_map.py (Quinobequin)"})
@@ -1932,7 +2138,7 @@ def build(ints, trails, region, out_dir, sizes=None):
         if size.get("plan") and not os.path.exists(os.path.join(PROJ, size["plan"])):
             print("  WARNING: no %s, so no %s" % (size["plan"], size["file"]))
             continue
-        if size.get("sheet"):
+        if size.get("sheet") or size.get("view"):
             size = dict(size, page=sheet_page(size))
         path, scale = build_one(ints, trails, region, out_dir, size, fonts)
         if not path:

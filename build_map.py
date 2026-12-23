@@ -116,6 +116,9 @@ def region():
         # Hilltops beside the trails (from the lidar, 2026-11-04; trailmap finds each true
         # top and its height). Names are OpenStreetMap's, where it has one (Condo Rock's is its
         # trail's).
+        # Information kiosks not at an intersection (the rest are an intersection's `kiosk`):
+        # College Rock's, on the College Rock Lot Trail just west of the summit (Jason, 2026-12-23)
+        "kiosks": [{"lon": -71.4999616, "lat": 42.1944895}],
         "summits": [
             {"name": "Rocky Woods Range", "lat": 42.16791, "lon": -71.50136},   # on Nemba Way: the forest's highest
             {"name": None, "lat": 42.17834, "lon": -71.48936},                  # by A17, just off Right Turn Clyde
@@ -785,6 +788,9 @@ def loops_section_html():
     <a href="upper_charles_map_plan_middle.pdf">Middle</a>,
     <a href="upper_charles_map_plan_rocky_woods.pdf">Rocky Woods and the Main Trail</a>,
     <a href="upper_charles_map_plan_fairbanks.pdf">Fairbanks</a></li>
+    <li>Holliston&rsquo;s other trails, letter, with the plan&rsquo;s signposts for them:
+    <a href="miller_hill_map.pdf">Miller Hill</a>, <a href="highland_map.pdf">Highland</a>; and
+    Wenakeening Woods, <a href="https://storage.googleapis.com/juniper-media-library/117/2025/12/Wenakeening-map-2024-3.pdf">the Land Trust&rsquo;s own map</a></li>
   </ul>
 
   <h3>Blazing Philosophy</h3>
@@ -1473,7 +1479,8 @@ def bridges_on_trails(trails):
     the trail (so one bad reading doesn't move it). A report with no length (both ends
     taken at one spot: no_length) counts only where no measured one is near. Sets each
     trail's `bridges` (a report marked retired, its trail off the map, skipped) to [[from m, to m, feet or None, reports, last date, kind?], ...]
-    (kind "stones" for stepping stones, from a report's kind; none for a bridge); feet is
+    (kind "stones" for stepping stones, "logs" a row of logs, from a report's kind; none for a
+    bridge, and only reports of a kind are one, or those marked `same`); feet is
     the median of the reports' lengths (end to end, as walked), or of the lengths by eye
     (eye_ft) where the GPS can't measure one that short, and the stretch is at least that
     long, about its middle."""
@@ -1503,7 +1510,13 @@ def bridges_on_trails(trails):
         groups = []
         for x in sorted((x for x in rs if not x["point"]), key=lambda x: x["s0"]):
             mid = (x["s0"] + x["s1"]) / 2
-            g = next((g for g in groups if any(y["s0"] - BRIDGE_SAME_M <= mid <= y["s1"] + BRIDGE_SAME_M or
+            # one crossing: reports of the same kind (stones, logs and a bridge can be back to back:
+            # Middle Earth's, 2026-12-23) where one's middle is on another
+            # (or reports marked the same: one bridge whose ends were taken differently, Jason)
+            same = x["r"].get("same")
+            g = next((g for g in groups if same and any(y["r"].get("same") == same for y in g)), None) or next(
+                (g for g in groups if g[0]["r"].get("kind") == x["r"].get("kind") and any(
+                                               y["s0"] - BRIDGE_SAME_M <= mid <= y["s1"] + BRIDGE_SAME_M or
                                                x["s0"] - BRIDGE_SAME_M <= (y["s0"] + y["s1"]) / 2 <= x["s1"] + BRIDGE_SAME_M
                                                for y in g)), None)
             if g is None:

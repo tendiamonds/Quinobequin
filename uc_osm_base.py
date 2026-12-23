@@ -5,6 +5,7 @@ uc_data/osm_base.json (like uc_data/osm_paths.json, a one-time download; run aga
 refresh). Download the Overpass result yourself (into a new folder), then:
 
   python uc_osm_base.py DOWNLOADED.json
+  python uc_osm_base.py --add DOWNLOADED.json      # another box's, kept with what's there
 
 The query (Overpass, "out geom"; send a User-Agent, or it answers 406):
 
@@ -14,7 +15,8 @@ The query (Overpass, "out geom"; send a User-Agent, or it answers 406):
    way["building"](BOX); way["barrier"="wall"](BOX); way["landuse"~"reservoir|basin"](BOX););
   out geom;
 
-with BOX 42.148,-71.522,42.205,-71.470. Each feature kept is {"kind", "name"?, "ring" or
+with BOX 42.148,-71.522,42.205,-71.470; and, added (--add: kept with what's there) for
+Miller Hill, Highland and Wenakeening (2026-12-23), 42.168,-71.468,42.218,-71.420. Each feature kept is {"kind", "name"?, "ring" or
 "line": [[lon, lat], ...]} (a multipolygon's outer rings, each its own feature).
 """
 import json
@@ -80,10 +82,13 @@ def rings_of(ways):
     return rings
 
 
-def main(path):
+def main(path, add=False):
     with open(path, encoding="utf-8") as f:
         elements = json.load(f)["elements"]
     out = []
+    if add:
+        with open(OUT, encoding="utf-8") as f:
+            out = json.load(f)["features"]
     for e in elements:
         tags = e.get("tags", {})
         kind = kind_of(tags)
@@ -117,4 +122,5 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    args = [a for a in sys.argv[1:] if a != "--add"]
+    main(args[0], add="--add" in sys.argv)

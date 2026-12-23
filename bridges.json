@@ -1,5 +1,5 @@
 {
-  "about": "Every bridge report, raw: kept all, never averaged here (build_map.py's bridges_on_trails does that). Each: the date walked, where as reported (labels as they were that day), both ends [lat, lon] as the phone had them, and optionally eye_ft (a length by eye, for one too short for the GPS), no_length (both ends taken at one spot), kind (\"stones\": stepping stones, not a bridge), or note.",
+  "about": "Every bridge report, raw: kept all, never averaged here (build_map.py's bridges_on_trails does that). Each: the date walked, where as reported (labels as they were that day), both ends [lat, lon] as the phone had them, and optionally eye_ft (a length by eye, for one too short for the GPS), no_length (both ends taken at one spot), kind (\"stones\": stepping stones, \"logs\": a row of logs, not a bridge), same (reports of one bridge that don't overlap: those with the same are one), or note.",
   "reports": [
     {"date": "2026-11-15", "where": "at C17", "a": [42.186392, -71.495415], "b": [42.186412, -71.495300]},
     {"date": "2026-11-15", "where": "College Rock Run C3-C6", "a": [42.189325, -71.496319], "b": [42.189417, -71.496424]},
@@ -35,6 +35,10 @@
     {"date": "2026-12-06", "where": "the Cross Street track W6-J233", "a": [42.182026, -71.437634], "b": [42.182004, -71.437635], "retired": "2026-12-14", "note": "its trail came off the map 2026-12-14 (not on the Land Trust's map): retired, the build skips it"},
     {"date": "2026-12-13", "where": "unnamed J214-W16 (osm_129813854)", "a": [42.182072, -71.433089], "b": [42.182130, -71.433224]},
     {"date": "2026-12-13", "where": "unnamed W15-J229 (osm_384165747)", "a": [42.182217, -71.433434], "b": [42.182163, -71.433322]},
-    {"date": "2026-12-20", "where": "Middle Earth R22-A22", "a": [42.175612, -71.499588], "b": [42.175559, -71.499662]}
+    {"date": "2026-12-20", "where": "Middle Earth R22-A22", "a": [42.175612, -71.499588], "b": [42.175559, -71.499662], "same": "Middle Earth, west"},
+    {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175529, -71.499737], "b": [42.175560, -71.499677], "same": "Middle Earth, west", "note": "the 12-20 one again (Jason), its ends taken differently"},
+    {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175774, -71.498203], "b": [42.175772, -71.498167], "kind": "stones", "note": "reported as a bridge; Jason's note: a stone water crossing"},
+    {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175773, -71.498154], "b": [42.175777, -71.498140], "kind": "logs", "note": "reported as a bridge; Jason's note: a row of logs"},
+    {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175782, -71.498121], "b": [42.175790, -71.498098], "note": "a little bridge (Jason's note)"}
   ]
 }

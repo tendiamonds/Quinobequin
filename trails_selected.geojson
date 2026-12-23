@@ -32886,6 +32886,50 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm_1380319242",
+        "name": "Middle Sister",
+        "pdf_name": "Middle Sister",
+        "source": "osm path, added 2026-12-23 (zone R: Jason's report, \"this red trail on OSM seems like the main way now\": a cut across Middle Sister's bend by R22; the old bend kept, Condo Rock starts on it)",
+        "widths": [
+          [
+            "narrow",
+            0.0,
+            39.3
+          ]
+        ],
+        "osm_ways": [
+          1380319242
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -71.5012814,
+            42.1741558
+          ],
+          [
+            -71.5012599,
+            42.1740825
+          ],
+          [
+            -71.5012835,
+            42.1739951
+          ],
+          [
+            -71.5013212,
+            42.1739409
+          ],
+          [
+            -71.5014428,
+            42.1738483
+          ]
+        ]
+      }
     }
   ]
 }
