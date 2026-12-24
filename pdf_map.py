@@ -76,15 +76,18 @@ SHEET_PAD_M = 90       # map shown past a sheet's own trails
 # (`view`: its trails as blazed, its signposts), framed on its trails (`AREA_PAD_M` past
 # them), upright or sideways, whichever is bigger. (Wenakeening has the Land Trust's own map.)
 AREA_PAD_M = 120
-for _view, _file, _name, _left in (
+# Miller Hill's trails sit on the frame's south edge, the room the page has to spare above
+# them, for the legend (`south_edge`; centered, too much of it went south of the trails).
+for _view, _file, _name, _left, _south in (
         ("M", "miller_hill_map.pdf", "Miller Hill",
-         "Miller Hill's trails as blazed (the kiosk map's, 2024); the signposts are the %s's (December %d), %s."),
+         "Miller Hill's trails as blazed (the kiosk map's, 2024); the signposts are the %s's (December %d), %s.",
+         True),
         ("H", "highland_map.pdf", "Highland",
          "Highland's trails as OpenStreetMap names them, the blazes not yet checked on the ground; the signposts "
-         "are the %s's (December %d), %s, not yet numbered.")):
+         "are the %s's (December %d), %s, not yet numbered.", False)):
     SIZES.append({"name": "letter, %s" % _name, "page": (8.5, 11), "file": _file, "text": 0.5, "line": 0.42,
                   "plan": "blaze_plan/plan.json", "view": _view, "title": "%s Trail Map" % _name,
-                  "left_fmt": _left, "clear_panels": True})
+                  "left_fmt": _left, "clear_panels": True, "south_edge": _south})
 SHEET_FADE = 0.6       # the white over the rest of the forest
 SHEET_BUF = 28         # points: a sheet's own part, past its trails
 POST = (0.09, 0.24, 0.17)        # the plan's signposts: the blades' dark green
@@ -176,9 +179,10 @@ class Fonts:
 
 class View:
     """Lon/lat to points on a map frame w x h (points, y down), north up, the box
-    (west, south, east, north) fitted in and centered"""
+    (west, south, east, north) fitted in and centered; or, south_edge, its south on the
+    frame's bottom edge (the room to spare all above it)"""
 
-    def __init__(self, box, w, h):
+    def __init__(self, box, w, h, south_edge=False):
         west, south, east, north = box
         self.lon0, self.lat0 = (west + east) / 2, (south + north) / 2
         phi = math.radians(self.lat0)
@@ -187,6 +191,8 @@ class View:
         bw, bh = (east - west) * self.kx, (north - south) * self.ky
         self.s = min(w / bw, h / bh)          # points per meter
         self.w, self.h = w, h
+        if south_edge:
+            self.lat0 = south + h / 2 / (self.ky * self.s)
 
     def pt(self, lon, lat):
         return (self.w / 2 + (lon - self.lon0) * self.kx * self.s,
@@ -1963,7 +1969,7 @@ def build_one(ints, trails, region, out_dir, size, fonts):
         plan = {"forest": {"routes": v["routes"], "posts": [p for p in v["posts"] if not p.get("new_post")]}}
     box = (sheet_box(own) if sheet else sheet_box(plan["forest"]["routes"], AREA_PAD_M) if size.get("view")
            else forest_box(ints))
-    view = View(box, frame.width, frame.height)
+    view = View(box, frame.width, frame.height, size.get("south_edge", False))
     data = map_data(ints, trails, region, view, plan)
     if sheet:
         data["plan_routes"] = [r for r in own if r["kind"] in ("loop", "trail")] + \
@@ -2036,14 +2042,15 @@ def build_one(ints, trails, region, out_dir, size, fonts):
 
     if sheet or size.get("clear_panels"):
         # the legend smaller till it fits clear of the sheet's own trails (or, clear_panels,
-        # any trail or sign)
+        # any trail or sign, and a gap from them, so it doesn't crowd them)
+        gap = inset * (1.6 if size.get("clear_panels") else 0.5)
         for f in (1, 0.85, 0.72):
             lsize = dict(size, text=kt * f, line=kl * f)
             lw = legend(None, lab, fonts, 0, 0, data, region, lsize)
-            if clearest_spot(taken, view.w, view.h, lw.width + inset, lw.height + inset, placed):
+            if clearest_spot(taken, view.w, view.h, lw.width + 2 * gap, lw.height + 2 * gap, placed):
                 break
-        x, y = spot_for(lw.width + inset, lw.height + inset, "legend")
-        lx, ly = frame.x0 + x + inset / 2, frame.y0 + y + inset / 2
+        x, y = spot_for(lw.width + 2 * gap, lw.height + 2 * gap, "legend")
+        lx, ly = frame.x0 + x + gap, frame.y0 + y + gap
         legend(page, lab, fonts, lx, ly, data, region, lsize)
         x, y = spot_for(sb_w, sb_h, "scale")
         sx0, sy0 = frame.x0 + x + 8 * kt, frame.y0 + y + 22 * kt

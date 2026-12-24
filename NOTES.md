@@ -573,7 +573,10 @@ date as things change; dates are when something was learned or decided.
     **Miller Hill and Highland on letter paper** (Jason, 2026-12-23): `miller_hill_map.pdf`
     (1:6,600) and `highland_map.pdf` (1:5,900, sideways), each the plan's view of it (`view`
     in `SIZES`: its trails as blazed, its signposts; Highland's not yet numbered, the legend
-    says so), framed on its trails; triangle and dot blazes drawn as on the plan's page
+    says so), framed on its trails (Miller Hill's on the frame's south edge, `south_edge`:
+    centered, the upright page's spare height went half below the trails, and the legend
+    crowded them; now it all goes above, for the legend; and these maps keep the legend a gap
+    clear of trails and signs, Jason, 2026-12-24); triangle and dot blazes drawn as on the plan's page
     (`blaze_style`: square dashes or dots of the color on white), so Miller Hill's Blue and
     Blue Triangle, Orange and Orange Triangle are told apart. Their base map: OSM's for a
     second box (Miller Hill, Highland, Wenakeening: 42.168,-71.468,42.218,-71.420), added to
@@ -1221,6 +1224,11 @@ the day's changes together.
 - **QR codes only at the entrances (2026-11-16),** on the kiosks, not on the trail signs:
   it's an idea some people like, but it makes the signs busy, and people can be wary of QR
   codes everywhere.
+  A case in point (2026-12-24): the Miller Hill kiosk map's QR code (2024) is dead. It's a
+  dynamic short link (qrco.de, a QR code service), "currently paused" by the service (the
+  owner's account lapsed, likely); the Wayback Machine never saved it, and the town's site
+  has no Miller Hill map. Only its owner can turn it back on. Ours go straight to our own
+  pages (`map.html`), no service between that can lapse.
 - **Marks (2026-11-17):** "Mark this spot (just for you)" in the Report sheet drops a flag
   where you stand (to come back for something: a poop bag). Not a report: kept on the
   phone for a day, never sent. Route here goes to the flag itself (a trip ending at a
