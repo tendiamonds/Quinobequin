@@ -39,6 +39,7 @@
     {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175529, -71.499737], "b": [42.175560, -71.499677], "same": "Middle Earth, west", "note": "the 12-20 one again (Jason), its ends taken differently"},
     {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175774, -71.498203], "b": [42.175772, -71.498167], "kind": "stones", "note": "reported as a bridge; Jason's note: a stone water crossing"},
     {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175773, -71.498154], "b": [42.175777, -71.498140], "kind": "logs", "note": "reported as a bridge; Jason's note: a row of logs"},
-    {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175782, -71.498121], "b": [42.175790, -71.498098], "note": "a little bridge (Jason's note)"}
+    {"date": "2026-12-23", "where": "Middle Earth R22-A22", "a": [42.175782, -71.498121], "b": [42.175790, -71.498098], "note": "a little bridge (Jason's note)"},
+    {"date": "2026-12-25", "where": "Upper Cross Trail W2-J316", "a": [42.180098, -71.440917], "b": [42.180001, -71.44095]}
   ]
 }

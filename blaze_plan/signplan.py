@@ -265,14 +265,21 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_p
         for key, lst in by_route.items():
             r = lst[0][0]
             if r["kind"] == "connector":
-                # a named trail's blade (Jason, 2026-12-14): its name, and its blaze at each
-                # arrow, the two diamonds, the color of the area that way first
-                pair_of = {}
+                # a connector's blade: its blaze at each arrow, the two diamonds, the color of
+                # the area that way first; and where it leads, "To College Rock Loop", as the
+                # Land Trust's "To Upper Charles Rail Trail" (Jason, 2026-12-25: its two areas,
+                # "Beaver Brook–College Rock", didn't fit a 3 x 16 in blade). Its two areas
+                # where its arrows lead to both ends (none do now: a connector's blades are at
+                # its ends)
+                pair_of, tos = {}, []
                 for _, eid, at in lst:
                     to = connector_end(net, r, eid, at)
                     other = r["ends"][1] if to is r["ends"][0] else r["ends"][0]
                     pair_of[eid] = [to.get("color"), other.get("color")]
-                blades.append({"text": r.get("blade") or r["name"], "kind": "connector", "color": None, "pair_of": pair_of,
+                    tos.append(to["name"])
+                text = ("To " + tos[0].replace("The ", "the ", 1) if len(set(tos)) == 1
+                        else r.get("blade") or r["name"])
+                blades.append({"text": text, "kind": "connector", "color": None, "pair_of": pair_of,
                                "ways": [(eid, bearing_from(net, eid, at) - face) for _, eid, at in lst]})
             elif r["kind"] == "spur":
                 # a blade per place it leads: "to" whatever is at that end (a spur's in its
@@ -293,6 +300,8 @@ def plan(net, routes, dests, posts=None, faces=None, hand=None, ways=None, one_p
             key = (b["kind"], b["text"])
             if key in merged:
                 merged[key]["ways"] = merged[key]["ways"] + b["ways"]
+                if "pair_of" in b:       # each way's diamonds, its own connector's
+                    merged[key]["pair_of"] = {**merged[key]["pair_of"], **b["pair_of"]}
             else:
                 merged[key] = dict(b)
         blades = list(merged.values())

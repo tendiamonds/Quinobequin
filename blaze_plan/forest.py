@@ -388,8 +388,8 @@ def main(heat, design, out):
                            "blaze": (LOOPS[b][2] if b in LOOPS else MAIN_BLAZE) + " dots", "edges": c["edges"], "ends": (ea, eb)})
             continue
         # named by its ends, in alphabetical order with a dash, no direction in it: "Beaver
-        # Brook–College Rock Connector"; its blades just the two areas, "Beaver
-        # Brook–College Rock" (Jason, 2026-12-14)
+        # Brook–College Rock Connector" (Jason, 2026-12-14); its blades, where it leads (To
+        # College Rock Loop: signplan.py), or just the two areas, "Beaver Brook–College Rock"
         short = lambda n: n.removeprefix("The ").removesuffix(" Loop")
         pair = "–".join(sorted((short(ea["name"]), short(eb["name"]))))
         routes.append({"key": "conn:%s-%s:%d" % (a, b, len(routes)), "name": pair + " Connector", "blade": pair, "kind": "connector",

@@ -83,7 +83,7 @@
   .num-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 6px auto 0; background: #173d2b; color: #fff; font: 700 15px/1 Arial, Helvetica, sans-serif; border-radius: 2px; }
   .num-plate .town { font: 700 6.5px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
   /* a sign on the top of its post, to scale: a 4x4's 3.5 in face is the plate's width (46 px) */
-  .postwrap { position: relative; width: 223px; margin: 4px auto 0; padding: 8px 0 26px; display: flex; flex-direction: column; align-items: stretch; }
+  .postwrap { position: relative; width: 210px; margin: 4px auto 0; padding: 13px 0 26px; display: flex; flex-direction: column; align-items: stretch; }
   .postwrap .postbar { position: absolute; top: 0; bottom: 0; left: 50%; width: 46px; margin-left: -23px; border-radius: 2px 2px 0 0;
     background: linear-gradient(#8a6a42, #9c7a4f 6px, #9c7a4f 75%, rgba(156, 122, 79, 0)); }
   .postwrap > :not(.postbar) { position: relative; }
@@ -95,9 +95,17 @@
   /* the numbered post's number, as it's routed into the wood (digits.json) */
   .postwrap .postnum { align-self: center; display: flex; gap: 3px; margin: 0 0 8px; }
   .postwrap .postnum svg { display: block; overflow: visible; }
-  /* to scale as the plates (13.1 px an inch): a blade 3 x 17 in, as the Land Trust's at W1
-     (Jason's hand for scale, 2026-12-14; to be measured) */
-  .postwrap .blade { min-width: 0; height: 39px; box-sizing: border-box; }
+  /* to scale as the plates (13.1 px an inch): a blade 3 x 16 in, 1 in apart, the top one 1 in
+     below the post's top, as the Land Trust's (measured, Jason, 2026-12-25; the width at one
+     post, the 12-13 photos the same at the others) */
+  .postwrap .blade { min-width: 0; height: 39px; box-sizing: border-box; margin: 0; }
+  .postwrap .blade + .blade { margin-top: 13px; }
+  /* one line, never wrapped, in lettering as wide as the Land Trust's (their caps about 0.7 in,
+     "To Upper Charles Rail Trail" 11.2 in long, from the 12-13 photos; Jason, 2026-12-25) */
+  .postwrap .blade .t { white-space: nowrap; font-size: 12px; letter-spacing: -0.3px; }
+  /* a blade whose text and marks don't fit its 16 in */
+  .postwrap .blade.toolong { outline: 2px dashed #d32f2f; outline-offset: 2px; }
+  .toolong-note { color: #b71c1c; font-size: 12px; margin: 6px 0 0; }
   .postwrap .num-plate, .postwrap .logo-plate { align-self: center; }
   .logo-plate img { max-width: 40px; max-height: 40px; display: block; }
   .logo-plate img.trustees { max-height: 26px; }   /* its tall "t" looked huge at full size (Jason) */
@@ -192,13 +200,18 @@ const postNum = n => `<div class="postnum" title="${esc(n)}">` + [...String(n)].
 // a numbered post's height out of the ground, in inches: from Jason's photo beside post 3
 // (2026-12-21), taken for them all till they're measured; the mockup's scale, a 3.5 in face 46 px
 // each numbered post's height out of the ground, in inches, as Jason measured them (2026-12-23);
-// post 5 not yet, so about the others'
+// post 5 not yet, so about the others'. Wenakeening's posts by data number (2026-12-25: the
+// map's W4 and W5); the rest about theirs
 const POST_IN_BY = {1: 45.75, 2: 46.75, 3: 42.25, 4: 41.75}, POST_IN_GUESS = 44, PX_IN = 46 / 3.5;
-const postIn = p => POST_IN_BY[p.numbered] || POST_IN_GUESS;
+const WENA_IN_BY = {571: 52, 559: 52.5}, WENA_IN_GUESS = 52;
+const measuredIn = p => cur === 'W' ? WENA_IN_BY[p.n] : POST_IN_BY[p.numbered];
+const postIn = p => measuredIn(p) || (cur === 'W' ? WENA_IN_GUESS : POST_IN_GUESS);
+// drawn standing, down to the ground: a numbered post, and Wenakeening's (a new one there as tall as theirs)
+const standsUp = p => cur === 'W' || !!p.numbered;
 const inches = x => Math.floor(x) + ({0.25: '&frac14;', 0.5: '&frac12;', 0.75: '&frac34;'}[x - Math.floor(x)] || '');
-const heightNote = p => POST_IN_BY[p.numbered] ? `${inches(postIn(p))} inches out of the ground (measured, December 2026)`
-  : `about ${inches(postIn(p))} inches out of the ground (not measured yet: the others are 41&frac34;&ndash;46&frac34;)`;
-const ground = p => `<div class="ground" style="top:${Math.round(postIn(p) * PX_IN)}px"><span>the ground (${inches(postIn(p))} in${POST_IN_BY[p.numbered] ? '' : ', not measured'})</span></div>`;
+const heightNote = p => measuredIn(p) ? `${inches(postIn(p))} inches out of the ground (measured, December 2026)`
+  : `about ${inches(postIn(p))} inches out of the ground (not measured yet: the others are ${cur === 'W' ? '52&ndash;52&frac12;' : '41&frac34;&ndash;46&frac34;'})`;
+const ground = p => `<div class="ground" style="top:${Math.round(postIn(p) * PX_IN)}px"><span>the ground (${inches(postIn(p))} in${measuredIn(p) ? '' : ', not measured'})</span></div>`;
 // a post's sign on the top of its post: the numbered post's yellow number above the blades
 // where one stands (else the blades near the top), the plates under them
 function signHtml(p) {
@@ -207,7 +220,7 @@ function signHtml(p) {
   const faces = [...new Set(p.blades.map(b => b.face || 0))].sort((a, b) => a - b);
   const plates = (p.id ? `<div class="num-plate${p.plate_add ? ' add' : ''}">${p.town ? `<span class="town">${esc(p.town)}</span>` : ''}${esc(p.id)}</div>` : '') +
     logosHtml(p.logos || [], p.plate_add);
-  const stands = p.numbered && cur !== 'W';
+  const stands = standsUp(p);
   const one = (f, i) => (stands && !i
     ? `<div class="postwrap standing" style="height:${Math.round(postIn(p) * PX_IN) + 28}px;box-sizing:border-box"><div class="postbar" style="bottom:auto;height:${Math.round(postIn(p) * PX_IN)}px"></div>` + ground(p)
     : `<div class="postwrap"><div class="postbar"></div>`) + (p.numbered && !i ? postNum(p.numbered) : '') +
@@ -228,10 +241,17 @@ const ft = m => Math.round(m * 3.28084).toLocaleString() + ' ft';
 const SIDES = {N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest'};
 const sideName = s => SIDES[s] || s;
 // A post's sign to print, to scale (Jason, 2026-12-21): 1:5 on a letter page, a ruler beside
-// a numbered post in inches off the ground, else a foot's scale bar; the page's own styles
+// a post drawn standing in inches off the ground, else a foot's scale bar; the page's own styles
 const PRINT_SCALE = 5;
+// the blades whose text doesn't fit on one line, outlined, and a line saying so under the sign
+function markTooLong(root) {
+  const long = [...root.querySelectorAll('.postwrap .blade')].filter(b => b.scrollWidth > b.clientWidth + 1);
+  long.forEach(b => { b.classList.add('toolong'); b.title = 'Too long for a 3 x 16 in blade'; });
+  const last = [...root.querySelectorAll('.postwrap')].pop();
+  if (long.length && last) last.insertAdjacentHTML('afterend', `<div class="toolong-note">Outlined in red: too long for a 16 in blade (${long.map(b => esc(b.querySelector('.t') ? b.querySelector('.t').innerText : '')).join(', ')}).</div>`);
+}
 function printSign(i) {
-  const p = D[cur].posts[i], stands = p.numbered && cur !== 'W';
+  const p = D[cur].posts[i], stands = standsUp(p);
   const zoom = 96 / PRINT_SCALE / PX_IN, H = Math.round(postIn(p) * PX_IN);
   let ruler = '';
   if (stands) {
@@ -259,9 +279,10 @@ function printSign(i) {
     `*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><div class="sheet">` +
     `<h2>${esc(title)}: its sign, to scale</h2><div class="note">1:${PRINT_SCALE}, an inch on the page for ${PRINT_SCALE} on the post: print at actual size (100%), on letter paper.` +
     `${stands ? ` The post ${heightNote(p)}; the ruler, inches off the ground.` : ''}` +
-    ` Blades 3 &times; 17 in, plates 3&frac12; in square.</div><button class="noprint" onclick="print()">Print</button>` +
+    ` Blades 3 &times; 16 in, an inch apart; plates 3&frac12; in square.</div><button class="noprint" onclick="print()">Print</button>` +
     `<div style="zoom:${zoom.toFixed(4)}"><div class="printsign">${ruler}${signHtml(p)}</div>${bar}</div></div></body></html>`);
   w.document.close();
+  markTooLong(w.document.body);
   // the post and the ground as drawings, not CSS backgrounds: a printer leaves those out
   // unless "background graphics" is on (Jason, 2026-12-21: post 4 printed white)
   const grad = (id, stops) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">` +
@@ -300,7 +321,7 @@ function postPanelHtml(i) {
       ? 'A new post, all of it to add: a numbered post at every way in (for illustration; where there&rsquo;s a kiosk, it might carry the sign).'
       : '<span class="addkey"></span> dashed: what we&rsquo;d add. The rest is on the Land Trust&rsquo;s post now (December 2026).'}</div>` : '') + signHtml(p) +
     `<div class="note"><a class="back" onclick="printSign(${i})">Print it to scale</a> (1:${PRINT_SCALE}, a page of its own)</div>` +
-    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? `; under it, a plate of the same size with ${p.logos.length > 1 ? 'its logos' : 'its logo'}` : ''}${p.numbered ? `; above the blades, the number of the post that stands here now; the line, where the dirt is, the post ${heightNote(p)}` : ''}). ${cur === 'W' ? 'Arrows as on the post, each face as you face it; what we&rsquo;d add, on its front.' : p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : p.between ? 'It stands for the junctions either side of it, on the trail between them: arrows as you face it from that trail.'
+    `<div class="note">On the top of its post, to scale (a 4&times;4: the town and number on a small plate under the blades, about 3&frac12; inches square, as wide as the post${p.logos && p.logos.length ? `; under it, a plate of the same size with ${p.logos.length > 1 ? 'its logos' : 'its logo'}` : ''}${p.numbered && cur !== 'W' ? `; above the blades, the number of the post that stands here now` : ''}${standsUp(p) ? `; the line, where the dirt is, the post ${heightNote(p)}` : ''}). ${cur === 'W' ? 'Arrows as on the post, each face as you face it; what we&rsquo;d add, on its front.' : p.numbered && p.side ? `Arrows as you face numbered post ${p.numbered}.` : p.between ? 'It stands for the junctions either side of it, on the trail between them: arrows as you face it from that trail.'
     : p.tee ? 'It stands in a corner of a T: arrows as you face it from the trail through, the one that ends here going on ahead of you.' : 'Arrows as you face it, coming in on the trail that ends or branches off here (at a way in: walking in).'}${p.blades.some(b => b.arrows.some(a => a.includes('>'))) ? ' A bent arrow: that way to the next junction, then up or down there (or on that way, a straight one).' : ''}</div>`;
   const by = new Map();
   (p.next || []).forEach(x => { if (!by.has(x.route)) by.set(x.route, []); by.get(x.route).push(x); });
@@ -337,6 +358,7 @@ function showPost(i) {
   postMarks[i].bringToFront();
   unhover();
   document.getElementById('panel').innerHTML = postPanelHtml(i);
+  markTooLong(document.getElementById('panel'));
   document.getElementById('side').scrollTop = 0;
   const ll = postMarks[i].getLatLng();
   if (!map.getBounds().pad(-0.1).contains(ll)) map.setView(ll, Math.max(map.getZoom(), 16), {animate: false});

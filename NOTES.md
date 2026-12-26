@@ -829,6 +829,21 @@ date as things change; dates are when something was learned or decided.
     others', marked not measured). The photo's 40 was low. `POST_IN_BY` in
     review_template.html. The lowest plate's bottom now: post 4 (F5) 14 in off the
     ground, post 3 (F2) 21, post 5 (F10) 26, post 2 (A5) 29, post 1 (A15) 32.
+    **Wenakeening's measured** (Jason, 2026-12-25; the map's labels, the plan's in brackets):
+    W4 (W10, data 571) 52 in out of the ground, W5 (W9, 559) 52½; the rest drawn at 52, marked
+    not measured (`WENA_IN_BY`, by data number). So 4.3 ft, not 4.5-5: still 5-11 in taller
+    than the numbered posts. Their blades 16 in wide (W8's: the one measured; Jason meant to
+    measure a few). The 12-13 photos say one size: straight on, every blade is 4.4-4.6 times
+    its post's width (W8, W5 both, W2, W9: 15.5-16 in on a 3.5 in post), the heights alike;
+    the shorter-looking ones are seen at an angle (W3's lower blade is on the face at right
+    angles), and W1's 17 by hand is within the error. A tape on one or two more would
+    settle it. The plan's page draws the blades' text on one line, never wrapped, in lettering
+    as wide as theirs, and outlines in red any blade that doesn't fit (Jason, 2026-12-25).
+    An inch apart (W5), the top one an
+    inch below the post's top (W4: "3" 1" from the top", read as 3 in tall, 1 in down).
+    The plan's Wenakeening posts are drawn standing now, as the numbered posts (a new one we'd
+    add at 52, as tall as theirs). W8's post is on the Wenakeening side of a stone wall
+    (Jason): the Land Trust's land, as the owners page has it.
     **Number plates** (Jason, same day): a post's number on a small plate, about 3.5 in
     square, under the blades, quiet on the 4x4 post, with the town's name (Jason, same
     day); Wenakeening's posts could have them too, if it's done there. The logos on a
@@ -1088,7 +1103,14 @@ date as things change; dates are when something was learned or decided.
     direction, and the diamonds give that); its blades are a named trail's (Jason, 2026-12-14: were "To
     Beaver Brook Loop"), but short: just its two areas, "Beaver Brook–College Rock", no
     West/Center/East and no "Connector" (the diamonds say that; "To Beaver Brook" both
-    ways), and its two diamonds at each arrow, so they swap from one arrow to the other:
+    ways). **Now where it leads again** (Jason, 2026-12-25): "To College Rock Loop", "To the
+    Main Trail", as the Land Trust's "To Upper Charles Rail Trail" (`signplan.py`), since
+    "Beaver Brook–College Rock" and its diamonds didn't fit a 3 x 16 in blade on one line
+    (106% of it, in the Land Trust's lettering; Main Trail–Rocky Woods and Fairbanks–Rocky
+    Woods 93-95%), and every connector blade is at one of its ends, pointing one way (the
+    two areas only where a blade's arrows lead to both ends: none now); the longest now "To
+    Beaver Brook Loop", 85%. The map and panels keep the connector's full name. And its two
+    diamonds at each arrow, so they swap from one arrow to the other:
     the arrow inside the diamond of the area it goes to, as a loop's in its disc, outermost,
     the other area's plain beside it, on the text's side (Jason, 2026-12-16; the arrow was
     beside the two); where a connector goes through a post (B11, the only one now), one
@@ -1096,8 +1118,9 @@ date as things change; dates are when something was learned or decided.
     **The plan's page** (Jason, 2026-12-14): a trail clicked on the map opens its panel, as
     a post's (kind, blazes, length, what its blades say, its posts in order); each sign is
     drawn on the top of its 4x4 post, brown, to scale (the 3.5 in plates as wide as the
-    post; the blades 3 x 17 in, 39 x 223 px, as the W1 blade by Jason's hand, since
-    2026-12-21; were 2.1 x 19 in), the numbered post's yellow number above the
+    post; the blades 3 x 16 in, 39 x 210 px, an inch apart, the top one an inch below the
+    post's top, as the Land Trust's, measured (Jason, 2026-12-25, at the map's W4, W5 and W8;
+    were 3 x 17 by his hand at W1, before that 2.1 x 19 in), the numbered post's yellow number above the
     blades where one stands, else the blades near the top; the logo plates show the logos
     (`tshirt_art/logos/`, white marks, so on dark green plates). About's samples alike.
     Where two areas have more than one, told apart by direction, by how far east each lies
