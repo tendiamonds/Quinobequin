@@ -623,9 +623,13 @@ PAGE_CSS = COMMON_CSS + """
   .sample-logo.many img { max-height: 16px; }
   .sample-logo.many img.trustees { max-height: 20px; }
   .sample-logo { display: flex; align-items: center; justify-content: center; text-align: center; width: 46px; height: 46px; box-sizing: border-box; margin: 4px auto 0; background: #fff; color: #173d2b; border: 1.5px solid #173d2b; font: 700 8px/1.1 Arial, Helvetica, sans-serif; border-radius: 2px; }
-  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
-           justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
-  .blade .t { flex: 1; text-align: center; }
+  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: grid; align-items: center;
+           grid-template-columns: 1fr auto 1fr; gap: 6px; padding: 4px 6px; margin: 3px 0; border-radius: 1px; }
+  /* the text centered on the blade (Jason, 2026-12-25), the arrows at its ends; off center
+     only as far as it must be to clear the arrows on one side */
+  .blade .t { text-align: center; }
+  .blade .sd { display: flex; align-items: center; gap: 6px; }
+  .blade .sd.r { justify-content: flex-end; }
   .disc { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
           font: 700 13px/1 Arial, sans-serif; flex: none; }
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
@@ -732,7 +736,8 @@ def blade_html(b):
                 % (b["color"], ink(b["color"]), "border:1px solid #999" if b["color"] == "#ffffff" else "", arrow[a]))
     left = "".join(mark(a) for a in b["arrows"] if "left" in a)
     right = "".join(mark(a) for a in b["arrows"] if "left" not in a)
-    return '<div class="blade">%s<span class="t">%s</span>%s</div>' % (left, b["text"], right)
+    return ('<div class="blade"><span class="sd">%s</span><span class="t">%s</span><span class="sd r">%s</span></div>'
+            % (left, b["text"], right))
 
 
 def loops_plan():

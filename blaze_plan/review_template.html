@@ -28,9 +28,13 @@
   /* the sign: a post's blades, as at Wenakeening */
   .post { padding: 4px 2px; }
   .post .lab { font-weight: 700; margin-bottom: 4px; }
-  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: flex; align-items: center;
-           justify-content: space-between; gap: 6px; padding: 4px 6px; margin: 3px 0; min-width: 230px; border-radius: 1px; }
-  .blade .t { flex: 1; text-align: center; }
+  .blade { background: #173d2b; color: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; display: grid; align-items: center;
+           grid-template-columns: 1fr auto 1fr; gap: 6px; padding: 4px 6px; margin: 3px 0; min-width: 230px; border-radius: 1px; }
+  /* the text centered on the blade (Jason, 2026-12-25), the arrows at its ends; off center
+     only as far as it must be to clear the arrows on one side */
+  .blade .t { text-align: center; }
+  .blade .sd { display: flex; align-items: center; gap: 6px; }
+  .blade .sd.r { justify-content: flex-end; }
   .disc { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
           font: 700 13px/1 Arial, sans-serif; flex: none; }
   .diamond { width: 15px; height: 15px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin: 0 3px; flex: none; }
@@ -162,7 +166,7 @@ function bladeHtml(b) {
   if (b.kind === 'way') {
     const l = arrows.filter(a => a.includes('left')).map(a => `<span class="plain">${glyph(a)}</span>`).join('');
     const r = arrows.filter(a => !a.includes('left')).map(a => `<span class="plain">${glyph(a)}</span>`).join('');
-    return `<div class="blade${b.add ? ' add' : ''}">${l}<span class="t">${b.text}</span>${r}</div>`;
+    return `<div class="blade${b.add ? ' add' : ''}"><span class="sd">${l}</span><span class="t">${b.text}</span><span class="sd r">${r}</span></div>`;
   }
   // a connector (Jason, 2026-12-16): each arrow inside the diamond of the area it goes to;
   // where it leaves the post, the other area's diamond plain beside it, on the text's side;
@@ -178,7 +182,7 @@ function bladeHtml(b) {
     : `<span class="disc" style="background:${b.color};color:${ink(b.color)};${b.color === '#ffffff' ? 'border:1px solid #999' : ''}">${glyph(a)}</span>`;
   const l = arrows.filter(a => a.includes('left')).map(mk).join('');
   const r = arrows.filter(a => !a.includes('left')).map(mk).join('');
-  return `<div class="blade${b.add ? ' add' : ''}">${l}<span class="t">${b.text}</span>${r}</div>`;
+  return `<div class="blade${b.add ? ' add' : ''}"><span class="sd">${l}</span><span class="t">${b.text}</span><span class="sd r">${r}</span></div>`;
 }
 // the logos on the plates under the number (tshirt_art/logos/, as on the sign samples)
 const LOGOS = {'The Trustees': 'trustees.png', 'DCR': 'dcr_2026.png', 'NEMBA': 'nemba.png'};

@@ -839,6 +839,10 @@ date as things change; dates are when something was learned or decided.
     angles), and W1's 17 by hand is within the error. A tape on one or two more would
     settle it. The plan's page draws the blades' text on one line, never wrapped, in lettering
     as wide as theirs, and outlines in red any blade that doesn't fit (Jason, 2026-12-25).
+    The text centered on the blade, not in the room the arrows leave it (Jason, 2026-12-25):
+    off center only as far as it must be to clear the arrows on one side (a grid, arrows |
+    text | arrows, the two sides sharing the room). 202 of the 230 blades centered; the rest
+    (the connectors' "To ..." with their two diamonds, a few long names) 5-17 px off.
     An inch apart (W5), the top one an
     inch below the post's top (W4: "3" 1" from the top", read as 3 in tall, 1 in down).
     The plan's Wenakeening posts are drawn standing now, as the numbered posts (a new one we'd
